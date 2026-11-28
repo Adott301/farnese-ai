@@ -1,0 +1,96 @@
+# ==========================================
+# Farnese.AI (VibeScript) - Root .gitignore
+# Fullstack: ASP.NET Core Backend & Next.js Frontend
+# ==========================================
+
+# --- OS Junk Files ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+Thumbs.db:encryptable
+desktop.ini
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+*.lnk
+
+# --- Environment & Secret Files (CRITICAL) ---
+.env
+.env*
+!.env.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Staging.json
+*.pfx
+*.p12
+
+# --- Node.js & Next.js Frontend ---
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+out/
+build/
+dist/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+*.tsbuildinfo
+.vercel/
+
+# --- .NET & C# Backend ---
+bin/
+**/bin/
+obj/
+**/obj/
+[Aa]rms/
+[Aa]rms64/
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.log
+
+# --- Visual Studio & IDEs ---
+.vs/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+.idea/
+.vscode/
+*.swp
+*~
+
+# --- Testing & Coverage ---
+TestResults/
+coverage/
+*.nupkg
+.nuget/
+
+# Whisper & Binary models (>100MB exceeds GitHub limit)
+*.bin
+wwwroot/models/*.bin
+

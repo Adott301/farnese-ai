@@ -1,0 +1,382 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400;1,600;1,700;1,800;1,900&display=swap');
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #db2777;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #1e293b;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #db2777;
+  --accent-foreground: #ffffff;
+  --border: rgba(0, 0, 0, 0.08);
+  --input: rgba(0, 0, 0, 0.12);
+  --ring: #db2777;
+  --glow: rgba(219, 39, 119, 0.25);
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+
+  --surface: #ffffff;
+  --surface-dim: #f1f5f9;
+  --surface-bright: #ffffff;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f8fafc;
+  --surface-container: #f1f5f9;
+  --surface-container-high: #e2e8f0;
+  --surface-container-highest: #cbd5e1;
+  --on-surface: #0f172a;
+  --on-surface-variant: #475569;
+  --outline: #94a3b8;
+  --outline-variant: #cbd5e1;
+
+  --primary-container: #fce7f3;
+  --on-primary: #ffffff;
+  --on-primary-container: #831843;
+
+  --secondary-container: #7c3aed;
+  --on-secondary: #ffffff;
+  --on-secondary-container: #f5f3ff;
+
+  --tertiary: #0284c7;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #e0f2fe;
+  --on-tertiary-container: #0369a1;
+}
+
+.dark {
+  --background: #000000;
+  --foreground: #f5f5f7;
+  --card: #161617;
+  --card-foreground: #f5f5f7;
+  --primary: #db2777;
+  --primary-foreground: #ffffff;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #1c1c1e;
+  --muted-foreground: #86868b;
+  --accent: #db2777;
+  --accent-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.1);
+  --input: rgba(255, 255, 255, 0.15);
+  --ring: #db2777;
+  --glow: rgba(219, 39, 119, 0.45);
+  --destructive: #ff453a;
+  --destructive-foreground: #ffffff;
+
+  --surface: #000000;
+  --surface-dim: #000000;
+  --surface-bright: #1c1c1e;
+  --surface-container-lowest: #000000;
+  --surface-container-low: #0a0a0a;
+  --surface-container: #161617;
+  --surface-container-high: #1c1c1e;
+  --surface-container-highest: #2c2c2e;
+  --on-surface: #f5f5f7;
+  --on-surface-variant: #86868b;
+  --outline: #48484a;
+  --outline-variant: #3a3a3c;
+
+  --primary-container: #f751a1;
+  --on-primary: #ffffff;
+  --on-primary-container: #570032;
+
+  --secondary-container: #571bc1;
+  --on-secondary: #ffffff;
+  --on-secondary-container: #c4abff;
+
+  --tertiary: #4cd7f6;
+  --on-tertiary: #000000;
+  --tertiary-container: #009eb9;
+  --on-tertiary-container: #002f38;
+}
+
+@theme inline {
+  /* === Alias tương thích cho các component === */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-tag-violet: #d0bcff;
+
+  /* === Bộ token Material-style === */
+  --color-surface: var(--surface);
+  --color-surface-dim: var(--surface-dim);
+  --color-surface-bright: var(--surface-bright);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+
+  --color-primary-container: var(--primary-container);
+  --color-on-primary: var(--on-primary);
+  --color-on-primary-container: var(--on-primary-container);
+
+  --color-secondary-container: var(--secondary-container);
+  --color-on-secondary: var(--on-secondary);
+  --color-on-secondary-container: var(--on-secondary-container);
+
+  --color-tertiary: var(--tertiary);
+  --color-on-tertiary: var(--on-tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-on-tertiary-container: var(--on-tertiary-container);
+
+  /* Fonts */
+  --font-headline: var(--font-space-grotesk);
+  --font-body: var(--font-geist-sans);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-serif: var(--font-playfair), Georgia, serif;
+
+  /* Font sizes */
+  --text-display-hero: 56px;
+  --text-display-hero--line-height: 64px;
+  --text-display-hero--letter-spacing: -0.04em;
+  --text-display-hero--font-weight: 700;
+
+  --text-display-hero-mobile: 36px;
+  --text-display-hero-mobile--line-height: 44px;
+  --text-display-hero-mobile--letter-spacing: -0.03em;
+  --text-display-hero-mobile--font-weight: 700;
+
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 40px;
+  --text-headline-lg--letter-spacing: -0.03em;
+  --text-headline-lg--font-weight: 600;
+
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.02em;
+  --text-headline-md--font-weight: 600;
+
+  --text-headline-sm: 18px;
+  --text-headline-sm--line-height: 26px;
+  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm--font-weight: 600;
+
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--letter-spacing: -0.01em;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 22px;
+  --text-body-md--letter-spacing: -0.005em;
+
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 18px;
+
+  --text-label-badge: 11px;
+  --text-label-badge--line-height: 14px;
+  --text-label-badge--letter-spacing: 0.06em;
+  --text-label-badge--font-weight: 700;
+
+  --text-label-script: 13px;
+  --text-label-script--line-height: 20px;
+  --text-label-script--letter-spacing: 0.02em;
+  --text-label-script--font-weight: 500;
+
+  --text-code-meta: 11px;
+  --text-code-meta--line-height: 16px;
+  --text-code-meta--letter-spacing: 0.04em;
+
+  /* Spacing */
+  --spacing-space-2xs: 0.25rem;
+  --spacing-space-xs: 0.5rem;
+  --spacing-space-sm: 0.75rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2rem;
+  --spacing-space-2xl: 3rem;
+  --spacing-space-3xl: 4.5rem;
+  --spacing-gutter-mobile: 1rem;
+  --spacing-gutter-desktop: 1.5rem;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   APPLE / EMIL KOWALSKI DESIGN TOKENS — Giai đoạn 1
+   Easing curves, duration guidelines, motion utilities
+   ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* --- Easing tokens (Emil Kowalski animate skill) --- */
+  --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);      /* snappy exit — default for most UI */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);    /* emphasis, modal transitions */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);     /* sheet / drawer slide-in */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);  /* subtle overshoot (badge, tooltip) */
+
+  /* --- Duration scale --- */
+  --dur-instant:  80ms;   /* micro-feedback: checkbox tick, icon swap */
+  --dur-fast:    160ms;   /* button press, small hover state */
+  --dur-normal:  240ms;   /* dropdown open, tooltip fade */
+  --dur-slow:    360ms;   /* modal/card entrance, page section reveal */
+  --dur-drawer:  480ms;   /* drawer / full-height sheet */
+
+  /* --- Frosted-glass / material tokens (Apple translucent materials) --- */
+  --glass-blur:       20px;
+  --glass-saturate:   1.8;
+  --glass-bg-light:   rgba(248, 250, 252, 0.72);  /* light mode */
+  --glass-bg-dark:    rgba(19, 19, 19, 0.72);     /* dark mode */
+  --glass-border-light: rgba(0, 0, 0, 0.06);
+  --glass-border-dark:  rgba(255, 255, 255, 0.08);
+
+  /* --- Ambient glow (diffuse, softer than sharp drop-shadow) --- */
+  --glow-primary: rgba(219, 39, 119, 0.25);
+  --glow-ambient: rgba(219, 39, 119, 0.12);
+}
+
+.dark {
+  --glass-bg:     var(--glass-bg-dark);
+  --glass-border: var(--glass-border-dark);
+  --glow-primary: rgba(236, 72, 153, 0.45);
+  --glow-ambient: rgba(236, 72, 153, 0.18);
+}
+:root:not(.dark) {
+  --glass-bg:     var(--glass-bg-light);
+  --glass-border: var(--glass-border-light);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   GLOBAL BASE STYLES
+   ═══════════════════════════════════════════════════════════════════ */
+
+html {
+  font-size: 16px;
+  min-height: 100%;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  transition: background-color 0.2s ease, color 0.2s ease;
+  min-height: 100%;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TYPOGRAPHY: Playfair Display Serif for all headings
+   ═══════════════════════════════════════════════════════════════════ */
+
+h1, h2, h3, h4, h5, h6, .font-heading, .font-serif {
+  font-family: var(--font-serif), var(--font-playfair), "Playfair Display", Georgia, serif !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TACTILE BUTTON FEEDBACK — Apple-style :active scale
+   Only fires on real pointer devices (not touch) to avoid tap-flash
+   ═══════════════════════════════════════════════════════════════════ */
+
+@media (hover: hover) and (pointer: fine) {
+  /* Primary / accent buttons */
+  button:active,
+  [role="button"]:active,
+  a[href]:active {
+    transform: scale(0.97);
+    transition:
+      transform var(--dur-fast) var(--ease-out),
+      opacity   var(--dur-fast) var(--ease-out);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   FROSTED GLASS UTILITY CLASSES
+   Usage: add class "glass-panel" to any card / navbar element
+   ═══════════════════════════════════════════════════════════════════ */
+
+.glass-panel {
+  background:     var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+}
+
+/* Light-catching top edge (Apple translucent panel highlight) */
+.glass-panel-top-edge {
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   REDUCED MOTION — Accessibility first
+   Disables transform/opacity animations; keeps color/bg transitions
+   ═══════════════════════════════════════════════════════════════════ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration:   0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration:  0.01ms !important;
+    scroll-behavior:      auto  !important;
+  }
+}
+
+/* ── Custom scrollbar (webkit) ─────────────────── */
+::-webkit-scrollbar          { width: 5px; height: 5px; }
+::-webkit-scrollbar-track    { background: transparent; }
+::-webkit-scrollbar-thumb    { background: var(--input); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+/* ── Range input ─────────────────────────────────── */
+input[type='range']::-webkit-slider-runnable-track { height: 3px; border-radius: 99px; }
+input[type='range']::-moz-range-track              { height: 3px; border-radius: 99px; background: var(--input); }
+
+/* ── Tiptap / ProseMirror editor ──────────────────── */
+.ProseMirror { outline: none; }
+
+/* Placeholder via data-placeholder */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted-foreground);
+  opacity: 0.5;
+  float: left;
+  pointer-events: none;
+  height: 0;
+}
+
+/* Selection highlight */
+.ProseMirror ::selection {
+  background: rgba(219, 39, 119, 0.25);
+}
+
+/* Highlighted text (Tiptap Highlight extension) */
+.ProseMirror mark {
+  background: rgba(219, 39, 119, 0.20);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* BubbleMenu container */
+.tippy-box { background: transparent; }

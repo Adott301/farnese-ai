@@ -1,0 +1,27 @@
+@VibeScript.Api_HostAddress = http://localhost:5167
+
+GET {{VibeScript.Api_HostAddress}}/api/music/list
+Accept: application/json
+
+###
+
+GET {{VibeScript.Api_HostAddress}}/api/music/list?category=Sad
+Accept: application/json
+
+###
+
+GET {{VibeScript.Api_HostAddress}}/api/music/categories
+Accept: application/json
+
+###
+
+POST {{VibeScript.Api_HostAddress}}/api/audio/mix
+Content-Type: application/json
+
+{
+  "voiceOverBase64": "<base64_audio_data>",
+  "musicPath": "/ListMusic/Sad/Sad1.mp3",
+  "isPremium": false
+}
+
+###
