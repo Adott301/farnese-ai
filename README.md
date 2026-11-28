@@ -1,7 +1,7 @@
 # 🎙️ Farnese.AI (VibeScript)
 
 <p align="center">
-  <strong>Nền tảng sáng tạo nội dung Podcast, Radio và Video tự động ứng dụng Trí tuệ Nhân tạo Đa phương tiện</strong>
+  <strong>An AI-Powered Multimedia Content Generation Platform for Automated Podcasts, Radio Shows, and Social Media Videos.</strong>
 </p>
 
 <p align="center">
@@ -15,99 +15,110 @@
 
 ---
 
-## 📌 Giới thiệu (Overview)
+## 📌 Overview
 
-**Farnese.AI** (tiền thân **VibeScript**) là giải pháp toàn diện giúp tự động hóa chu trình sáng tạo nội dung số từ khâu kịch bản, lồng tiếng, hòa âm phối khí cho đến xuất bản video. Hệ thống kết hợp sức mạnh của các mô hình AI tiên tiến (Google Gemini, Whisper AI, ElevenLabs) với kiến trúc Fullstack hiện đại giữa ASP.NET Core Web API và Next.js Frontend.
+**Farnese.AI** (formerly **VibeScript**) is an end-to-end fullstack platform designed to automate the entire lifecycle of multimedia digital content creation — spanning contextual scriptwriting, emotional neural voice synthesis, dynamic background music mixing, local speech-to-text extraction, and automated video timeline rendering.
 
----
-
-## 🚀 Tính năng nổi bật (Key Features)
-
-- 📻 **Tạo kịch bản Radio & Podcast thông minh**:
-  - Tự động sinh kịch bản chi tiết theo ngữ cảnh, cảm xúc, chủ đề dựa trên Google Gemini thông qua Semantic Kernel.
-  - Tự động tạo các biến thể (variants), cho phép tinh chỉnh từng phân đoạn linh hoạt.
-- 🗣️ **Giọng đọc AI (Voice-Over / Text-to-Speech)**:
-  - Tích hợp ElevenLabs API mang đến giọng đọc truyền cảm, hỗ trợ nhiều ngữ điệu và đa ngôn ngữ.
-- 🎵 **Thư viện âm nhạc & Hòa âm tự động (Audio Mixing)**:
-  - Tự động lồng ghép nhạc nền theo mood (Sad, Chill, Epic, Lofi, Acoustic, Cinematic, Hopeful,...).
-  - Tự động cân bằng âm lượng (audio ducking) giữa giọng đọc và nhạc nền bằng xử lý âm thanh nền tảng.
-- 📝 **Tách lời & Sinh phụ đề tự động (Lyrics & Subtitles)**:
-  - Tích hợp mô hình Whisper.cpp cục bộ để trích xuất âm thanh thành văn bản và tạo tệp phụ đề SRT chuẩn xác mà không phụ thuộc vào API bên thứ ba đắt đỏ.
-- 🎬 **Dựng Video tự động (Video Generator)**:
-  - Tự động tìm kiếm cảnh quay phù hợp thông qua Pixabay API và render timeline video podcast hoàn chỉnh.
-- 🛡️ **Quản trị & Phân quyền (Admin Dashboard)**:
-  - Quản lý người dùng, phân quyền (Free/Premium/Admin), giới hạn đăng nhập hàng ngày (Daily Login Limit) và ghi nhật ký hoạt động người dùng (User Activity Logs).
-- 🌐 **Hỗ trợ Đa ngôn ngữ (i18n)**:
-  - Giao diện thân thiện hỗ trợ 10 ngôn ngữ (Tiếng Việt, Tiếng Anh, Tiếng Trung, Tiếng Nhật, Tiếng Hàn, Tiếng Pháp, Tiếng Đức, Tiếng Tây Ban Nha, Tiếng Bồ Đào Nha, Tiếng Nga).
+Engineered with high performance and security in mind, the platform combines a robust **ASP.NET Core (.NET 10)** backend with a modern **Next.js 15 (App Router)** frontend, orchestrating frontier AI models including **Google Gemini (via Microsoft Semantic Kernel)**, **Whisper.cpp (offline STT)**, and **ElevenLabs TTS**.
 
 ---
 
-## 🛠️ Công nghệ sử dụng (Tech Stack)
+## 📸 Screenshots
 
-### Backend (.NET API)
-- **Framework**: ASP.NET Core (.NET 10.0 Web API)
-- **Cơ sở dữ liệu**: PostgreSQL (Supabase Pooler) với Entity Framework Core
+| Podcast Studio Workspace | Enterprise Admin Dashboard |
+| :---: | :---: |
+| ![Podcast Studio UI](assets/podcast-studio.png) | ![Admin Dashboard](assets/admin-dashboard.png) |
+
+---
+
+## 🚀 Key Features
+
+- 📻 **Intelligent Podcast & Radio Scripting**:
+  - Context-aware script generation with custom tone, audience persona, and length adaptation powered by Google Gemini via Microsoft Semantic Kernel.
+  - Interactive multi-variant generation with fine-grained per-segment regeneration and bubble editing.
+- 🗣️ **Neural Text-to-Speech (TTS) & Voice-Over**:
+  - Seamless ElevenLabs integration delivering human-like voice synthesis with multi-speaker support, expressive tone adjustments, and accent variations.
+- 🎵 **Smart Audio Mixing & Dynamic Ducking**:
+  - Curated royalty-free music library categorized by mood (Chill, Sad, Epic, Lofi, Acoustic, Cinematic, Hopeful).
+  - Automated dynamic audio ducking and volume normalization between speech vocal tracks and background music.
+- 📝 **Offline Lyrics & Subtitle Extraction**:
+  - Embedded local **Whisper.cpp** AI engine (ggml models) for on-premise speech recognition, song lyrics extraction, and synchronized `.srt` subtitle generation with zero external API costs.
+- 🎬 **Automated Video Composition**:
+  - Semantic stock footage matching via Pixabay API with automated video/audio timeline assembly and MP4 rendering.
+- 🛡️ **Role-Based Access Control (RBAC) & Admin Suite**:
+  - Comprehensive user management, tier-based access (Free, Premium, Admin), daily login quotas, and real-time user activity telemetry audit logs.
+- 🌐 **Global Internationalization (i18n)**:
+  - First-class support for 10 languages (English, Vietnamese, Chinese, Japanese, Korean, French, German, Spanish, Portuguese, Russian) using `next-intl`.
+
+---
+
+## 🛠️ Architecture & Tech Stack
+
+### Backend Architecture (.NET API)
+- **Framework**: ASP.NET Core Web API (.NET 10.0)
+- **Data Persistence**: PostgreSQL via Supabase Connection Pooler with Entity Framework Core
 - **AI Orchestration**: Microsoft Semantic Kernel & Google Gemini Chat Connector
-- **Speech-to-Text**: Whisper.cpp (ggml-base / ggml-small offline model)
-- **TTS**: ElevenLabs API
-- **Stock Media**: Pixabay Video API
-- **Bảo mật**: JWT Bearer Authentication, BCrypt Password Hashing
-- **Tài liệu API**: OpenAPI / Scalar API Reference
+- **Speech Recognition**: Whisper.cpp (Local offline `ggml-base` & `ggml-small` models)
+- **Speech Synthesis**: ElevenLabs REST API Client
+- **Stock Media Integration**: Pixabay Video API
+- **Security & Auth**: JWT Bearer Tokens, BCrypt password hashing, Strict CORS policy
+- **API Documentation**: OpenAPI / Scalar API Reference
 
-### Frontend (Next.js Web Client)
-- **Framework**: Next.js (App Router), React 19
-- **Ngôn ngữ**: TypeScript
-- **Styling**: Tailwind CSS, Radix UI primitives, Lucide Icons
-- **Xác thực**: NextAuth.js (hỗ trợ Google OAuth và Credentials Login)
-- **Đa ngôn ngữ**: `next-intl`
+### Frontend Architecture (Next.js Client)
+- **Framework**: Next.js 15 (App Router), React 19
+- **Type Safety**: TypeScript 5+ (Strict Mode)
+- **Styling & Design System**: Tailwind CSS, Radix UI Primitives, Lucide Icons
+- **Authentication**: NextAuth.js (supporting Google OAuth 2.0 & Credentials provider)
+- **Internationalization**: `next-intl` with route middleware localization
 
 ---
 
-## 📂 Cấu trúc dự án (Project Structure)
+## 📂 Project Structure
 
 ```text
-├── Controllers/              # ASP.NET Core API Controllers
-├── Data/                     # DbContext và cấu hình Entity Framework
-├── Migrations/               # Database Migrations
-├── Models/                   # Data Models và DTOs
-├── Properties/               # launchSettings.json cấu hình môi trường
-├── Services/                 # Business logic, AI Services, Media Processing
-├── wwwroot/                  # Static assets (Music library, Whisper models)
+├── Controllers/              # ASP.NET Core Web API Controllers
+├── Data/                     # DbContext, EF Core configurations, and mappings
+├── Migrations/               # Entity Framework Core database migrations
+├── Models/                   # Domain entities, DTOs, and request/response models
+├── Properties/               # launchSettings.json environment profiles
+├── Services/                 # Core business services, AI orchestration, media pipelines
+├── wwwroot/                  # Static assets (Curated music library, Whisper models)
+├── assets/                   # Project screenshots and documentation assets
 ├── vibescript-web/           # Next.js Frontend application
-│   ├── app/                  # Next.js App Router (pages & layouts)
-│   ├── components/           # UI Components (Editor, Voice, Radio, Admin)
-│   ├── hooks/                # Custom React Hooks
-│   ├── lib/                  # Auth configuration và utilities
-│   ├── messages/             # i18n JSON translations (10 languages)
-│   ├── ui/                   # Reusable UI primitives
-│   ├── .env.example          # Template biến môi trường Frontend
+│   ├── app/                  # Next.js App Router (internationalized pages & layouts)
+│   ├── components/           # Modular UI components (Studio editor, Voice, Admin)
+│   ├── hooks/                # Custom React hooks (Audio player, generator, session)
+│   ├── lib/                  # NextAuth configuration and utility functions
+│   ├── messages/             # i18n translation dictionaries (10 locales)
+│   ├── ui/                   # Reusable atomic UI components
+│   ├── .env.example          # Frontend environment template
 │   └── package.json
-├── appsettings.json          # Cấu hình Backend chính (sanitized, an toàn cho git)
-├── appsettings.Development.json # Cấu hình môi trường dev (đã được .gitignore)
+├── appsettings.json          # Sanitized base configuration (safe for public repository)
+├── appsettings.Development.json # Local development secrets (git-ignored)
 └── README.md
 ```
 
 ---
 
-## ⚙️ Hướng dẫn cài đặt & Chạy Local (Local Setup)
+## ⚙️ Getting Started (Local Setup)
 
-### Yêu cầu tiên quyết (Prerequisites)
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/) trở lên
-- [Node.js](https://nodejs.org/) (phiên bản 18+ hoặc 20 LTS) & npm
-- Cơ sở dữ liệu PostgreSQL (hoặc một project Supabase miễn phí)
+### Prerequisites
+- [.NET 10.0 SDK](https://dotnet.microsoft.com/)
+- [Node.js](https://nodejs.org/) (v18.x or v20.x LTS) & npm
+- PostgreSQL database instance (or a free [Supabase](https://supabase.com/) project)
 
 ---
 
-### 1. Cấu hình & Khởi chạy Backend (.NET)
+### 1. Backend Setup (.NET)
 
-1. **Clone repository về máy**:
+1. **Clone the repository**:
    ```bash
    git clone https://github.com/Adott301/farnese-ai.git
    cd farnese-ai
    ```
 
-2. **Cấu hình môi trường**:
-   - Mở file `appsettings.Development.json` (hoặc tạo mới nếu chưa có) dựa trên mẫu sau:
+2. **Configure Environment Secrets**:
+   Create or update `appsettings.Development.json` in the root folder:
    ```json
    {
      "ConnectionStrings": {
@@ -132,61 +143,61 @@
    }
    ```
 
-3. **Cập nhật Database (Migrations)**:
+3. **Apply Database Migrations**:
    ```bash
    dotnet ef database update
    ```
 
-4. **Chạy ứng dụng Backend**:
+4. **Launch the Backend API**:
    ```bash
    dotnet run
    ```
-   > Backend sẽ chạy mặc định tại: `http://localhost:5167`. Bạn có thể truy cập `http://localhost:5167/scalar/v1` để xem tài liệu API tương tác.
+   > The API will start at `http://localhost:5167`. Explore the interactive API documentation at `http://localhost:5167/scalar/v1`.
 
 ---
 
-### 2. Cấu hình & Khởi chạy Frontend (Next.js)
+### 2. Frontend Setup (Next.js)
 
-1. **Di chuyển vào thư mục Frontend**:
+1. **Navigate to the web client directory**:
    ```bash
    cd vibescript-web
    ```
 
-2. **Cài đặt dependencies**:
+2. **Install dependencies**:
    ```bash
    npm install
    ```
 
-3. **Tạo biến môi trường local**:
-   - Sao chép file `.env.example` thành `.env.local`:
+3. **Configure Environment Variables**:
+   Copy `.env.example` to `.env.local`:
    ```bash
    cp .env.example .env.local
    ```
-   - Điền các giá trị thích hợp trong `.env.local`:
+   Update `.env.local` with your credentials:
    ```env
    GOOGLE_CLIENT_ID=your_google_client_id
    GOOGLE_CLIENT_SECRET=your_google_client_secret
-   NEXTAUTH_SECRET=your_custom_nextauth_secret
+   NEXTAUTH_SECRET=your_nextauth_secret
    NEXTAUTH_URL=http://localhost:3000
    NEXT_PUBLIC_API_URL=http://127.0.0.1:5167
    ```
 
-4. **Khởi chạy Development Server**:
+4. **Start the Development Server**:
    ```bash
    npm run dev
    ```
-   > Mở trình duyệt và truy cập `http://localhost:3000`.
+   > Access the web application at `http://localhost:3000`.
 
 ---
 
-## 🔒 Ghi chú Bảo mật (Security Notes)
+## 🔒 Security & Best Practices
 
-- Toàn bộ các thông tin nhạy cảm (API Keys, Connection Strings, JWT Secrets) đã được loại bỏ khỏi `appsettings.json` và `.env.example`.
-- Không bao giờ commit các tệp `.env.local` hoặc `appsettings.Development.json` lên Git.
-- Hệ thống được cấu hình để từ chối khởi động nếu thiếu các biến môi trường quan trọng (Fail-fast principle).
+- **Zero-Secret Public Repo**: All live API keys, connection strings, and cryptographic secrets have been externalized to git-ignored configuration files (`appsettings.Development.json` and `.env.local`).
+- **Fail-Fast Startup**: The application validates critical configurations upon startup and refuses to run with insecure fallback values.
+- **Large File Handling**: Large offline machine learning models (`*.bin` >100MB) are automatically git-ignored and downloaded on-demand to maintain lightweight repository clones.
 
 ---
 
-## 📄 Bản quyền (License)
+## 📄 License & Attribution
 
-Dự án được phân phối dưới giấy phép riêng của tác giả. Mọi quyền được bảo lưu © 2026 Farnese.AI.
+Distributed under an author-owned proprietary license. All rights reserved © 2026 Farnese.AI.
