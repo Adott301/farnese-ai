@@ -38,6 +38,11 @@ public class AppDbContext : DbContext
             entity.Property(e => e.UseCase).HasMaxLength(100);
             entity.Property(e => e.Purposes).HasMaxLength(1000);
             entity.Property(e => e.IsLocked).HasDefaultValue(false);
+            entity.Property(e => e.Credits).HasDefaultValue(150);
+            entity.Property(e => e.AvatarUrl).HasMaxLength(500);
+            entity.Property(e => e.Bio).HasMaxLength(1000);
+            entity.Property(e => e.DefaultVoiceId).HasMaxLength(100);
+            entity.Property(e => e.DefaultMood).HasMaxLength(50);
         });
 
         modelBuilder.Entity<UserActivity>(entity =>

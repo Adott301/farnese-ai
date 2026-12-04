@@ -38,18 +38,27 @@ export const authOptions: NextAuthOptions = {
                     }
 
                     const data = await res.json();
-                    if (data && (data.token || data.Token)) {
+                    console.log('[NextAuth][authorize] Backend login response:', data);
+                    const backendToken = data.token ?? data.Token ?? data.accessToken ?? data.AccessToken;
+                    if (data && backendToken) {
                         return {
                             id: data.userId ?? data.UserId ?? data.id,
                             email: data.email ?? data.Email,
                             name: data.fullName ?? data.FullName ?? data.name,
                             role: data.role ?? data.Role ?? 'Free',
-                            token: data.token ?? data.Token,
+                            credits: Number(data.credits ?? data.Credits ?? 150),
+                            token: backendToken,
+                            accessToken: backendToken,
                             hasAcceptedTerms: Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false),
                             preferredLanguage: data.preferredLanguage ?? data.PreferredLanguage ?? 'vi',
                             referralSource: data.referralSource ?? data.ReferralSource ?? null,
                             surveyCompleted: Boolean(data.surveyCompleted ?? data.SurveyCompleted ?? false),
                             onboardingCompleted: Boolean(data.onboardingCompleted ?? data.OnboardingCompleted ?? false),
+                            avatarUrl: data.avatarUrl ?? data.AvatarUrl ?? null,
+                            image: data.avatarUrl ?? data.AvatarUrl ?? undefined,
+                            bio: data.bio ?? data.Bio ?? null,
+                            defaultVoiceId: data.defaultVoiceId ?? data.DefaultVoiceId ?? null,
+                            defaultMood: data.defaultMood ?? data.DefaultMood ?? null,
                         };
                     }
 
@@ -104,15 +113,25 @@ export const authOptions: NextAuthOptions = {
                     const data = await res.json();
                     console.log('[NextAuth][signIn] Backend google-login response:', data);
 
-                    if (data && (data.token || data.Token)) {
+                    const backendToken = data?.token ?? data?.Token ?? data?.accessToken ?? data?.AccessToken;
+                    if (data && backendToken) {
                         user.id = data.userId ?? data.UserId ?? data.id ?? user.id;
                         user.role = data.role ?? data.Role ?? 'Free';
-                        user.token = data.token ?? data.Token;
+                        user.credits = Number(data.credits ?? data.Credits ?? 150);
+                        user.token = backendToken;
+                        user.accessToken = backendToken;
                         user.hasAcceptedTerms = Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false);
                         user.preferredLanguage = data.preferredLanguage ?? data.PreferredLanguage ?? 'vi';
                         user.referralSource = data.referralSource ?? data.ReferralSource ?? null;
                         user.surveyCompleted = Boolean(data.surveyCompleted ?? data.SurveyCompleted ?? false);
                         user.onboardingCompleted = Boolean(data.onboardingCompleted ?? data.OnboardingCompleted ?? false);
+                        user.avatarUrl = data.avatarUrl ?? data.AvatarUrl ?? null;
+                        if (user.avatarUrl) {
+                            user.image = user.avatarUrl;
+                        }
+                        user.bio = data.bio ?? data.Bio ?? null;
+                        user.defaultVoiceId = data.defaultVoiceId ?? data.DefaultVoiceId ?? null;
+                        user.defaultMood = data.defaultMood ?? data.DefaultMood ?? null;
                     }
                 } catch (error) {
                     console.error('[NextAuth][signIn] Error calling backend google-login:', error);
@@ -125,8 +144,10 @@ export const authOptions: NextAuthOptions = {
             return true;
         },
         async jwt({ token, user, account, profile, trigger, session }) {
-            // Khi đăng nhập bằng Google OAuth, đồng bộ ngay với backend để lấy JWT Token chính chủ
-            if (account?.provider === 'google') {
+            console.log('JWT Callback - user:', user, ' token:', token);
+
+            // Khi đăng nhập bằng Google OAuth, đồng bộ với backend để lấy JWT Token chính chủ nếu user chưa có accessToken
+            if (account?.provider === 'google' && !(user?.accessToken || user?.token)) {
                 try {
                     const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
                     const googleProfile = profile as { sub?: string; name?: string; email?: string } | undefined;
@@ -149,17 +170,26 @@ export const authOptions: NextAuthOptions = {
 
                     if (res.ok) {
                         const data = await res.json();
-                        console.log('[NextAuth][jwt] Backend google-login success. Has token:', Boolean(data?.token || data?.Token));
-                        const backendToken = data.token ?? data.Token;
+                        console.log('[NextAuth][jwt] Backend google-login response:', data);
+                        const backendToken = data.token ?? data.Token ?? data.accessToken ?? data.AccessToken;
                         if (backendToken) {
                             token.accessToken = backendToken;
+                            if (user) {
+                                user.accessToken = backendToken;
+                                user.token = backendToken;
+                            }
                             token.id = data.userId ?? data.UserId ?? data.id ?? token.id;
                             token.role = data.role ?? data.Role ?? 'Free';
+                            token.credits = Number(data.credits ?? data.Credits ?? 150);
                             token.hasAcceptedTerms = Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false);
                             token.preferredLanguage = data.preferredLanguage ?? data.PreferredLanguage ?? 'vi';
                             token.referralSource = data.referralSource ?? data.ReferralSource ?? null;
                             token.surveyCompleted = Boolean(data.surveyCompleted ?? data.SurveyCompleted ?? false);
                             token.onboardingCompleted = Boolean(data.onboardingCompleted ?? data.OnboardingCompleted ?? false);
+                            token.avatarUrl = data.avatarUrl ?? data.AvatarUrl ?? null;
+                            token.bio = data.bio ?? data.Bio ?? null;
+                            token.defaultVoiceId = data.defaultVoiceId ?? data.DefaultVoiceId ?? null;
+                            token.defaultMood = data.defaultMood ?? data.DefaultMood ?? null;
                         }
                     } else {
                         const errBody = await res.text().catch(() => '');
@@ -175,14 +205,23 @@ export const authOptions: NextAuthOptions = {
                 token.email = user.email || token.email;
                 token.name = user.name || token.name;
                 token.role = user.role || token.role || 'Free';
-                token.accessToken = user.token || (user as any).Token || (user as any).accessToken || token.accessToken;
+                if (user.credits !== undefined) token.credits = user.credits;
+                token.accessToken = user.accessToken || user.token || (user as { Token?: string }).Token || token.accessToken;
                 token.hasAcceptedTerms = user.hasAcceptedTerms ?? token.hasAcceptedTerms ?? false;
                 token.preferredLanguage = user.preferredLanguage || token.preferredLanguage || 'vi';
                 token.referralSource = user.referralSource || token.referralSource || null;
                 token.surveyCompleted = user.surveyCompleted ?? token.surveyCompleted ?? false;
                 token.onboardingCompleted = user.onboardingCompleted ?? token.onboardingCompleted ?? false;
+                if (user.avatarUrl !== undefined) token.avatarUrl = user.avatarUrl;
+                if (user.bio !== undefined) token.bio = user.bio;
+                if (user.defaultVoiceId !== undefined) token.defaultVoiceId = user.defaultVoiceId;
+                if (user.defaultMood !== undefined) token.defaultMood = user.defaultMood;
             }
             if (trigger === 'update' && session) {
+                const sessionAccessToken = (session as { accessToken?: string }).accessToken;
+                if (sessionAccessToken) {
+                    token.accessToken = sessionAccessToken;
+                }
                 if (session.user) {
                     if (session.user.hasAcceptedTerms !== undefined) {
                         token.hasAcceptedTerms = session.user.hasAcceptedTerms;
@@ -202,30 +241,57 @@ export const authOptions: NextAuthOptions = {
                     if (session.user.name) {
                         token.name = session.user.name;
                     }
+                    if (session.user.avatarUrl !== undefined) {
+                        token.avatarUrl = session.user.avatarUrl;
+                    }
+                    if (session.user.image !== undefined) {
+                        token.picture = session.user.image;
+                    }
+                    if (session.user.bio !== undefined) {
+                        token.bio = session.user.bio;
+                    }
+                    if (session.user.defaultVoiceId !== undefined) {
+                        token.defaultVoiceId = session.user.defaultVoiceId;
+                    }
+                    if (session.user.defaultMood !== undefined) {
+                        token.defaultMood = session.user.defaultMood;
+                    }
+                    if (session.user.credits !== undefined) {
+                        token.credits = session.user.credits;
+                    }
                 }
             }
             return token;
         },
         async session({ session, token }) {
-            const accessToken = (token.accessToken || (token as any).token) as string | undefined;
+            const accessToken = (token.accessToken || (token as { token?: string }).token) as string | undefined;
             session.accessToken = accessToken;
 
             if (session.user) {
                 session.user.id = token.id as string;
                 session.user.role = token.role as string;
-                (session.user as any).token = accessToken;
-                (session.user as any).accessToken = accessToken;
+                session.user.credits = typeof token.credits === 'number' ? token.credits : 150;
+                (session.user as { token?: string }).token = accessToken;
+                (session.user as { accessToken?: string }).accessToken = accessToken;
                 session.user.hasAcceptedTerms = token.hasAcceptedTerms as boolean | undefined;
                 session.user.preferredLanguage = token.preferredLanguage as string | null | undefined;
                 session.user.referralSource = token.referralSource as string | null | undefined;
                 session.user.surveyCompleted = token.surveyCompleted as boolean | undefined;
                 session.user.onboardingCompleted = token.onboardingCompleted as boolean | undefined;
+                session.user.avatarUrl = (token.avatarUrl as string | null | undefined) ?? null;
+                session.user.bio = (token.bio as string | null | undefined) ?? null;
+                session.user.defaultVoiceId = (token.defaultVoiceId as string | null | undefined) ?? null;
+                session.user.defaultMood = (token.defaultMood as string | null | undefined) ?? null;
+                if (token.avatarUrl) {
+                    session.user.image = token.avatarUrl as string;
+                }
             }
             if (typeof token.exp === 'number') {
                 session.expiresAt = token.exp * 1000;
             } else if (session.expires) {
                 session.expiresAt = new Date(session.expires).getTime();
             }
+            console.log('Session Callback - session:', session, ' token:', token);
             return session;
         },
     },

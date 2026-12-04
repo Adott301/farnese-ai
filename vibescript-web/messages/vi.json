@@ -38,7 +38,10 @@
     "generatingButton": "Đang dựng kịch bản...",
     "outputEyebrow": "Kịch bản phát sóng",
     "outputTitle": "Radio Script Preview",
-    "outputPlaceholder": "Kịch bản radio của bạn sẽ hiện ở đây, đầy đủ cue dừng và nhấn nhá..."
+    "outputPlaceholder": "Kịch bản radio của bạn sẽ hiện ở đây, đầy đủ cue dừng và nhấn nhá...",
+    "unreliableLyricsFallback": "Lời bài hát nhận dạng chưa đủ tin cậy. Hãy kiểm tra/sửa lời hoặc dán lời đúng rồi thử lại.",
+    "noCreditDeductedNotice": "Bạn chưa bị trừ credit.",
+    "missingThemeAlert": "Vui lòng nhập chủ đề chung trước khi tạo kịch bản."
   },
   "Sidebar": {
     "create": "Tạo mới",
@@ -179,9 +182,38 @@
     "copyAll": "Sao chép toàn bộ",
     "downloadNotice": "Xuất file văn bản",
     "scriptPlaceholder": "Kịch bản radio của bạn sẽ hiện ở đây...",
-    "charCount": "{count} ký tự"
+    "charCount": "{count} ký tự",
+    "unreliableErrorTitle": "Lời bài hát nhận dạng chưa đủ tin cậy (chưa trừ credit)",
+    "editLyricsBtn": "Sửa lời bài hát",
+    "useGeneralThemeBtn": "Viết theo chủ đề chung",
+    "themeCostHint": "Chi phí: sẽ trừ {cost} credits khi tạo kịch bản theo chủ đề chung.",
+    "themeInputPlaceholder": "Nhập chủ đề (VD: chia tay vào mùa xuân, nỗi nhớ và sự chấp nhận)",
+    "submitThemeBtn": "Tạo kịch bản",
+    "generatingThemeBtn": "Đang tạo...",
+    "charCountTitle": "Số ký tự kịch bản hiện tại"
+  },
+  "RadioWarnings": {
+    "THEME_ONLY_NOTICE": "Bài viết theo chủ đề bạn nhập, không dựa trên lời bài hát.",
+    "WHISPER_LOW_CONFIDENCE": "CẢNH BÁO MẠNH: Lời bài hát được trích xuất tự động bằng Whisper (độ tin cậy thấp) và có thể sai khác nhiều so với lời thật. Vui lòng kiểm tra kỹ trước khi thu âm.",
+    "LYRICS_REVIEW_NEEDED": "Một vài đoạn lời bài hát chưa thật rõ nghĩa ({sample}), bạn có thể xem lại bản lời gốc nếu cần chỉnh cho sát hơn.",
+    "LYRICS_REVIEW_NEEDED_WITH_EXTRA": "Một vài đoạn lời bài hát chưa thật rõ nghĩa ({sample} (và {extraCount} đoạn khác)), bạn có thể xem lại bản lời gốc nếu cần chỉnh cho sát hơn.",
+    "CONTRADICTION_SUBTLE_SHIFT_GENERAL": "Bài hát có một đoạn chuyển nhẹ sang nốt trầm để câu chuyện thêm chiều sâu.",
+    "CONTRADICTION_SUBTLE_SHIFT": "Ở đoạn \"{part}\", tâm trạng chuyển lắng xuống một chút so với mạch cảm xúc ban đầu của bài.",
+    "CONTRADICTION_MEMORY_FLASHBACK_GENERAL": "Bài hát có một đoạn gợi lại kỷ niệm cũ đan xen trong mạch cảm xúc chung.",
+    "CONTRADICTION_MEMORY_FLASHBACK": "Đoạn \"{part}\" được kể như một mảnh hồi ức đan xen nhẹ vào câu chuyện chính.",
+    "CONTRADICTION_TONE_TURN_GENERAL": "Bài hát có bước chuyển tâm trạng rõ rệt ở đoạn sau.",
+    "CONTRADICTION_TONE_TURN": "Tâm trạng bài hát chuyển hướng rõ hơn khi bước vào đoạn \"{part}\".",
+    "CONTRADICTION_GENERAL": "Đoạn \"{part}\" mang sắc thái hơi khác so với phần mở đầu nên kịch bản đã nối mạch nhẹ nhàng để giữ sự tự nhiên.",
+    "SCRIPT_RETRY_INCOMPLETE": "Một vài chi tiết trong kịch bản chưa thể tự chỉnh sửa hoàn toàn, bạn có thể đọc lướt lại trước khi thu âm.",
+    "SCRIPT_REPEAT_OR_LENGTH_REVIEW": "Một vài câu hoặc từ ngữ trong kịch bản có thể còn hơi lặp hoặc dài nhẹ, bạn có thể đọc lướt và chỉnh lại theo ý muốn trước khi thu âm.",
+    "SCRIPT_STRUCTURE_REVIEW": "Một vài chi tiết diễn đạt trong kịch bản có thể chưa bám sát hoàn toàn cấu trúc gợi ý, bạn có thể chỉnh nhẹ trước khi thu âm.",
+    "LYRICS_HIGH_BIGRAM_OVERLAP": "Tỷ lệ trùng cụm từ với lời gốc đạt {percent} (> 40%), bạn có thể diễn đạt lại tự nhiên hơn trước khi thu âm."
   },
   "VoiceOver": {
+    "femaleDefaultDesc": "Nữ · Giọng đọc AI tự nhiên",
+    "maleDefaultDesc": "Nam · Giọng đọc AI tự nhiên",
+    "serverError": "Lỗi từ server: {status}",
+    "synthesizeError": "Không thể tạo giọng đọc. Vui lòng thử lại sau.",
     "eyebrow": "ElevenLabs · Studio Quality",
     "title": "Voice-Over AI",
     "desc": "Biến kịch bản thành giọng đọc truyền cảm với công nghệ giọng nói AI hàng đầu thế giới.",
@@ -287,9 +319,30 @@
     "upgradeBenefit3": "Xuất video Full HD đồng bộ phụ đề tự động sắc nét",
     "upgradeFreeForever": "Xem trước & Nghe thử luôn luôn miễn phí không giới hạn!",
     "upgradeBtnNow": "Nâng cấp Premium ngay",
-    "upgradeBtnLater": "Để sau, tiếp tục xem trước miễn phí"
+    "upgradeBtnLater": "Để sau, tiếp tục xem trước miễn phí",
+    "serverPreviewError": "Lỗi máy chủ ({status}) khi xử lý âm thanh nghe thử.",
+    "mixFileName": "Bản Mix Podcast · FARNESE.AI",
+    "downloadMp3Error": "Đã có lỗi khi tải file MP3 Demo.",
+    "serverWavError": "Lỗi máy chủ ({status}) khi xuất bản WAV chất lượng cao.",
+    "wavFileLabel": "bản WAV Premium ({filename})",
+    "wavExportError": "Đã có lỗi khi xuất bản WAV chất lượng cao.",
+    "serverVideoError": "Lỗi máy chủ ({status}) khi render video.",
+    "downloadVideoError": "Đã có lỗi khi tải xuống Video.",
+    "audioUnsupported": "Trình duyệt của bạn không hỗ trợ phát âm thanh trực tiếp."
   },
   "LyricsSource": {
+    "selectPlatform": "Chọn nền tảng",
+    "switchToPaste": "Chuyển sang dán lời bài hát trực tiếp",
+    "urlPlaceholders": {
+      "youtube": "Dán link YouTube...",
+      "tiktok": "Dán link TikTok...",
+      "facebook": "Dán link Facebook...",
+      "instagram": "Dán link Instagram..."
+    },
+    "errorUploadGeneric": "Không thể xử lý file tải lên.",
+    "errorNoLyricsFile": "Không trích xuất được đủ lời bài hát từ file này. Vui lòng thử file khác hoặc dán lời bài hát trực tiếp.",
+    "errorProcessFile": "Đã có lỗi xảy ra khi xử lý file.",
+    "errorProcessUrl": "Đã có lỗi xảy ra.",
     "pasteTab": "Dán trực tiếp",
     "youtubeTab": "Trích xuất từ YouTube",
     "fileTab": "Upload File",
@@ -316,7 +369,8 @@
     "errorExtractGeneric": "Không thể trích xuất nội dung. Vui lòng thử lại sau.",
     "errorUnsupportedFormat": "Định dạng file không được hỗ trợ. Vui lòng chọn Video/Audio (MP4, MOV, MP3, WAV...) hoặc Tài liệu (PDF, DOCX, TXT).",
     "errorFileTooLargeMedia": "File âm thanh/video vượt quá dung lượng tối đa 50MB. Vui lòng chọn file nhỏ hơn.",
-    "errorFileTooLargeDoc": "File tài liệu vượt quá dung lượng tối đa 10MB."
+    "errorFileTooLargeDoc": "File tài liệu vượt quá dung lượng tối đa 10MB.",
+    "reviewRequiredBanner": "Lời bài hát được trích xuất tự động (độ tin cậy thấp), có thể sai khác so với bản gốc. Vui lòng kiểm tra và chỉnh sửa lại trước khi tạo podcast."
   },
   "MusicPicker": {
     "title": "Thư viện nhạc nền",
@@ -386,8 +440,10 @@
     "upgradeBtn": "Nâng cấp ngay",
     "rateLimitNotice": "Vui lòng thử lại sau.",
     "errorLoad": "Không thể tải danh sách video.",
+    "serverError": "Lỗi máy chủ ({status})",
+    "refreshList": "Làm mới danh sách",
     "timelineStripTitle": "Dải Timeline Video",
-    "clipCountBadge": "clips",
+    "clipCountBadge": "{count} clips",
     "timelineStripDesc": "Kéo thả khối video hoặc dùng nút mũi tên để đổi thứ tự phát",
     "totalDurationLabel": "Tổng",
     "emptyTimeline": "Chưa có video nào trên Timeline. Bấm nút 'Chọn vào Timeline' trên các video bên trên để ghép nhiều video.",
@@ -726,6 +782,75 @@
       "render_video": "Xuất video Podcast",
       "upload_file": "Tải file lên hệ thống",
       "unknown": "Hoạt động hệ thống"
+    },
+    "sidebar": {
+      "overview": "Tổng quan",
+      "users": "Quản lý User",
+      "activities": "Hoạt động & Hệ thống",
+      "backToStudio": "Mở Podcast Studio",
+      "backToHome": "Trang chủ",
+      "collapse": "Thu gọn menu",
+      "expand": "Mở rộng menu",
+      "adminConsole": "Bảng điều khiển Admin"
+    },
+    "header": {
+      "breadcrumb": "Quản trị / Tổng quan",
+      "searchShortcutPlaceholder": "Tìm user theo email, tên, nhu cầu...",
+      "notifications": "Thông báo hệ thống",
+      "noNotifications": "Hệ thống đang hoạt động bình thường.",
+      "lockedAlert": "Có {count} tài khoản hiện đang bị khóa",
+      "newTodayAlert": "{count} người dùng mới đăng ký hôm nay"
+    },
+    "trends": {
+      "vsLastMonth": "so với tháng trước",
+      "todayLabel": "hôm nay",
+      "activeAccounts": "tài khoản hoạt động",
+      "stable": "Ổn định"
+    },
+    "charts": {
+      "userGrowthTitle": "Tăng trưởng người dùng",
+      "userGrowthSubtitle": "Số lượng đăng ký mới trong 7 ngày qua",
+      "newUsersLabel": "Đăng ký mới",
+      "roleDistTitle": "Phân bổ vai trò",
+      "roleDistSubtitle": "Tỷ lệ Free, Premium & Admin",
+      "totalLabel": "Tổng"
+    },
+    "widgets": {
+      "recentActivitiesTitle": "Hoạt động hệ thống gần đây",
+      "recentActivitiesSubtitle": "5 thao tác mới nhất từ người dùng",
+      "viewUser": "Xem user",
+      "systemStatusTitle": "Trạng thái hệ thống",
+      "systemStatusSubtitle": "Giám sát Server & Cơ sở dữ liệu",
+      "apiServer": "Máy chủ API (.NET)",
+      "database": "Cơ sở dữ liệu (PostgreSQL)",
+      "authService": "Dịch vụ xác thực (JWT)",
+      "operational": "Hoạt động tốt",
+      "degraded": "Gián đoạn / Lỗi",
+      "checking": "Đang kiểm tra...",
+      "latency": "Độ trễ",
+      "lastChecked": "Kiểm tra lúc",
+      "totalRecords": "Tổng bản ghi hoạt động"
     }
+  },
+  "Editor": {
+    "scriptPlaceholder": "Kịch bản sẽ xuất hiện tại đây…",
+    "rewriteInstruction": "Viết lại đoạn này theo cách khác, giữ nguyên ý nghĩa và văn phong",
+    "serverError": "Lỗi server: {status}",
+    "emptyResultError": "AI trả về kết quả rỗng.",
+    "cannotRegenerateError": "Không thể tạo lại đoạn này.",
+    "rewriteTooltip": "AI viết lại đoạn đang chọn",
+    "rewritingBtn": "Đang viết lại…",
+    "regenerateBtn": "Tạo lại",
+    "moreVariantsBtn": "Xem thêm biến thể (3 bản)",
+    "generatingVariants": "Đang tạo 3 phiên bản kịch bản song song…",
+    "variantLabel": "Bản {index}",
+    "variantsHeader": "3 Biến thể",
+    "variantsTempHint": "· temperatures khác nhau",
+    "closeBtn": "Đóng",
+    "pickVariantHint": "Chọn bản này để chỉnh sửa trong editor",
+    "useThisVariantBtn": "Dùng bản này",
+    "regenerateVariantsBtn": "Tạo lại 3 bản mới",
+    "noVariantsError": "Không nhận được biến thể từ server.",
+    "createVariantsError": "Không thể tạo biến thể."
   }
 }

@@ -15,31 +15,45 @@ const protectedPaths = ['/generator/radio', '/library', '/admin'];
 export default async function proxy(req: NextRequest) {
     const pathname = req.nextUrl.pathname;
 
+    const localePattern = `(?:${locales.join('|')})`;
+    const segments = pathname.split('/').filter(Boolean);
+    const locale = locales.includes(segments[0]) ? segments[0] : 'vi';
+
+    const isAdminRoute = new RegExp(`^(?:/${localePattern})?/admin(?:/.*)?$`).test(pathname);
+    const isOnboardingTermsRoute = new RegExp(`^(?:/${localePattern})?/onboarding/terms(?:/.*)?$`).test(pathname);
+    const isLoginRoute = new RegExp(`^(?:/${localePattern})?/login(?:/.*)?$`).test(pathname);
+
     // Kiểm tra xem pathname hiện tại có thuộc các route cần bảo vệ hay không
     const isProtected = protectedPaths.some((path) => {
-        const regex = new RegExp(`^(?:/(?:vi|en|zh|ja|ko|fr|de|es|pt|ru))?${path}(?:/.*)?$`);
+        const regex = new RegExp(`^(?:/${localePattern})?${path}(?:/.*)?$`);
         return regex.test(pathname);
     });
 
-    if (isProtected) {
-        const secret = process.env.NEXTAUTH_SECRET;
-        if (!secret) {
-            throw new Error("NEXTAUTH_SECRET is missing in environment variables");
+    const secret = process.env.NEXTAUTH_SECRET;
+    if (!secret) {
+        throw new Error("NEXTAUTH_SECRET is missing in environment variables");
+    }
+
+    const token = await getToken({
+        req,
+        secret,
+    });
+
+    if (isProtected && !token) {
+        const loginUrl = new URL(`/${locale}/login`, req.url);
+        loginUrl.searchParams.set('callbackUrl', req.nextUrl.pathname);
+        return NextResponse.redirect(loginUrl);
+    }
+
+    if (token) {
+        // Bắt buộc xác nhận điều khoản Onboarding: chặn bypass trên mọi route trừ /onboarding/terms và /login
+        if (token.hasAcceptedTerms === false && !isOnboardingTermsRoute && !isLoginRoute) {
+            return NextResponse.redirect(new URL(`/${locale}/onboarding/terms`, req.url));
         }
 
-        const token = await getToken({
-            req,
-            secret,
-        });
-
-        if (!token) {
-            // Xác định locale từ URL hoặc fallback sang 'vi'
-            const segments = pathname.split('/').filter(Boolean);
-            const locale = locales.includes(segments[0]) ? segments[0] : 'vi';
-
-            const loginUrl = new URL(`/${locale}/login`, req.url);
-            loginUrl.searchParams.set('callbackUrl', req.nextUrl.pathname);
-            return NextResponse.redirect(loginUrl);
+        // Bảo vệ khu vực Admin: Chặn hoàn toàn nếu role không phải Admin
+        if (isAdminRoute && String(token.role ?? '').toLowerCase() !== 'admin') {
+            return NextResponse.redirect(new URL(`/${locale}`, req.url));
         }
     }
 

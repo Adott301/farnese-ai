@@ -2,11 +2,19 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { useSession } from 'next-auth/react';
 import { Loader2, Link2, FileText, AlertCircle, Info, ChevronDown, UploadCloud, Film, Music, X, FileUp } from 'lucide-react';
+import { useCredits } from '@/ui/CreditContext';
+import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
+import type { ExtractedLyricsMeta } from '@/hooks/useRadioScript';
 
 interface LyricsSourceTabsProps {
     lyrics: string;
     onLyricsChange: (value: string) => void;
+    onExtractionMeta?: (meta: ExtractedLyricsMeta) => void;
+    onManualEdit?: () => void;
+    requiresUserReview?: boolean;
+    focusTrigger?: number;
     maxLength?: number;
 }
 
@@ -76,31 +84,42 @@ const PLATFORM_OPTIONS: PlatformOption[] = [
     {
         id: 'youtube',
         name: 'YouTube',
-        placeholder: 'Dán link YouTube...',
+        placeholder: 'urlPlaceholders.youtube',
         icon: <YouTubeIcon />,
     },
     {
         id: 'tiktok',
         name: 'TikTok',
-        placeholder: 'Dán link TikTok...',
+        placeholder: 'urlPlaceholders.tiktok',
         icon: <TikTokIcon />,
     },
     {
         id: 'facebook',
         name: 'Facebook',
-        placeholder: 'Dán link Facebook...',
+        placeholder: 'urlPlaceholders.facebook',
         icon: <FacebookIcon />,
     },
     {
         id: 'instagram',
         name: 'Instagram',
-        placeholder: 'Dán link Instagram...',
+        placeholder: 'urlPlaceholders.instagram',
         icon: <InstagramIcon />,
     },
 ];
 
-export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: LyricsSourceTabsProps) {
+export function LyricsSourceTabs({
+    lyrics,
+    onLyricsChange,
+    onExtractionMeta,
+    onManualEdit,
+    requiresUserReview,
+    focusTrigger,
+    maxLength = 3000,
+}: LyricsSourceTabsProps) {
     const tSource = useTranslations('LyricsSource');
+    const { data: session } = useSession();
+    const { refreshCredits, notifyInsufficientCredits } = useCredits();
+    const token = session?.accessToken || (session as unknown as { token?: string })?.token;
 
     function formatExtractError(rawMsg: string): string {
         const lower = rawMsg.toLowerCase();
@@ -138,6 +157,25 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
     const [uploadError, setUploadError] = useState('');
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const [internalRequiresReview, setInternalRequiresReview] = useState(false);
+
+    const showReviewBanner = (requiresUserReview ?? internalRequiresReview) && lyrics.trim().length > 0;
+
+    function switchToManualPaste() {
+        setMode('text');
+        setIsDropdownOpen(false);
+        requestAnimationFrame(() => {
+            textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            textareaRef.current?.focus();
+        });
+    }
+
+    useEffect(() => {
+        if (focusTrigger && focusTrigger > 0) {
+            switchToManualPaste();
+        }
+    }, [focusTrigger]);
 
     // Đóng dropdown khi click ra ngoài
     useEffect(() => {
@@ -209,29 +247,47 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
             const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
             const res = await fetch(`${apiBase}/api/LyricsExtraction/upload`, {
                 method: 'POST',
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 body: formData,
             });
 
             if (!res.ok) {
-                const errText = await res.text();
-                throw new Error(errText || 'Không thể xử lý file tải lên.');
+                const errMsg = await readApiErrorWithCreditCheck(
+                    res,
+                    tSource('errorUploadGeneric'),
+                    notifyInsufficientCredits
+                );
+                throw new Error(errMsg);
             }
 
             const data = await res.json();
+            refreshCredits();
 
-            if (!data.lyrics || data.lyrics.trim().length === 0) {
-                const emptyMsg = data.message || 'Không tìm thấy nội dung văn bản trong file này.';
+            if (data.status === 'insufficient' || !data.lyrics || data.lyrics.trim().length === 0) {
+                const emptyMsg = data.message || tSource('errorNoLyricsFile');
                 setUploadError(emptyMsg);
                 if (data.sourceTitle) setSourceTitle(data.sourceTitle);
                 return;
             }
 
+            const uploadReview = Boolean(data.requires_user_review ?? data.requiresUserReview);
+            setInternalRequiresReview(uploadReview);
+            onExtractionMeta?.({
+                lyricsRaw: data.lyrics_raw ?? data.lyricsRaw ?? data.lyrics,
+                sourceType: data.source_type ?? data.sourceType ?? 'file_upload',
+                confidence: data.confidence ?? 'high',
+                requiresUserReview: uploadReview,
+                videoTitle: data.video_title ?? data.videoTitle ?? data.sourceTitle ?? '',
+                platform: data.platform ?? '',
+            });
             onLyricsChange(data.lyrics);
             if (data.sourceTitle) setSourceTitle(data.sourceTitle);
             // Tự động chuyển về tab text để hiển thị kết quả
             setMode('text');
         } catch (err) {
-            const rawMsg = err instanceof Error ? err.message : 'Đã có lỗi xảy ra khi xử lý file.';
+            const rawMsg = err instanceof Error ? err.message : tSource('errorProcessFile');
             setUploadError(rawMsg);
         } finally {
             setIsUploading(false);
@@ -249,31 +305,49 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
             const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
             const res = await fetch(`${apiBase}/api/LyricsExtraction/from-url`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 body: JSON.stringify({ url }),
             });
 
             if (!res.ok) {
-                const errText = await res.text();
-                throw new Error(errText || 'Không thể trích xuất nội dung.');
+                const errMsg = await readApiErrorWithCreditCheck(
+                    res,
+                    tSource('errorExtractGeneric'),
+                    notifyInsufficientCredits
+                );
+                throw new Error(errMsg);
             }
 
             const data = await res.json();
+            refreshCredits();
 
-            // Nếu API trả về chuỗi rỗng (không có lời bài hát hoặc < 20 ký tự sau khi lọc)
-            if (!data.lyrics || data.lyrics.trim().length === 0) {
-                const emptyMsg = data.message || 'Không tìm thấy lời bài hát trong video này. Vui lòng thử video khác hoặc dán lời bài hát trực tiếp.';
+            // Nếu API trả về insufficient hoặc chuỗi rỗng (không có lời bài hát hoặc < 40 từ thật)
+            if (data.status === 'insufficient' || !data.lyrics || data.lyrics.trim().length === 0) {
+                const emptyMsg = data.message || tSource('errorNoLyrics');
                 setExtractError(emptyMsg);
                 if (data.sourceTitle) setSourceTitle(data.sourceTitle);
                 return;
             }
 
+            const urlReview = Boolean(data.requires_user_review ?? data.requiresUserReview);
+            setInternalRequiresReview(urlReview);
+            onExtractionMeta?.({
+                lyricsRaw: data.lyrics_raw ?? data.lyricsRaw ?? data.lyrics,
+                sourceType: data.source_type ?? data.sourceType ?? 'whisper',
+                confidence: data.confidence ?? 'high',
+                requiresUserReview: urlReview,
+                videoTitle: data.video_title ?? data.videoTitle ?? data.sourceTitle ?? '',
+                platform: data.platform ?? '',
+            });
             onLyricsChange(data.lyrics);
             if (data.sourceTitle) setSourceTitle(data.sourceTitle);
             // Tự chuyển về tab text để người dùng thấy kết quả
             setMode('text');
         } catch (err) {
-            const rawMsg = err instanceof Error ? err.message : 'Đã có lỗi xảy ra.';
+            const rawMsg = err instanceof Error ? err.message : tSource('errorProcessUrl');
             setExtractError(formatExtractError(rawMsg));
         } finally {
             setIsExtracting(false);
@@ -337,7 +411,7 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
                     {isDropdownOpen && (
                         <div className="absolute left-0 mt-2 z-30 w-44 rounded-2xl border border-border bg-card p-1.5 shadow-xl shadow-black/10 backdrop-blur-md animate-in fade-in zoom-in-95 duration-150">
                             <div className="px-2.5 py-1 mb-1 border-b border-border/50 text-[10px] font-mono uppercase tracking-wider text-muted-foreground/70">
-                                Chọn nền tảng
+                                {tSource('selectPlatform')}
                             </div>
                             {PLATFORM_OPTIONS.map((plat) => {
                                 const isSelected = mode === 'url' && selectedPlatform.id === plat.id;
@@ -396,7 +470,7 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
                                 value={url}
                                 onChange={(e) => setUrl(e.target.value)}
                                 onKeyDown={handleKeyDown}
-                                placeholder={selectedPlatform.placeholder}
+                                placeholder={tSource(selectedPlatform.placeholder as never)}
                                 disabled={isExtracting}
                                 className="w-full rounded-xl border border-input bg-background pl-10 pr-3 py-2.5 text-sm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-60 placeholder:text-muted-foreground/60"
                             />
@@ -425,11 +499,23 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
                         </div>
                     )}
 
-                    {/* Thông báo lỗi thân thiện */}
+                    {/* Thông báo lỗi / hướng dẫn dán lời bài hát */}
                     {extractError && !isExtracting && (
-                        <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive animate-in fade-in duration-200">
-                            <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                            <p className="leading-relaxed">{extractError}</p>
+                        <div className="flex flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive animate-in fade-in duration-200">
+                            <div className="flex items-start gap-2">
+                                <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                                <p className="leading-relaxed">{extractError}</p>
+                            </div>
+                            <div className="pl-6">
+                                <button
+                                    type="button"
+                                    onClick={switchToManualPaste}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-background/80 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-background transition"
+                                >
+                                    <FileText className="size-3" />
+                                    {tSource('switchToPaste')}
+                                </button>
+                            </div>
                         </div>
                     )}
 
@@ -587,9 +673,21 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
 
                     {/* Error Alert */}
                     {uploadError && !isUploading && (
-                        <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive animate-in fade-in duration-200">
-                            <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                            <p className="leading-relaxed">{uploadError}</p>
+                        <div className="flex flex-col gap-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive animate-in fade-in duration-200">
+                            <div className="flex items-start gap-2">
+                                <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                                <p className="leading-relaxed">{uploadError}</p>
+                            </div>
+                            <div className="pl-6">
+                                <button
+                                    type="button"
+                                    onClick={switchToManualPaste}
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/30 bg-background/80 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-background transition"
+                                >
+                                    <FileText className="size-3" />
+                                    {tSource('switchToPaste')}
+                                </button>
+                            </div>
                         </div>
                     )}
 
@@ -601,11 +699,24 @@ export function LyricsSourceTabs({ lyrics, onLyricsChange, maxLength = 3000 }: L
                 </div>
             )}
 
+            {/* Banner cảnh báo khi requires_user_review = true */}
+            {showReviewBanner && (
+                <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                    <span>{tSource('reviewRequiredBanner')}</span>
+                </div>
+            )}
+
             {/* Textarea */}
             <div className="relative">
                 <textarea
+                    ref={textareaRef}
                     value={lyrics}
-                    onChange={(e) => onLyricsChange(e.target.value.slice(0, maxLength))}
+                    onChange={(e) => {
+                        setInternalRequiresReview(false);
+                        onManualEdit?.();
+                        onLyricsChange(e.target.value.slice(0, maxLength));
+                    }}
                     placeholder={
                         mode === 'url' && !lyrics
                             ? tSource('youtubePlaceholder')

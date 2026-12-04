@@ -1,0 +1,24 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điều mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ\nTrả hết....\nCho em....\n...cho em",
+  "uncertain": [
+    "Trả lại…",
+    "Trả hết",
+    "Cho em"
+  ],
+  "main_theme": "Sự chấp nhận buông bỏ một mối tình dang dở với những hoài niệm về sự ngây thơ đã qua.",
+  "core_message": "Tình yêu dù từng tha thiết đến đâu cũng có lúc phải kết thúc, và sự trưởng thành nằm ở việc biết cách buông tay để đối phương bước tiếp.",
+  "emotion_arc": [
+    "Hoài niệm về sự khởi đầu ngây thơ",
+    "Nuối tiếc khi nhận ra sự không phù hợp",
+    "Chấp nhận buông bỏ và gửi gắm lời chúc bình yên"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using VibeScript.Api.Data;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
 
@@ -6,19 +9,28 @@ namespace VibeScript.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class LyricsExtractionController : ControllerBase
 {
+    private const int ExtractCost = 2;
+
     private readonly ILyricsExtractionService _service;
     private readonly IAdminService _adminService;
+    private readonly ICreditService _creditService;
+    private readonly AppDbContext _dbContext;
     private readonly ILogger<LyricsExtractionController> _logger;
 
     public LyricsExtractionController(
         ILyricsExtractionService service,
         IAdminService adminService,
+        ICreditService creditService,
+        AppDbContext dbContext,
         ILogger<LyricsExtractionController> logger)
     {
         _service = service;
         _adminService = adminService;
+        _creditService = creditService;
+        _dbContext = dbContext;
         _logger = logger;
     }
 
@@ -35,25 +47,69 @@ public class LyricsExtractionController : ControllerBase
             return BadRequest("URL không được để trống.");
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
         try
         {
-            var result = await _service.ExtractFromUrlAsync(request.Url);
-            return Ok(result);
+            await LyricsExtractionService.ValidateAndNormalizeExternalUrlAsync(request.Url);
+        }
+        catch (ArgumentException ex)
+        {
+            _logger.LogWarning(ex, "URL không hợp lệ hoặc bị chặn bảo mật: {Url}", request.Url);
+            return BadRequest(new { message = ex.Message });
+        }
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, ExtractCost);
         }
         catch (InvalidOperationException ex)
         {
-            // Các lỗi cụ thể: Link không hỗ trợ, Video private/yêu cầu đăng nhập, Không tải được audio, Whisper lỗi...
+            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
+        try
+        {
+            var resolvedLang = await ResolveRequestWhisperLanguageAsync(userId.Value, request.Language);
+            var result = await _service.ExtractFromUrlAsync(request.Url, resolvedLang);
+            if (result.IsInsufficient)
+            {
+                await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+                _logger.LogInformation(
+                    "Hoàn {Cost} credit cho user {UserId} do extraction từ URL trả status=insufficient.",
+                    ExtractCost, userId.Value);
+            }
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+            _logger.LogWarning(ex, "URL không hợp lệ hoặc bị chặn bảo mật: {Url}", request.Url);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
             _logger.LogWarning(ex, "Lỗi trích xuất lyrics từ URL: {Url}", request.Url);
             return BadRequest(ex.Message);
         }
         catch (TimeoutException ex)
         {
-            // Trường hợp 5: Timeout 3 phút
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
             _logger.LogWarning(ex, "Timeout khi trích xuất lyrics từ URL: {Url}", request.Url);
             return StatusCode(408, ex.Message);
         }
         catch (Exception ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
             _logger.LogError(ex, "Lỗi không xác định khi trích xuất lyrics từ URL: {Url}", request.Url);
             return StatusCode(500, ex.Message);
         }
@@ -66,47 +122,98 @@ public class LyricsExtractionController : ControllerBase
     /// </summary>
     [HttpPost("upload")]
     [Consumes("multipart/form-data")]
-    public async Task<IActionResult> ExtractFromFile([FromForm] IFormFile? file)
+    public async Task<IActionResult> ExtractFromFile([FromForm] IFormFile? file, [FromForm] string? language = null)
     {
         if (file == null || file.Length == 0)
         {
             return BadRequest("Vui lòng chọn file hợp lệ để tải lên.");
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
         try
         {
-            _logger.LogInformation("Nhận yêu cầu trích xuất từ file: {FileName} ({Size} bytes)", file.FileName, file.Length);
-            var result = await _service.ExtractFromFileAsync(file, HttpContext.RequestAborted);
-
-            // Ghi log hoạt động người dùng
-            var userId = User.GetUserId();
-            if (userId.HasValue)
-            {
-                var details = System.Text.Json.JsonSerializer.Serialize(new
-                {
-                    fileName = file.FileName,
-                    size = file.Length,
-                    contentType = file.ContentType
-                });
-                _ = _adminService.LogActivityAsync(userId.Value, "upload_file", details);
-            }
-
-            return Ok(result);
+            await _creditService.DeductCreditsAsync(userId.Value, ExtractCost);
         }
         catch (InvalidOperationException ex)
         {
+            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
+        try
+        {
+            var resolvedLang = await ResolveRequestWhisperLanguageAsync(userId.Value, language);
+            _logger.LogInformation("Nhận yêu cầu trích xuất từ file: {FileName} ({Size} bytes, lang={Language})", file.FileName, file.Length, resolvedLang);
+            var result = await _service.ExtractFromFileAsync(file, resolvedLang, HttpContext.RequestAborted);
+            if (result.IsInsufficient)
+            {
+                await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+                _logger.LogInformation(
+                    "Hoàn {Cost} credit cho user {UserId} do extraction từ Upload trả status=insufficient.",
+                    ExtractCost, userId.Value);
+            }
+
+            // Ghi log hoạt động người dùng
+            var details = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                fileName = file.FileName,
+                size = file.Length,
+                contentType = file.ContentType
+            });
+            _ = _adminService.LogActivityAsync(userId.Value, "upload_file", details);
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+            _logger.LogWarning(ex, "File upload không hợp lệ: {FileName}", file.FileName);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
             _logger.LogWarning(ex, "Lỗi trích xuất file upload: {FileName}", file.FileName);
             return BadRequest(ex.Message);
         }
         catch (OperationCanceledException)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
             _logger.LogWarning("Yêu cầu trích xuất file upload đã bị hủy bởi client.");
             return StatusCode(499, "Yêu cầu đã bị hủy.");
         }
         catch (Exception ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
             _logger.LogError(ex, "Lỗi không xác định khi xử lý file upload: {FileName}", file.FileName);
             return StatusCode(500, ex.Message);
         }
+    }
+
+    private async Task<string> ResolveRequestWhisperLanguageAsync(Guid userId, string? requestedLanguage)
+    {
+        if (!string.IsNullOrWhiteSpace(requestedLanguage))
+        {
+            return LyricsExtractionService.ResolveWhisperLanguage(requestedLanguage);
+        }
+
+        var preferredLang = await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.PreferredLanguage)
+            .FirstOrDefaultAsync();
+
+        return LyricsExtractionService.ResolveWhisperLanguage(
+            requestedLanguage,
+            preferredLang,
+            Request.Headers.AcceptLanguage.ToString());
     }
 }

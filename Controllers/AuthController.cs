@@ -151,22 +151,7 @@ public class AuthController : ControllerBase
             return Unauthorized(new { message = "Tài khoản đã bị khóa. Vui lòng liên hệ Admin." });
         }
 
-        return Ok(new UserProfileResponse
-        {
-            Id = user.Id,
-            Email = user.Email,
-            FullName = user.FullName,
-            Role = user.Role,
-            IsLocked = user.IsLocked,
-            HasAcceptedTerms = user.HasAcceptedTerms,
-            PreferredLanguage = user.PreferredLanguage,
-            ReferralSource = user.ReferralSource,
-            SurveyCompleted = user.SurveyCompleted,
-            OnboardingCompleted = user.OnboardingCompleted,
-            UseCase = user.UseCase,
-            Purposes = user.Purposes,
-            CreatedAt = user.CreatedAt
-        });
+        return Ok(UserProfileResponse.FromUser(user));
     }
 
     /// <summary>
@@ -354,21 +339,49 @@ public class AuthController : ControllerBase
             message = "Đã hoàn thành Onboarding thành công.",
             onboardingCompleted = user.OnboardingCompleted,
             purposes = user.Purposes,
-            user = new UserProfileResponse
-            {
-                Id = user.Id,
-                Email = user.Email,
-                FullName = user.FullName,
-                Role = user.Role,
-                HasAcceptedTerms = user.HasAcceptedTerms,
-                PreferredLanguage = user.PreferredLanguage,
-                ReferralSource = user.ReferralSource,
-                SurveyCompleted = user.SurveyCompleted,
-                OnboardingCompleted = user.OnboardingCompleted,
-                UseCase = user.UseCase,
-                Purposes = user.Purposes,
-                CreatedAt = user.CreatedAt
-            }
+            user = UserProfileResponse.FromUser(user)
         });
+    }
+
+    /// <summary>
+    /// Đổi mật khẩu tài khoản hiện tại.
+    /// PUT: /api/auth/change-password
+    /// </summary>
+    [Authorize]
+    [HttpPut("change-password")]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        if (!ModelState.IsValid)
+        {
+            return BadRequest(ModelState);
+        }
+
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId.Value);
+        if (user == null)
+        {
+            return NotFound(new { message = "Không tìm thấy người dùng." });
+        }
+
+        if (string.IsNullOrWhiteSpace(user.PasswordHash))
+        {
+            return BadRequest(new { message = "Tài khoản đăng nhập qua Google hiện chưa sử dụng mật khẩu cục bộ." });
+        }
+
+        if (!BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+        {
+            return BadRequest(new { message = "Mật khẩu hiện tại không chính xác." });
+        }
+
+        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Người dùng {UserId} đã cập nhật mật khẩu thành công", user.Id);
+        return Ok(new { success = true, message = "Cập nhật mật khẩu thành công." });
     }
 }

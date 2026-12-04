@@ -1,0 +1,38 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điều mỏng manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bến đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả hết....\nCho em....",
+  "uncertain": [
+    "nụ cưởi",
+    "ngây thờ",
+    "lổi",
+    "mổng mơ",
+    "Tịnh này",
+    "cúng đành",
+    "riểng",
+    "ngãy",
+    "sái bước",
+    "thễnh thang",
+    "khổng lá",
+    "lạ",
+    "nhác sĩ",
+    "nạy",
+    "tan vờ",
+    "thàng"
+  ],
+  "main_theme": "Sự nuối tiếc và chấp nhận buông tay trong một mối tình không trọn vẹn, khi hai người không còn là hình bóng lý tưởng của nhau.",
+  "core_message": "Chấp nhận khép lại mối tình thanh xuân nhiều tổn thương và trả lại cho nhau sự bình yên.",
+  "emotion_arc": [
+    "hoài niệm",
+    "tiếc nuối",
+    "đau buồn",
+    "chấp nhận buông tay"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

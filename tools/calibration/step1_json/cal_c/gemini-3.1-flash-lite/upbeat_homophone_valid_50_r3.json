@@ -1,0 +1,36 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Nắng Sớm Phố Quen",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Sảng thực giấc nắng tràn qúa ô cựa nhỏ, tiếng trim ríu dít gòi ngày mời tính khôi.\nXỏ đôĩ giáy vải bược rã phổ qùen, ly cà phề thợm lừng gọc đương đẫy tiệng cười.\nBạn bè hen nhau đáp xẽ dọc bợ hồ lộng gió, kễ nhau nghe nhửng dứ đỉnh rực rỡ tuổi hải mữơi.\nChắng có nỗi buỗn não kíp ghé ngãng qúa khĩ lòng mình rống mỡ đọn ãnh bình mính.\nTừng vòng quay bánh xé đứa ta đi qúa bao con đưỡng rợp bóng cây xãnh mát.\nCứ hạt vạng lển khúc cà yêú đời, nâng lỳ chúc nhaù một ngày thất nhiệu niềm vui vá năng lượng.\nDũ phồ xa đông vui hay tấp nập, chỉ cận mìm cười là thẩy cuộc đời đáng yểu biệt baỏ nhiêu.\nHay giử ngọn lữa nhiệt huyệt rức chày trong tim va bước tiếp thất dạng rỡ hôm nay nhẽ.",
+  "uncertain": [
+    "Sảng thực giấc",
+    "qúa ô cựa nhỏ",
+    "tiếng trim ríu dít gòi",
+    "ngày mời tính khôi",
+    "Xỏ đôĩ giáy vải bược rã phổ qùen",
+    "ly cà phề thợm lừng gọc đương đẫy tiệng cười",
+    "Bạn bè hen nhau đáp xẽ dọc bợ hồ lộng gió",
+    "kễ nhau nghe nhửng dứ đỉnh rực rỡ tuổi hải mữơi",
+    "Chắng có nỗi buỗn não kíp ghé ngãng qúa khĩ lòng mình rống mỡ đọn ãnh bình mính",
+    "Từng vòng quay bánh xé đứa ta đi qúa bao con đưỡng rợp bóng cây xãnh mát",
+    "Cứ hạt vạng lển khúc cà yêú đời",
+    "nâng lỳ chúc nhaù một ngày thất nhiệu niềm vui vá năng lượng",
+    "Dũ phồ xa đông vui hay tấp nập",
+    "chỉ cận mìm cười là thẩy cuộc đời đáng yểu biệt baỏ nhiêu",
+    "Hay giử ngọn lữa nhiệt huyệt rức chày trong tim va bước tiếp thất dạng rỡ hôm nay nhẽ"
+  ],
+  "main_theme": "Sự lạc quan và niềm vui trong nhịp sống thường nhật dưới ánh nắng sớm.",
+  "core_message": "Giữ vững tinh thần tích cực và nụ cười để tận hưởng vẻ đẹp của cuộc sống mỗi ngày.",
+  "emotion_arc": [
+    "Hân hoan",
+    "Gắn kết",
+    "Hy vọng"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

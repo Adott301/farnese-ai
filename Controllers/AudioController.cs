@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VibeScript.Api.Data;
@@ -9,25 +10,36 @@ namespace VibeScript.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class AudioController : ControllerBase
 {
+    private const int MixAudioCost = 15;
+
+    private static readonly HashSet<string> AllowedAudioExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp3", ".wav", ".ogg", ".m4a", ".webm", ".aac", ".flac"
+    };
+
     private readonly IAudioMixingService _audioMixingService;
     private readonly IAdminService _adminService;
+    private readonly ICreditService _creditService;
+    private readonly IStorageService _storageService;
     private readonly AppDbContext _context;
-    private readonly IWebHostEnvironment _env;
     private readonly ILogger<AudioController> _logger;
 
     public AudioController(
         IAudioMixingService audioMixingService,
         IAdminService adminService,
+        ICreditService creditService,
+        IStorageService storageService,
         AppDbContext context,
-        IWebHostEnvironment env,
         ILogger<AudioController> logger)
     {
         _audioMixingService = audioMixingService;
         _adminService = adminService;
+        _creditService = creditService;
+        _storageService = storageService;
         _context = context;
-        _env = env;
         _logger = logger;
     }
 
@@ -119,7 +131,7 @@ public class AudioController : ControllerBase
     }
 
     /// <summary>
-    /// Tải lên trực tiếp file audio đã tạo để lưu trữ vào server và ghi nhận vào lịch sử.
+    /// Tải lên file audio (.mp3/.wav/...) lên Supabase Storage và ghi nhận vào lịch sử.
     /// Endpoint: POST /api/audio/upload
     /// </summary>
     [HttpPost("upload")]
@@ -134,29 +146,21 @@ public class AudioController : ControllerBase
             return BadRequest("File âm thanh không hợp lệ.");
         }
 
+        var extension = Path.GetExtension(file.FileName);
+        if (string.IsNullOrWhiteSpace(extension))
+        {
+            extension = ".mp3";
+        }
+        else if (!AllowedAudioExtensions.Contains(extension))
+        {
+            return BadRequest("Chỉ hỗ trợ các định dạng âm thanh .mp3, .wav, .ogg, .m4a, .webm, .aac hoặc .flac.");
+        }
+
         try
         {
-            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-            var historyDir = Path.Combine(webRoot, "audio", "history");
-            if (!Directory.Exists(historyDir))
-            {
-                Directory.CreateDirectory(historyDir);
-            }
-
-            var extension = Path.GetExtension(file.FileName);
-            if (string.IsNullOrWhiteSpace(extension)) extension = ".mp3";
-
             var fileId = Guid.NewGuid();
-            var physicalFileName = $"{fileId}{extension}";
-            var filePath = Path.Combine(historyDir, physicalFileName);
-
-            using (var stream = new FileStream(filePath, FileMode.Create))
-            {
-                await file.CopyToAsync(stream);
-            }
-
-            var requestBase = $"{Request.Scheme}://{Request.Host}";
-            var audioUrl = $"{requestBase}/audio/history/{physicalFileName}";
+            var storageFileName = $"{fileId}{extension.ToLowerInvariant()}";
+            var audioUrl = await _storageService.UploadFileAsync(file, "audios", storageFileName, HttpContext.RequestAborted);
 
             var userId = GetCurrentUserId();
             var finalName = !string.IsNullOrWhiteSpace(fileName) ? fileName : Path.GetFileNameWithoutExtension(file.FileName);
@@ -183,9 +187,14 @@ public class AudioController : ControllerBase
                 CreatedAt = record.CreatedAt
             });
         }
+        catch (InvalidOperationException ex)
+        {
+            _logger.LogError(ex, "Lỗi cấu hình/kết nối Supabase Storage khi upload audio.");
+            return StatusCode(500, new { message = ex.Message });
+        }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi lưu file audio vào lịch sử.");
+            _logger.LogError(ex, "Lỗi lưu file audio lên Supabase Storage.");
             return StatusCode(500, $"Lỗi server: {ex.Message}");
         }
     }
@@ -215,39 +224,57 @@ public class AudioController : ControllerBase
             return BadRequest("Thiếu dữ liệu nhạc nền (Musics hoặc MusicPath).");
         }
 
+        var userId = GetCurrentUserId() ?? User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, MixAudioCost);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
         try
         {
             var result = await _audioMixingService.MixAudioAsync(request);
 
             // Ghi log hoạt động người dùng
-            var userId = GetCurrentUserId() ?? User.GetUserId();
-            if (userId.HasValue)
+            var details = System.Text.Json.JsonSerializer.Serialize(new
             {
-                var details = System.Text.Json.JsonSerializer.Serialize(new
-                {
-                    fileName = result.FileName,
-                    format = request.IsPremium ? "wav" : "mp3",
-                    musicCount = request.Musics?.Count ?? (hasMusicPath ? 1 : 0),
-                    duckingVolume = request.MusicVolume
-                });
-                _ = _adminService.LogActivityAsync(userId.Value, "mix_audio", details);
-            }
+                fileName = result.FileName,
+                format = request.IsPremium ? "wav" : "mp3",
+                musicCount = request.Musics?.Count ?? (hasMusicPath ? 1 : 0),
+                duckingVolume = request.MusicVolume
+            });
+            _ = _adminService.LogActivityAsync(userId.Value, "mix_audio", details);
 
             // Trả về File Stream để Frontend có thể phát hoặc tải xuống trực tiếp
             return File(result.AudioBytes, result.ContentType, result.FileName);
         }
         catch (FileNotFoundException ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost);
             _logger.LogWarning(ex, "Không tìm thấy file tài nguyên khi trộn âm thanh.");
             return NotFound(ex.Message);
         }
         catch (FormatException ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost);
             _logger.LogWarning(ex, "Dữ liệu Base64 của Voice-Over không đúng định dạng.");
             return BadRequest("Dữ liệu Base64 của giọng đọc không hợp lệ.");
         }
         catch (Exception ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost);
             _logger.LogError(ex, "Lỗi khi xử lý trộn âm thanh qua FFmpeg.");
             return StatusCode(500, $"Đã xảy ra lỗi khi trộn âm thanh: {ex.Message}");
         }

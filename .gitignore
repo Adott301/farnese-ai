@@ -94,3 +94,7 @@ coverage/
 *.bin
 wwwroot/models/*.bin
 
+# Local upload scratch folders (migrated to Supabase Storage)
+wwwroot/uploads/
+wwwroot/audio/history/
+

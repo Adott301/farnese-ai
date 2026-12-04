@@ -2,36 +2,20 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
+import { useSession } from 'next-auth/react';
+import { useParams, useRouter } from 'next/navigation';
 import {
     Disc3, Loader2, Crown, Sparkles, Check,
-    AlertCircle, X, Music2, Mic2, HelpCircle, UserCheck, LogIn, ShieldCheck,
-    Video, Film, Play, Layers, Captions, Download, Eye
+    AlertCircle, X, Music2, Mic2, HelpCircle,
+    Video, Film, Play, Layers, Captions, Download, Eye, ShieldCheck, Zap
 } from 'lucide-react';
 import type { MusicTrackDto } from '@/components/shared/MusicLibraryPicker';
 import type { VideoItemDto } from '@/components/shared/VideoSelector';
 import { saveAudioRecord } from '@/hooks/useAudioHistory';
+import { useCredits } from '@/ui/CreditContext';
+import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
-const MAX_FREE_DOWNLOADS = 2;
-
-function getStoredDownloadCount(): number {
-    if (typeof window === 'undefined') return 0;
-    try {
-        const val = localStorage.getItem('download_count');
-        return val ? parseInt(val, 10) || 0 : 0;
-    } catch {
-        return 0;
-    }
-}
-
-function setStoredDownloadCount(count: number): void {
-    if (typeof window === 'undefined') return;
-    try {
-        localStorage.setItem('download_count', count.toString());
-    } catch {
-        // ignore
-    }
-}
 
 interface MixAudioPanelProps {
     selectedMusic?: MusicTrackDto | null;
@@ -72,6 +56,13 @@ export function MixAudioPanel({
     highlightVideoSection,
 }: MixAudioPanelProps) {
     const tMix = useTranslations('MixAudio');
+    const { data: session, status } = useSession();
+    const params = useParams();
+    const router = useRouter();
+    const locale = (params?.locale as string) || 'vi';
+    const { credits, refreshCredits, notifyInsufficientCredits } = useCredits();
+    const token = session?.accessToken || (session as unknown as { token?: string })?.token;
+
     const effectiveSelectedMusics: MusicTrackDto[] =
         externalSelectedMusics && externalSelectedMusics.length > 0
             ? externalSelectedMusics
@@ -91,50 +82,23 @@ export function MixAudioPanel({
     const [mixError, setMixError] = useState<string | null>(null);
     const [enableSubtitles, setEnableSubtitles] = useState<boolean>(false);
 
-    // Quản lý trạng thái đăng nhập người dùng & Modal nâng cấp Freemium
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [isPremiumUser, setIsPremiumUser] = useState(false);
-    const [downloadCount, setDownloadCount] = useState<number>(0);
+    // Quản lý trạng thái người dùng & Credits thật từ Session/DB
+    const isLoggedIn = status === 'authenticated' && Boolean(session?.user);
+    const userRole = String(session?.user?.role ?? 'Free').toLowerCase();
+    const isPremiumUser = userRole === 'premium' || userRole === 'admin';
+    const currentCredits = credits !== null ? credits : (session?.user?.credits ?? 0);
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
     const [showAuthModal, setShowAuthModal] = useState(false);
 
-    // Kiểm tra trạng thái đăng nhập & số lượt tải từ localStorage khi mount
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const user = localStorage.getItem('vibescript_user');
-            if (user) {
-                setIsLoggedIn(true);
-                try {
-                    const parsed = JSON.parse(user);
-                    if (parsed.plan === 'premium') {
-                        setIsPremiumUser(true);
-                    }
-                } catch {
-                    // ignore
-                }
-            }
-            setDownloadCount(getStoredDownloadCount());
-        }
-    }, []);
-
-    // Kiểm tra quyền tải file (Miễn phí tối đa 2 lần, Premium không giới hạn)
+    // Kiểm tra quyền tải/tạo theo credit thật trong DB
     function canDownload(): boolean {
         if (isPremiumUser) return true;
-        const current = getStoredDownloadCount();
-        return current < MAX_FREE_DOWNLOADS;
+        return currentCredits > 0;
     }
 
-    // Ghi nhận tải thành công & tăng bộ đếm download_count
+    // Ghi nhận tải thành công
     function handleDownloadSuccess(fileLabel: string) {
-        if (!isPremiumUser) {
-            const current = getStoredDownloadCount();
-            const next = current + 1;
-            setStoredDownloadCount(next);
-            setDownloadCount(next);
-            setMixSuccess(tMix('downloadSuccessDemo', { current: next, max: MAX_FREE_DOWNLOADS, file: fileLabel }));
-        } else {
-            setMixSuccess(tMix('downloadSuccessPremium', { file: fileLabel }));
-        }
+        setMixSuccess(tMix('downloadSuccessPremium', { file: fileLabel }));
         setTimeout(() => setMixSuccess(null), 7000);
     }
 
@@ -175,13 +139,20 @@ export function MixAudioPanel({
 
             const res = await fetch(`${API_BASE}/api/audio/mix`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 body: JSON.stringify(payload),
             });
 
             if (!res.ok) {
-                const errText = await res.text();
-                throw new Error(errText || `Lỗi máy chủ (${res.status}) khi xử lý âm thanh nghe thử.`);
+                const errMsg = await readApiErrorWithCreditCheck(
+                    res,
+                    tMix('serverPreviewError', { status: res.status }),
+                    notifyInsufficientCredits
+                );
+                throw new Error(errMsg);
             }
 
             const blob = await res.blob();
@@ -193,10 +164,11 @@ export function MixAudioPanel({
             const downloadUrl = URL.createObjectURL(blob);
             setDemoAudioUrl(downloadUrl);
             saveAudioRecord({
-                fileName: 'Bản Mix Podcast · FARNESE.AI',
+                fileName: tMix('mixFileName'),
                 duration: '',
                 audioUrl: downloadUrl,
-            });
+            }, token);
+            refreshCredits();
             setMixSuccess(tMix('mixReadySuccess'));
             onMixSuccess?.();
         } catch (err) {
@@ -228,7 +200,7 @@ export function MixAudioPanel({
             handleDownloadSuccess('MP3 Demo');
         } catch (err) {
             console.error('[handleDownloadDemoMp3 error]', err);
-            setMixError('Đã có lỗi khi tải file MP3 Demo.');
+            setMixError(tMix('downloadMp3Error'));
         }
     }
 
@@ -241,22 +213,11 @@ export function MixAudioPanel({
         handleDownloadPremiumWav();
     }
 
-    /* ── Nâng cấp nhanh lên gói Premium từ Modal ──────────────── */
+    /* ── Chuyển sang trang nâng cấp gói Premium ──────────────── */
     function handleQuickUpgrade() {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem('vibescript_user', JSON.stringify({
-                id: 'usr_' + Date.now(),
-                email: 'member@farnese.ai',
-                plan: 'premium',
-                authenticatedAt: new Date().toISOString()
-            }));
-        }
-        setIsLoggedIn(true);
-        setIsPremiumUser(true);
         setShowUpgradeModal(false);
         setShowAuthModal(false);
-        setMixSuccess(tMix('upgradeSuccess'));
-        setTimeout(() => setMixSuccess(null), 6000);
+        router.push(`/${locale}/#pricing`);
     }
 
     /* ── Tải bản Premium WAV chất lượng cao ──────────────────── */
@@ -280,14 +241,23 @@ export function MixAudioPanel({
 
             const res = await fetch(`${API_BASE}/api/audio/mix`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 body: JSON.stringify(payload),
             });
 
             if (!res.ok) {
-                const errText = await res.text();
-                throw new Error(errText || `Lỗi máy chủ (${res.status}) khi xuất bản WAV chất lượng cao.`);
+                const errMsg = await readApiErrorWithCreditCheck(
+                    res,
+                    tMix('serverWavError', { status: res.status }),
+                    notifyInsufficientCredits
+                );
+                throw new Error(errMsg);
             }
+
+            refreshCredits();
 
             const blob = await res.blob();
 
@@ -309,10 +279,10 @@ export function MixAudioPanel({
             document.body.removeChild(a);
             URL.revokeObjectURL(downloadUrl);
 
-            handleDownloadSuccess(`bản WAV Premium (${filename})`);
+            handleDownloadSuccess(tMix('wavFileLabel', { filename }));
         } catch (err) {
             console.error('[handleDownloadPremiumWav error]', err);
-            const msg = err instanceof Error ? err.message : 'Đã có lỗi khi xuất bản WAV chất lượng cao.';
+            const msg = err instanceof Error ? err.message : tMix('wavExportError');
             setMixError(msg);
         } finally {
             setIsGeneratingWav(false);
@@ -358,14 +328,23 @@ export function MixAudioPanel({
 
             const res = await fetch(`${API_BASE}/api/video/render-timeline`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 body: JSON.stringify(payload),
             });
 
             if (!res.ok) {
-                const errData = await res.json().catch(() => null);
-                throw new Error(errData?.message || `Lỗi máy chủ (${res.status}) khi render video.`);
+                const errMsg = await readApiErrorWithCreditCheck(
+                    res,
+                    tMix('serverVideoError', { status: res.status }),
+                    notifyInsufficientCredits
+                );
+                throw new Error(errMsg);
             }
+
+            refreshCredits();
 
             const blob = await res.blob();
             const disposition = res.headers.get('content-disposition');
@@ -426,7 +405,7 @@ export function MixAudioPanel({
             handleDownloadSuccess('Video MP4');
         } catch (err) {
             console.error('[handleDownloadRenderedVideo error]', err);
-            setMixError('Đã có lỗi khi tải xuống Video.');
+            setMixError(tMix('downloadVideoError'));
         }
     }
 
@@ -440,7 +419,7 @@ export function MixAudioPanel({
                 : '';
 
     return (
-        <div className="rounded-2xl border border-border/80 bg-card p-5 shadow-xl shadow-black/10 transition-all min-w-0">
+        <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-md transition-all min-w-0">
             {/* Header — White-label hoàn toàn, hiển thị trạng thái lượt tải Freemium */}
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -454,18 +433,19 @@ export function MixAudioPanel({
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {isPremiumUser ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[0.625rem] font-medium text-emerald-400">
+                    {isPremiumUser && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[0.625rem] font-medium text-emerald-500">
                             <Crown className="size-3" /> {tMix('premiumUnlimited')}
                         </span>
-                    ) : (
-                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.625rem] font-medium transition ${
-                            downloadCount >= MAX_FREE_DOWNLOADS
-                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                    )}
+                    {isLoggedIn && (
+                        <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[0.625rem] font-mono font-semibold transition ${
+                            currentCredits <= 10
+                                ? 'border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-300'
                                 : 'border-primary/30 bg-primary/10 text-primary'
                         }`}>
-                            <Download className="size-3" />
-                            <span>{tMix('downloadsCount', { current: downloadCount, max: MAX_FREE_DOWNLOADS })}</span>
+                            <Zap className="size-3" />
+                            <span>{currentCredits} Credits</span>
                         </span>
                     )}
                 </div>
@@ -625,7 +605,7 @@ export function MixAudioPanel({
                             src={demoAudioUrl}
                             className="h-9 w-full accent-primary"
                         >
-                            Trình duyệt của bạn không hỗ trợ phát âm thanh trực tiếp.
+                            {tMix('audioUnsupported')}
                         </audio>
                     </div>
 
@@ -846,9 +826,7 @@ export function MixAudioPanel({
                             </div>
                             <div>
                                 <h3 className="text-base font-bold text-foreground">
-                                    {downloadCount >= MAX_FREE_DOWNLOADS
-                                        ? tMix('upgradeModalTitleLimit', { current: downloadCount, max: MAX_FREE_DOWNLOADS })
-                                        : tMix('upgradeModalTitle')}
+                                    {tMix('upgradeModalTitle')}
                                 </h3>
                                 <p className="text-xs text-muted-foreground">{tMix('upgradeModalSubtitle')}</p>
                             </div>

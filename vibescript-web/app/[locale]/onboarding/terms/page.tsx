@@ -17,21 +17,31 @@ export default function OnboardingTermsPage() {
     const [error, setError] = useState<string | null>(null);
 
     const handleAcceptTerms = async () => {
-        if (!isChecked || isLoading) return;
+        if (!isChecked || isLoading || status === 'loading') return;
 
         setIsLoading(true);
         setError(null);
 
         try {
-            console.log('[OnboardingTerms] Current session state:', session);
             console.log('[OnboardingTerms] Auth status:', status);
+            console.log('[OnboardingTerms] Current session state:', session);
 
             const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
-            const token =
-                session?.accessToken ||
-                (session as any)?.token ||
-                (session?.user as any)?.token ||
-                (session?.user as any)?.accessToken;
+            let activeSession = session;
+            let token =
+                activeSession?.accessToken ||
+                (activeSession as { token?: string } | null)?.token ||
+                (activeSession?.user as { accessToken?: string; token?: string } | undefined)?.accessToken ||
+                (activeSession?.user as { accessToken?: string; token?: string } | undefined)?.token;
+
+            if (!token) {
+                activeSession = await updateSession();
+                token =
+                    activeSession?.accessToken ||
+                    (activeSession as { token?: string } | null)?.token ||
+                    (activeSession?.user as { accessToken?: string; token?: string } | undefined)?.accessToken ||
+                    (activeSession?.user as { accessToken?: string; token?: string } | undefined)?.token;
+            }
 
             if (!token) {
                 console.warn('[OnboardingTerms] Token is missing from session. Redirecting to login for refresh...');
@@ -46,8 +56,8 @@ export default function OnboardingTermsPage() {
             const res = await fetch(`${backendUrl}/api/auth/accept-terms`, {
                 method: 'POST',
                 headers: {
+                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
                 },
             });
 
@@ -205,7 +215,7 @@ export default function OnboardingTermsPage() {
                 <button
                     type="button"
                     onClick={handleAcceptTerms}
-                    disabled={!isChecked || isLoading}
+                    disabled={!isChecked || isLoading || status === 'loading'}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-primary to-accent py-3.5 px-6 text-sm font-bold text-primary-foreground shadow-[0_0_20px_var(--glow)] transition-all hover:scale-[1.01] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:brightness-100"
                 >
                     {isLoading ? (

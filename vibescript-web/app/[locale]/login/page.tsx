@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import { signIn } from 'next-auth/react';
+import { signIn, getSession, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Mail, Lock, LogIn, Loader2, AlertCircle, WandSparkles, Clock } from 'lucide-react';
@@ -34,10 +34,33 @@ export default function LoginPage() {
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
+    const { data: session, status } = useSession();
     const locale = (params?.locale as string) || 'vi';
-    const callbackUrl = searchParams.get('callbackUrl') || `/${locale}`;
+    const explicitCallbackUrl = searchParams.get('callbackUrl');
+    const authSuccess = searchParams.get('authSuccess') === '1';
     const isExpired = searchParams.get('expired') === 'true';
     const oauthError = searchParams.get('error');
+
+    const getPostLoginPath = (role?: string | null) => {
+        const isAdmin = String(role ?? '').toLowerCase() === 'admin';
+        if (isAdmin) {
+            return `/${locale}/admin`;
+        }
+        if (explicitCallbackUrl && explicitCallbackUrl.startsWith('/') && !explicitCallbackUrl.includes('/admin')) {
+            return explicitCallbackUrl;
+        }
+        return `/${locale}/generator/radio`;
+    };
+
+    // Tự động điều hướng sau khi Google OAuth callback về hoặc khi đã có session hợp lệ
+    useEffect(() => {
+        if (status === 'authenticated' && session?.user) {
+            const target = getPostLoginPath(session.user.role);
+            router.replace(target);
+            router.refresh();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [status, session?.user?.role]);
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -71,8 +94,10 @@ export default function LoginPage() {
                 return;
             }
 
-            // Đăng nhập thành công -> Chuyển hướng về Landing Page (trang chủ)
-            router.push(`/${locale}`);
+            // Lấy session mới nhất để phân luồng Admin (/admin) vs User (/generator/radio)
+            const updatedSession = await getSession();
+            const targetPath = getPostLoginPath(updatedSession?.user?.role);
+            router.push(targetPath);
             router.refresh();
         } catch {
             setErrorMessage('Đã xảy ra lỗi kết nối. Vui lòng thử lại sau.');
@@ -84,11 +109,20 @@ export default function LoginPage() {
         setErrorMessage('');
         setIsGoogleLoading(true);
         try {
-            await signIn('google', { callbackUrl: `/${locale}` });
+            await signIn('google', { callbackUrl: `/${locale}/login?authSuccess=1` });
         } catch {
             setErrorMessage('Đã có lỗi xảy ra khi kết nối với Google.');
             setIsGoogleLoading(false);
         }
+    }
+
+    if (authSuccess && (status === 'loading' || status === 'authenticated')) {
+        return (
+            <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center gap-3 bg-background text-foreground">
+                <Loader2 className="size-7 animate-spin text-primary" />
+                <p className="text-sm font-medium text-muted-foreground">Đang chuyển hướng...</p>
+            </div>
+        );
     }
 
     return (

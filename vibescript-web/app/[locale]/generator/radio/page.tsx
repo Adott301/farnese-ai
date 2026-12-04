@@ -18,7 +18,9 @@ import { VariantTabs } from '@/components/editor/VariantTabs';
 import { decodeScriptFromParam, encodeScriptToParam, buildShareUrl } from '@/lib/shareScript';
 import { saveRecentProject, getLocalRecentProjects } from '@/hooks/useRecentProjects';
 import { fetchGeneratedScript } from '@/hooks/useGenerator';
-import type { RadioScriptOptionKey } from '@/hooks/useRadioScript';
+import { radioScriptOptions, type RadioScriptOptionKey, type ExtractedLyricsMeta, type RadioWarningItem } from '@/hooks/useRadioScript';
+import { useCredits } from '@/ui/CreditContext';
+import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
 import type { MusicTrackDto } from '@/components/shared/MusicLibraryPicker';
 import type { VideoItemDto } from '@/components/shared/VideoSelector';
 
@@ -37,6 +39,7 @@ const localeToLanguageMap: Record<string, string> = {
 
 export default function RadioScriptPage() {
     const { data: session } = useSession();
+    const { refreshCredits, notifyInsufficientCredits } = useCredits();
     const params = useParams();
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -54,6 +57,8 @@ export default function RadioScriptPage() {
     const [length, setLength] = useState('Medium');
     const [style, setStyle] = useState('Indie Pop');
     const [language, setLanguage] = useState(localeToLanguageMap[locale] || 'Vietnamese');
+    const [defaultVoiceId, setDefaultVoiceId] = useState<string | null>(null);
+    const hasManualMoodRef = useRef(false);
 
     // ── Radio (Podcast hoàn chỉnh) specific inputs ──
     const [selectedMusics, setSelectedMusics] = useState<MusicTrackDto[]>([]);
@@ -75,9 +80,18 @@ export default function RadioScriptPage() {
 
     // ── Tab 2: Radio Results & State ──
     const [radioResult, setRadioResult] = useState('');
+    const [radioWarnings, setRadioWarnings] = useState<string[]>([]);
+    const [radioWarningCodes, setRadioWarningCodes] = useState<RadioWarningItem[]>([]);
     const [radioLoading, setRadioLoading] = useState(false);
     const [radioError, setRadioError] = useState<string | null>(null);
+    const [radioUnreliableError, setRadioUnreliableError] = useState(false);
     const [radioCopied, setRadioCopied] = useState(false);
+    const [lyricsMeta, setLyricsMeta] = useState<ExtractedLyricsMeta>({
+        sourceType: 'manual_input',
+        confidence: 'high',
+        requiresUserReview: false,
+    });
+    const [focusLyricsTrigger, setFocusLyricsTrigger] = useState(0);
 
     // ── Wizard Flow State (Hướng dẫn từng bước) ──
     const [wizardStep, setWizardStep] = useState<'voiceover' | 'media' | 'video' | null>(null);
@@ -243,6 +257,58 @@ export default function RadioScriptPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams, session]);
 
+    // ── Tự động áp dụng Cấu hình AI Mặc định từ Profile (DefaultVoiceId & DefaultMood) ──
+    useEffect(() => {
+        const sessionMood = session?.user?.defaultMood;
+        const sessionVoiceId = session?.user?.defaultVoiceId;
+
+        if (
+            sessionMood &&
+            !hasManualMoodRef.current &&
+            (radioScriptOptions.mood as readonly string[]).includes(sessionMood)
+        ) {
+            setMood(sessionMood);
+        }
+        if (sessionVoiceId) {
+            setDefaultVoiceId(sessionVoiceId);
+        }
+
+        const token = session?.accessToken || (session as unknown as { token?: string })?.token;
+        if (!token) return;
+
+        const controller = new AbortController();
+        const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
+        fetch(`${backendUrl}/api/users/profile`, {
+            headers: { Authorization: `Bearer ${token}` },
+            signal: controller.signal,
+        })
+            .then(async (res) => {
+                if (!res.ok) return null;
+                return res.json();
+            })
+            .then((data) => {
+                if (!data) return;
+                const prefMood = data.defaultMood ?? data.DefaultMood;
+                const prefVoiceId = data.defaultVoiceId ?? data.DefaultVoiceId;
+
+                if (
+                    prefMood &&
+                    !hasManualMoodRef.current &&
+                    (radioScriptOptions.mood as readonly string[]).includes(prefMood)
+                ) {
+                    setMood(prefMood);
+                }
+                if (prefVoiceId) {
+                    setDefaultVoiceId(prefVoiceId);
+                }
+            })
+            .catch(() => {
+                // ignore abort/network fallback
+            });
+
+        return () => controller.abort();
+    }, [session?.accessToken, session?.user?.defaultMood, session?.user?.defaultVoiceId]);
+
     // ── Tab Switch Handler ──
     const handleTabChange = (tab: 'text' | 'radio') => {
         setActiveTab(tab);
@@ -254,7 +320,10 @@ export default function RadioScriptPage() {
     };
 
     const updateField = (key: RadioScriptOptionKey, val: string) => {
-        if (key === 'mood') setMood(val);
+        if (key === 'mood') {
+            hasManualMoodRef.current = true;
+            setMood(val);
+        }
         else if (key === 'length') setLength(val);
         else if (key === 'style') setStyle(val);
         else if (key === 'language') setLanguage(val);
@@ -324,23 +393,67 @@ export default function RadioScriptPage() {
         setTimeout(() => setTextShared(false), 2000);
     };
 
+    const handleExtractionMeta = (meta: ExtractedLyricsMeta) => {
+        setLyricsMeta(meta);
+        setRadioUnreliableError(false);
+        setRadioError(null);
+    };
+
+    const handleManualLyricsEdit = () => {
+        setLyricsMeta((prev) => ({
+            ...prev,
+            lyricsRaw: undefined,
+            sourceType: 'manual_input',
+            confidence: 'high',
+            requiresUserReview: false,
+        }));
+        setRadioUnreliableError(false);
+    };
+
+    const handleFocusLyricsEditor = () => {
+        setFocusLyricsTrigger((prev) => prev + 1);
+    };
+
     // ── Generate: Tab 2 (Tạo Podcast hoàn chỉnh) ──
-    const handleGenerateRadio = async (event: React.FormEvent) => {
-        event.preventDefault();
-        if (!lyrics.trim()) {
+    const submitRadioGeneration = async (options?: { forceThemeOnly?: boolean; userTheme?: string }) => {
+        const forceThemeOnly = Boolean(options?.forceThemeOnly);
+        const userTheme = options?.userTheme?.trim();
+
+        if (!lyrics.trim() && !(forceThemeOnly && userTheme)) {
             alert(tRadio('emptyLyricsAlert'));
+            return;
+        }
+
+        if (forceThemeOnly && !userTheme && !lyricsMeta.videoTitle) {
+            setRadioError(tRadio('missingThemeAlert'));
             return;
         }
 
         setRadioLoading(true);
         setRadioError(null);
+        setRadioUnreliableError(false);
         try {
             const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
+            const token = session?.accessToken || (session as unknown as { token?: string })?.token;
+            const effectiveLyrics =
+                lyricsMeta.sourceType && lyricsMeta.sourceType !== 'manual_input' && lyricsMeta.lyricsRaw
+                    ? lyricsMeta.lyricsRaw
+                    : lyrics;
+
             const response = await fetch(`${backendUrl}/api/RadioScript/generate`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
                 body: JSON.stringify({
-                    songLyrics: lyrics,
+                    songLyrics: effectiveLyrics,
+                    video_title: lyricsMeta.videoTitle || undefined,
+                    platform: lyricsMeta.platform || undefined,
+                    source_type: lyricsMeta.sourceType || 'manual_input',
+                    confidence: lyricsMeta.confidence || 'high',
+                    forceThemeOnly,
+                    userTheme: forceThemeOnly ? userTheme : undefined,
                     mood,
                     length,
                     duration: length,
@@ -351,12 +464,33 @@ export default function RadioScriptPage() {
             });
 
             if (!response.ok) {
-                const bodyText = await response.text().catch(() => '');
-                throw new Error(bodyText || tRadio('apiError'));
+                const errJson = await response.clone().json().catch(() => null);
+                if (response.status === 422 && errJson?.code === 'LYRICS_UNRELIABLE') {
+                    const baseMsg = errJson.message || tRadio('unreliableLyricsFallback');
+                    setRadioUnreliableError(true);
+                    setRadioError(`${baseMsg} ${tRadio('noCreditDeductedNotice')}`);
+                    refreshCredits();
+                    return;
+                }
+
+                if (response.status === 422 || response.status === 400) {
+                    refreshCredits();
+                }
+
+                const errMsg = await readApiErrorWithCreditCheck(
+                    response,
+                    tRadio('apiError'),
+                    notifyInsufficientCredits
+                );
+                throw new Error(errMsg);
             }
 
             const data = await response.json();
             setRadioResult(data.script);
+            setRadioWarnings(Array.isArray(data.warnings) ? data.warnings : []);
+            setRadioWarningCodes(Array.isArray(data.warningCodes) ? data.warningCodes : []);
+            setRadioUnreliableError(false);
+            refreshCredits();
             await saveRecentProject('radio', data.script, undefined, session?.accessToken, session?.user?.id);
 
             // ── Kích hoạt Wizard Bước 1: Hỏi người dùng có muốn tạo Voice-Over không ──
@@ -370,6 +504,11 @@ export default function RadioScriptPage() {
         }
     };
 
+    const handleGenerateRadio = async (event: React.FormEvent) => {
+        event.preventDefault();
+        await submitRadioGeneration();
+    };
+
     // ── Copy: Tab 2 ──
     const handleCopyRadio = async () => {
         if (!radioResult) return;
@@ -379,90 +518,95 @@ export default function RadioScriptPage() {
     };
 
     return (
-        <div className="min-h-full px-4 sm:px-8 py-6 sm:py-10 min-w-0">
+        <div className="min-h-full bg-zinc-100 dark:bg-zinc-950 min-w-0">
+            <div className="max-w-7xl mx-auto p-4 md:p-8 pb-12 md:pb-16 space-y-8">
+                {/* ── Synchronized Studio Header & Toolbar ─────────────────────────── */}
+                <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between border-b border-zinc-200/80 dark:border-zinc-800 pb-5">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
+                        <div className="flex items-center gap-3">
+                            <div className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+                                {activeTab === 'text' ? (
+                                    <FileText className="size-5" aria-hidden />
+                                ) : (
+                                    <Radio className="size-5" aria-hidden />
+                                )}
+                            </div>
+                            <div>
+                                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">{tStudio('title')}</h1>
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                    {activeTab === 'text'
+                                        ? tStudio('textOnlySubtitle')
+                                        : tStudio('radioSubtitle')}
+                                </p>
+                            </div>
+                        </div>
 
-            {/* ── Page header ─────────────────────────── */}
-            <header className="mb-6 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_0_20px_var(--glow)]">
-                        {activeTab === 'text' ? (
-                            <FileText className="size-4" aria-hidden />
-                        ) : (
-                            <Radio className="size-4" aria-hidden />
-                        )}
+                        {/* Segmented Toolbar Switch */}
+                        <div className="inline-flex self-start p-1 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-xs gap-1">
+                            <button
+                                type="button"
+                                onClick={() => handleTabChange('text')}
+                                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ${activeTab === 'text'
+                                        ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
+                                        : 'text-muted-foreground hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                    }`}
+                            >
+                                <FileText className="size-4 shrink-0" />
+                                <span>{tStudio('textTab')}</span>
+                                <span className={`hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-full ${activeTab === 'text' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-zinc-100 dark:bg-zinc-800 text-muted-foreground'
+                                    }`}>
+                                    {tStudio('textOnlyBadge')}
+                                </span>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => handleTabChange('radio')}
+                                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 ${activeTab === 'radio'
+                                        ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
+                                        : 'text-muted-foreground hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                    }`}
+                            >
+                                <Radio className="size-4 shrink-0" />
+                                <span>{tStudio('radioTab')}</span>
+                                <span className={`hidden sm:inline-block text-[10px] font-mono px-1.5 py-0.5 rounded-full ${activeTab === 'radio' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-zinc-100 dark:bg-zinc-800 text-muted-foreground'
+                                    }`}>
+                                    {tStudio('radioBadge')}
+                                </span>
+                            </button>
+                        </div>
                     </div>
-                    <div>
-                        <h1 className="text-[clamp(1rem,1.2vw+0.6rem,1.5rem)] font-semibold leading-tight">{tStudio('title')}</h1>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                            {activeTab === 'text'
-                                ? tStudio('textOnlySubtitle')
-                                : tStudio('radioSubtitle')}
-                        </p>
+
+                    <span className="hidden rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:inline-flex self-start lg:self-auto shadow-xs">
+                        {tRadio('liveBadge')}
+                    </span>
+                </header>
+
+                {/* ── Shared script banner ─────────────────── */}
+                {sharedTitle && (
+                    <div className="flex items-center gap-3 rounded-2xl border border-accent/30 bg-white dark:bg-zinc-900 px-4 py-3 shadow-xs">
+                        <Share2 className="size-4 text-accent shrink-0" />
+                        <div className="min-w-0">
+                            <p className="text-xs font-semibold text-foreground">{tStudio('sharedScript')}</p>
+                            <p className="text-[11px] text-muted-foreground truncate">{sharedTitle}</p>
+                        </div>
                     </div>
-                </div>
-                <span className="hidden rounded-full border border-border bg-card px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground sm:block">
-                    {tRadio('liveBadge')}
-                </span>
-            </header>
+                )}
 
-            {/* ── Mode Selection Tabs ───────────────────── */}
-            <div className="mb-8 flex items-center justify-start">
-                <div className="inline-flex p-1.5 rounded-2xl bg-card border border-border backdrop-blur-sm shadow-sm gap-1.5">
-                    <button
-                        type="button"
-                        onClick={() => handleTabChange('text')}
-                        className={`flex items-center gap-2.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 ${activeTab === 'text'
-                                ? 'bg-primary text-primary-foreground shadow-[0_0_20px_var(--glow)] font-semibold'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                            }`}
-                    >
-                        <FileText className="size-4 shrink-0" />
-                        <span>{tStudio('textTab')}</span>
-                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${activeTab === 'text' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
-                            }`}>
-                            {tStudio('textOnlyBadge')}
-                        </span>
-                    </button>
+                {/* ── Main 2-Column Card-based Workspace Grid (2/3 + 1/3) ──────────────────────────── */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
 
-                    <button
-                        type="button"
-                        onClick={() => handleTabChange('radio')}
-                        className={`flex items-center gap-2.5 px-4 sm:px-5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 ${activeTab === 'radio'
-                                ? 'bg-primary text-primary-foreground shadow-[0_0_20px_var(--glow)] font-semibold'
-                                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                            }`}
-                    >
-                        <Radio className="size-4 shrink-0" />
-                        <span>{tStudio('radioTab')}</span>
-                        <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full ${activeTab === 'radio' ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'
-                            }`}>
-                            {tStudio('radioBadge')}
-                        </span>
-                    </button>
-                </div>
-            </div>
-
-            {/* ── Shared script banner ─────────────────── */}
-            {sharedTitle && (
-                <div className="mb-6 flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent/8 px-4 py-3">
-                    <Share2 className="size-4 text-accent shrink-0" />
-                    <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground">{tStudio('sharedScript')}</p>
-                        <p className="text-[11px] text-muted-foreground truncate">{sharedTitle}</p>
-                    </div>
-                </div>
-            )}
-
-            {/* ── Main 3-Column Studio Grid (Vivibe Style) ──────────────────────────── */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-                {/* ── CỘT GIỮA (EDITOR - chiếm 2 cột lg:col-span-2): Form nhập Lyrics, Dropdowns, Nút Generate & Preview ── */}
-                <div className="lg:col-span-2 flex flex-col gap-6 min-w-0">
+                    {/* ── CỘT TRÁI (2/3 - lg:col-span-2): Card 1 (Lyrics + Dropdowns) -> Card 2/3 (Nhạc & Video) -> Script Preview ── */}
+                    <div className="lg:col-span-2 flex flex-col gap-8 min-w-0">
                     {/* 1. Form nhập Lyrics & Dropdowns cấu hình & Nút Generate */}
                     <RadioScriptForm
                         mode={activeTab}
                         lyrics={lyrics}
                         onLyricsChange={setLyrics}
+                        onExtractionMeta={handleExtractionMeta}
+                        onManualEdit={handleManualLyricsEdit}
+                        requiresUserReview={lyricsMeta.requiresUserReview}
+                        focusLyricsTrigger={focusLyricsTrigger}
                         getFieldValue={getFieldValue}
                         updateField={updateField}
                         isLoading={activeTab === 'text' ? textLoading : radioLoading}
@@ -484,7 +628,7 @@ export default function RadioScriptPage() {
                     {activeTab === 'text' ? (
                         /* ── TAB 1: Giao diện thuần văn bản ── */
                         <>
-                            <section aria-labelledby="text-output-title" className="flex flex-col rounded-3xl border border-border bg-card p-5 sm:p-6 shadow-sm">
+                            <section aria-labelledby="text-output-title" className="flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-md">
                                 {/* Section header */}
                                 <div className="mb-4 flex items-center justify-between">
                                     <div>
@@ -585,6 +729,12 @@ export default function RadioScriptPage() {
                         <RadioScriptOutput
                             result={radioResult}
                             error={radioError}
+                            warnings={radioWarnings}
+                            warningCodes={radioWarningCodes}
+                            isUnreliableError={radioUnreliableError}
+                            defaultTheme={lyricsMeta.videoTitle}
+                            onEditLyricsClick={handleFocusLyricsEditor}
+                            onSubmitThemeOnly={(theme) => submitRadioGeneration({ forceThemeOnly: true, userTheme: theme })}
                             copied={radioCopied}
                             isLoading={radioLoading}
                             onCopy={handleCopyRadio}
@@ -595,8 +745,8 @@ export default function RadioScriptPage() {
                     )}
                 </div>
 
-                {/* ── CỘT PHẢI (CONFIGURATION & HISTORY - chiếm 1 cột lg:col-span-1): VoiceOverPanel & RecentAudioHistory xếp chồng ── */}
-                <div className="lg:col-span-1 flex flex-col gap-6 min-w-0">
+                {/* ── CỘT PHẢI (1/3 - lg:col-span-1): VoiceOverPanel (cuộn dọc + CTA ghim đáy) & RecentAudioHistory ── */}
+                <div className="lg:col-span-1 flex flex-col gap-8 min-w-0">
                     {/* VoiceOverPanel (Chọn giọng đọc AI) */}
                     <div id="voiceover" className="scroll-mt-24">
                         <div
@@ -609,6 +759,7 @@ export default function RadioScriptPage() {
                             <VoiceOverPanel
                                 scriptText={activeTab === 'text' ? textResult : radioResult}
                                 scriptTitle={sharedTitle ?? tStudio('defaultRadioTitle')}
+                                defaultVoiceId={defaultVoiceId}
                                 onAudioReady={handleVoiceAudioReady}
                                 onDurationReady={setVoiceDuration}
                             />
@@ -760,6 +911,7 @@ export default function RadioScriptPage() {
                     </div>
                 </div>
             )}
+            </div>
         </div>
     );
 }

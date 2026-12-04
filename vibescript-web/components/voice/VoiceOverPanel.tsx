@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { Loader2, Volume2, Crown, Download, AlertCircle, ChevronLeft, ChevronRight, Check, Mic, Play, Sparkles } from 'lucide-react';
+import { Loader2, Volume2, Crown, Download, AlertCircle, Check, Mic, Play, Sparkles } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 import { useVoiceOver } from '@/hooks/useVoiceOver';
 import { usePlayer } from '@/ui/PlayerContext';
 import { saveAudioRecord } from '@/hooks/useAudioHistory';
@@ -12,6 +14,7 @@ interface VoiceOverPanelProps {
     scriptText:    string;
     /** Tên hiển thị trên PlayerBar. Mặc định: "Voice-Over · FARNESE.AI" */
     scriptTitle?:  string;
+    defaultVoiceId?: string | null;
     onAudioReady?: (audioUrl: string | null, duration?: string | null) => void;
     onDurationReady?: (duration: string | null) => void;
 }
@@ -136,7 +139,7 @@ function getVoiceMetadata(cleanName: string, rawName: string): VoiceMetadata {
 
     return {
         gender: isFemale ? 'female' : 'male',
-        description: isFemale ? 'Nữ · Giọng đọc AI tự nhiên' : 'Nam · Giọng đọc AI tự nhiên',
+        description: isFemale ? 'Female · Natural AI voice' : 'Male · Natural AI voice',
         gradient: isFemale
             ? 'from-pink-500/20 to-rose-500/30 text-rose-400 border-rose-500/30'
             : 'from-blue-500/20 to-indigo-500/30 text-blue-400 border-blue-500/30',
@@ -174,7 +177,7 @@ function VoiceAvatar({ name, isSelected }: { name: string; isSelected: boolean }
     );
 }
 
-export function VoiceOverPanel({ scriptText, scriptTitle, onAudioReady, onDurationReady }: VoiceOverPanelProps) {
+export function VoiceOverPanel({ scriptText, scriptTitle, defaultVoiceId, onAudioReady, onDurationReady }: VoiceOverPanelProps) {
     const tVoice = useTranslations('VoiceOver');
     const {
         voices,
@@ -185,7 +188,10 @@ export function VoiceOverPanel({ scriptText, scriptTitle, onAudioReady, onDurati
         isSynthesizing,
         error,
         generateVoiceOver,
-    } = useVoiceOver();
+    } = useVoiceOver(defaultVoiceId, {
+        formatServerError: (status) => tVoice('serverError', { status }),
+        synthesizeError: tVoice('synthesizeError'),
+    });
 
     const { loadTrack } = usePlayer();
     const { data: session } = useSession();
@@ -193,6 +199,31 @@ export function VoiceOverPanel({ scriptText, scriptTitle, onAudioReady, onDurati
     const lastSavedUrlRef = useRef<string | null>(null);
 
     const trackTitle = scriptTitle ?? 'Voice-Over · FARNESE.AI';
+    const [voiceAccordionValue, setVoiceAccordionValue] = useState<string>('');
+
+    const getVoiceDisplayInfo = (voice: { name: string }) => {
+        const cleanName = voice.name.includes('(')
+            ? voice.name.split('(')[0].trim()
+            : voice.name;
+        const meta = getVoiceMetadata(cleanName, voice.name);
+        const voiceKey = `voices.${cleanName.toLowerCase()}`;
+        let voiceDesc = meta.description;
+        try {
+            if (tVoice.has(voiceKey)) {
+                voiceDesc = tVoice(voiceKey);
+            } else {
+                voiceDesc = meta.gender === 'female'
+                    ? tVoice('femaleDefaultDesc')
+                    : tVoice('maleDefaultDesc');
+            }
+        } catch {
+            // fallback
+        }
+        return { cleanName, voiceDesc };
+    };
+
+    const selectedVoice = voices.find((v) => v.voiceId === selectedVoiceId) ?? voices[0];
+    const selectedVoiceDisplay = selectedVoice ? getVoiceDisplayInfo(selectedVoice) : null;
 
     /* ── Khi audioUrl xuất hiện/thay đổi → nạp vào PlayerBar & lưu lịch sử & callback ── */
     useEffect(() => {
@@ -222,209 +253,193 @@ export function VoiceOverPanel({ scriptText, scriptTitle, onAudioReady, onDurati
         a.click();
     }
 
-    /* ── Phân trang danh sách giọng đọc (5 giọng/trang) ── */
-    const [currentPage, setCurrentPage] = useState<number>(1);
-    const itemsPerPage = 5;
-
-    const totalPages = Math.max(1, Math.ceil(voices.length / itemsPerPage));
-
-    // Đảm bảo currentPage luôn nằm trong giới hạn hợp lệ nếu danh sách thay đổi
-    useEffect(() => {
-        if (currentPage > totalPages) {
-            setCurrentPage(totalPages);
-        }
-    }, [totalPages, currentPage]);
-
-    const startIndex = (currentPage - 1) * itemsPerPage;
-    const currentVoices = useMemo(() => {
-        return voices.slice(startIndex, startIndex + itemsPerPage);
-    }, [voices, startIndex, itemsPerPage]);
-
     return (
-        <div className="mt-6 rounded-2xl border border-border bg-card/50 p-5 transition-all">
+        <Card className="flex flex-col">
             {/* Header */}
-            <div className="mb-4 flex items-center justify-between">
+            <CardHeader className="flex-row items-center justify-between space-y-0 p-6 pb-4">
                 <div className="flex items-center gap-2">
-                    <Volume2 className="size-4 text-accent" />
-                    <h3 className="text-sm font-medium text-foreground">{tVoice('title')}</h3>
+                    <div className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Volume2 className="size-4" />
+                    </div>
+                    <CardTitle className="text-sm font-semibold text-foreground">{tVoice('title')}</CardTitle>
                 </div>
                 {voices.length > 0 && (
-                    <span className="font-mono text-[0.6875rem] text-muted-foreground/70">
+                    <span className="rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-2.5 py-0.5 font-mono text-[0.6875rem] text-muted-foreground">
                         {tVoice('voiceCount', { count: voices.length })}
                     </span>
                 )}
-            </div>
+            </CardHeader>
 
-            {/* Voice list: [Avatar] [Tên + Mô tả] [Radio button] */}
-            <div className="mb-3 grid gap-2.5">
+            {/* Single Accordion: Mặc định đóng hiển thị giọng đang chọn, click mở ra toàn bộ 21 giọng */}
+            <CardContent className="p-6 pt-0 pb-4">
                 {voices.length === 0 ? (
-                    <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-800/40 px-4 py-4 text-xs text-muted-foreground">
                         <Loader2 className="size-4 animate-spin text-primary" />
                         <span>{tVoice('loadingVoices')}</span>
                     </div>
                 ) : (
-                    currentVoices.map((voice) => {
-                        const isSelected = selectedVoiceId === voice.voiceId;
-                        // Tách tên thuần (loại bỏ phần mô tả trong ngoặc đơn nếu có)
-                        const cleanName = voice.name.includes('(')
-                            ? voice.name.split('(')[0].trim()
-                            : voice.name;
-                        const meta = getVoiceMetadata(cleanName, voice.name);
-                        const voiceKey = `voices.${cleanName.toLowerCase()}`;
-                        let voiceDesc = meta.description;
-                        try {
-                            if (tVoice.has(voiceKey)) {
-                                voiceDesc = tVoice(voiceKey);
-                            } else {
-                                voiceDesc = meta.gender === 'female'
-                                    ? `${tVoice('female')} · AI Voice`
-                                    : `${tVoice('male')} · AI Voice`;
-                            }
-                        } catch {
-                            // fallback
-                        }
-
-                        return (
-                            <label
-                                key={voice.voiceId}
-                                className={`group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-3 transition-all duration-200 ${
-                                    isSelected
-                                        ? 'border-primary bg-primary/10 ring-1 ring-primary/40 shadow-sm shadow-primary/10'
-                                        : 'border-border/80 bg-card/60 hover:border-primary/40 hover:bg-muted/40'
-                                }`}
-                            >
-                                {/* 1. Avatar tròn bên trái */}
-                                <VoiceAvatar name={cleanName} isSelected={isSelected} />
-
-                                {/* 2. Tên + Mô tả ngắn */}
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-center gap-2">
-                                        <span className={`text-sm font-semibold truncate transition-colors ${
-                                            isSelected ? 'text-primary' : 'text-foreground'
-                                        }`}>
-                                            {cleanName}
-                                        </span>
-                                        {voice.isPremium && (
-                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[0.625rem] font-medium text-amber-500 shrink-0">
-                                                <Crown className="size-2.5" /> Premium
-                                            </span>
-                                        )}
-                                    </div>
-                                    <p className="text-xs text-muted-foreground truncate mt-0.5">
-                                        {voiceDesc}
-                                    </p>
-                                </div>
-
-                                {/* 3. Radio button bên phải */}
-                                <div className="shrink-0 pl-1">
-                                    <div className={`flex size-5 items-center justify-center rounded-full border transition-all duration-200 ${
-                                        isSelected
-                                            ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_8px_var(--glow)]'
-                                            : 'border-muted-foreground/40 bg-background group-hover:border-primary/60'
-                                    }`}>
-                                        {isSelected && (
-                                            <div className="size-2 rounded-full bg-white shadow-xs" />
-                                        )}
-                                    </div>
-                                    <input
-                                        type="radio"
-                                        name="voice"
-                                        value={voice.voiceId}
-                                        checked={isSelected}
-                                        onChange={() => setSelectedVoiceId(voice.voiceId)}
-                                        className="sr-only"
-                                    />
-                                </div>
-                            </label>
-                        );
-                    })
-                )}
-            </div>
-
-            {/* Pagination Controls (5 giọng/trang) */}
-            {totalPages > 1 && (
-                <div className="mb-4 flex items-center justify-between border-t border-border/60 pt-3 text-xs">
-                    <button
-                        type="button"
-                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                        disabled={currentPage <= 1}
-                        className="flex items-center gap-1 rounded-lg border border-border/70 bg-background px-2.5 py-1.5 font-medium text-muted-foreground transition hover:border-primary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border/70 disabled:hover:text-muted-foreground"
+                    <Accordion
+                        type="single"
+                        collapsible
+                        value={voiceAccordionValue}
+                        onValueChange={setVoiceAccordionValue}
                     >
-                        <ChevronLeft className="size-3.5" />
-                        <span>{tVoice('prevPage')}</span>
-                    </button>
+                        <AccordionItem value="voice-selector" className="border-b-0">
+                            <AccordionTrigger className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-800/40 px-3.5 py-3 hover:border-primary/40 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/70 data-[state=open]:border-primary/50 data-[state=open]:bg-primary/5">
+                                {selectedVoice && selectedVoiceDisplay && (
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <VoiceAvatar name={selectedVoiceDisplay.cleanName} isSelected={true} />
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-semibold text-foreground truncate">
+                                                    {selectedVoiceDisplay.cleanName}
+                                                </span>
+                                                {selectedVoice.isPremium && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[0.625rem] font-medium text-amber-600 dark:text-amber-400 shrink-0">
+                                                        <Crown className="size-2.5" /> Premium
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                                {selectedVoiceDisplay.voiceDesc}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+                            </AccordionTrigger>
 
-                    <div className="flex items-center gap-1.5 font-mono text-[0.6875rem] text-muted-foreground">
-                        <span>{tVoice('pageInfo', { current: currentPage, total: totalPages })}</span>
+                            <AccordionContent className="pt-2.5 pb-0">
+                                <div className="max-h-[300px] overflow-y-auto custom-scrollbar pr-1.5 space-y-2 rounded-xl border border-zinc-200/80 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-900/50 p-2">
+                                    {voices.map((voice) => {
+                                        const isSelected = selectedVoiceId === voice.voiceId;
+                                        const { cleanName, voiceDesc } = getVoiceDisplayInfo(voice);
+
+                                        return (
+                                            <label
+                                                key={voice.voiceId}
+                                                onClick={() => {
+                                                    setSelectedVoiceId(voice.voiceId);
+                                                    setVoiceAccordionValue('');
+                                                }}
+                                                className={`group flex cursor-pointer items-center justify-between gap-3 rounded-xl border p-2.5 transition-all duration-200 ${
+                                                    isSelected
+                                                        ? 'border-primary bg-primary/8 ring-1 ring-primary/40 shadow-xs'
+                                                        : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-primary/40 hover:bg-zinc-50 dark:hover:bg-zinc-800/70'
+                                                }`}
+                                            >
+                                                {/* 1. Avatar tròn bên trái */}
+                                                <VoiceAvatar name={cleanName} isSelected={isSelected} />
+
+                                                {/* 2. Tên + Mô tả ngắn */}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`text-sm font-semibold truncate transition-colors ${
+                                                            isSelected ? 'text-primary' : 'text-foreground'
+                                                        }`}>
+                                                            {cleanName}
+                                                        </span>
+                                                        {voice.isPremium && (
+                                                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[0.625rem] font-medium text-amber-600 dark:text-amber-400 shrink-0">
+                                                                <Crown className="size-2.5" /> Premium
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                                        {voiceDesc}
+                                                    </p>
+                                                </div>
+
+                                                {/* 3. Radio button bên phải */}
+                                                <div className="shrink-0 pl-1">
+                                                    <div className={`flex size-5 items-center justify-center rounded-full border transition-all duration-200 ${
+                                                        isSelected
+                                                            ? 'border-primary bg-primary text-primary-foreground shadow-[0_0_8px_var(--glow)]'
+                                                            : 'border-muted-foreground/40 bg-background group-hover:border-primary/60'
+                                                    }`}>
+                                                        {isSelected && (
+                                                            <div className="size-2 rounded-full bg-white shadow-xs" />
+                                                        )}
+                                                    </div>
+                                                    <input
+                                                        type="radio"
+                                                        name="voice"
+                                                        value={voice.voiceId}
+                                                        checked={isSelected}
+                                                        onChange={() => {
+                                                            setSelectedVoiceId(voice.voiceId);
+                                                            setVoiceAccordionValue('');
+                                                        }}
+                                                        className="sr-only"
+                                                    />
+                                                </div>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </AccordionContent>
+                        </AccordionItem>
+                    </Accordion>
+                )}
+            </CardContent>
+
+            {/* Fixed/Pinned CTA Footer at bottom of Card */}
+            <CardFooter className="sticky bottom-0 z-10 flex-col items-stretch gap-3 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 pt-4 px-6 pb-6 rounded-b-2xl shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
+                {/* Error */}
+                {error && (
+                    <div className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5">
+                        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                        <p className="text-xs leading-5 text-destructive">{error}</p>
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                        disabled={currentPage >= totalPages}
-                        className="flex items-center gap-1 rounded-lg border border-border/70 bg-background px-2.5 py-1.5 font-medium text-muted-foreground transition hover:border-primary hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border/70 disabled:hover:text-muted-foreground"
-                    >
-                        <span>{tVoice('nextPage')}</span>
-                        <ChevronRight className="size-3.5" />
-                    </button>
-                </div>
-            )}
-
-            {/* Error */}
-            {error && (
-                <div className="mb-3 flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5">
-                    <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-                    <p className="text-xs leading-5 text-destructive">{error}</p>
-                </div>
-            )}
-
-            {/* Primary CTA Button: Tạo Voice-Over */}
-            <button
-                type="button"
-                onClick={() => generateVoiceOver(scriptText)}
-                disabled={!scriptText || isSynthesizing || voices.length === 0}
-                className={`group relative flex w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-primary via-primary/95 to-accent py-3.5 sm:py-4 px-6 text-sm sm:text-base font-bold text-primary-foreground shadow-[0_0_25px_var(--glow)] transition-all duration-300 ${
-                    isSynthesizing
-                        ? 'opacity-80 cursor-wait'
-                        : 'hover:scale-[1.01] hover:brightness-110 hover:shadow-[0_0_35px_var(--glow)] active:scale-[0.99]'
-                } disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 disabled:hover:brightness-100 disabled:hover:shadow-none`}
-            >
-                {isSynthesizing ? (
-                    <>
-                        <Loader2 className="size-5 animate-spin" />
-                        <span>{tVoice('generatingBtn')}</span>
-                    </>
-                ) : (
-                    <>
-                        <Mic className="size-5 transition-transform duration-200 group-hover:scale-110" />
-                        <span>{tVoice('generateBtn')}</span>
-                    </>
                 )}
-            </button>
 
-            {/* Hint text dưới nút */}
-            <p className="mt-2.5 text-center text-xs text-muted-foreground">
-                {tVoice('generateHint')}
-            </p>
-
-            {/* Inline audio preview & duration display */}
-            {audioUrl && (
-                <div className="mt-4 space-y-2.5">
-                    <audio controls src={audioUrl} className="w-full rounded-xl">
-                        Your browser does not support audio playback.
-                    </audio>
-
-                    {duration && (
-                        <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs text-foreground shadow-xs animate-in fade-in duration-200">
-                            <span className="text-sm">⏱️</span>
-                            <span className="font-medium text-foreground/90">{tVoice('durationLabel')}</span>
-                            <span className="rounded-md border border-primary/40 bg-primary/15 px-2 py-0.5 font-mono text-xs font-bold text-primary">
-                                {duration}
-                            </span>
-                        </div>
+                {/* Primary CTA Button: Tạo Voice-Over */}
+                <button
+                    type="button"
+                    onClick={() => generateVoiceOver(scriptText)}
+                    disabled={!scriptText || isSynthesizing || voices.length === 0}
+                    className={`group relative flex w-full items-center justify-center gap-2.5 rounded-xl bg-gradient-to-r from-primary via-primary/95 to-accent py-3.5 px-5 text-sm font-bold text-primary-foreground shadow-sm transition-all duration-200 ${
+                        isSynthesizing
+                            ? 'opacity-80 cursor-wait'
+                            : 'hover:brightness-110 active:scale-[0.99]'
+                    } disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                    {isSynthesizing ? (
+                        <>
+                            <Loader2 className="size-4 animate-spin" />
+                            <span>{tVoice('generatingBtn')}</span>
+                        </>
+                    ) : (
+                        <>
+                            <Mic className="size-4 transition-transform duration-200 group-hover:scale-110" />
+                            <span>{tVoice('generateBtn')}</span>
+                        </>
                     )}
-                </div>
-            )}
-        </div>
+                </button>
+
+                {/* Hint text dưới nút */}
+                <p className="text-center text-xs text-muted-foreground">
+                    {tVoice('generateHint')}
+                </p>
+
+                {/* Inline audio preview & duration display */}
+                {audioUrl && (
+                    <div className="pt-1 space-y-2.5">
+                        <audio controls src={audioUrl} className="w-full rounded-xl">
+                            Your browser does not support audio playback.
+                        </audio>
+
+                        {duration && (
+                            <div className="flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs text-foreground shadow-xs animate-in fade-in duration-200">
+                                <span className="text-sm">⏱️</span>
+                                <span className="font-medium text-foreground/90">{tVoice('durationLabel')}</span>
+                                <span className="rounded-md border border-primary/40 bg-primary/15 px-2 py-0.5 font-mono text-xs font-bold text-primary">
+                                    {duration}
+                                </span>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </CardFooter>
+        </Card>
     );
 }

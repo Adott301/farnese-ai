@@ -332,7 +332,7 @@
     "rateLimitNotice": "Bitte versuche es später erneut.",
     "errorLoad": "Videoliste konnte nicht geladen werden.",
     "timelineStripTitle": "Video-Timeline Leiste",
-    "clipCountBadge": "Clips",
+    "clipCountBadge": "{count} Clips",
     "timelineStripDesc": "Clips per Drag & Drop anordnen oder Pfeiltasten zum Ändern der Reihenfolge nutzen",
     "totalDurationLabel": "Gesamt",
     "emptyTimeline": "Noch keine Videos in der Timeline. Klicke oben auf 'Zur Timeline hinzufügen', um mehrere Clips zu verbinden.",
@@ -616,6 +616,54 @@
       "render_video": "Video-Podcast rendern",
       "upload_file": "Datei hochladen",
       "unknown": "Systemaktivität"
+    },
+    "sidebar": {
+      "overview": "Übersicht",
+      "users": "Benutzer",
+      "activities": "Aktivitäten & Status",
+      "backToStudio": "Studio öffnen",
+      "backToHome": "Startseite",
+      "collapse": "Menü einklappen",
+      "expand": "Menü ausklappen",
+      "adminConsole": "Admin-Konsole"
+    },
+    "header": {
+      "breadcrumb": "Admin / Übersicht",
+      "searchShortcutPlaceholder": "Nach E-Mail, Name oder Zweck suchen...",
+      "notifications": "Benachrichtigungen",
+      "noNotifications": "Alle Systeme laufen reibungslos.",
+      "lockedAlert": "{count} Konten sind derzeit gesperrt",
+      "newTodayAlert": "{count} neue Benutzer heute registriert"
+    },
+    "trends": {
+      "vsLastMonth": "im Vergleich zum Vormonat",
+      "todayLabel": "heute",
+      "activeAccounts": "aktive Konten",
+      "stable": "Stabil"
+    },
+    "charts": {
+      "userGrowthTitle": "Benutzerwachstum",
+      "userGrowthSubtitle": "Neue Registrierungen in den letzten 7 Tagen",
+      "newUsersLabel": "Neue Benutzer",
+      "roleDistTitle": "Rollenverteilung",
+      "roleDistSubtitle": "Verteilung nach Free, Premium & Admin",
+      "totalLabel": "Gesamt"
+    },
+    "widgets": {
+      "recentActivitiesTitle": "Letzte Systemaktivitäten",
+      "recentActivitiesSubtitle": "Die 5 neuesten Benutzeraktionen",
+      "viewUser": "Benutzer ansehen",
+      "systemStatusTitle": "Systemstatus",
+      "systemStatusSubtitle": "Server- & Datenbanküberwachung",
+      "apiServer": "API-Server (.NET)",
+      "database": "Datenbank (PostgreSQL)",
+      "authService": "Auth-Dienst (JWT)",
+      "operational": "Betriebsbereit",
+      "degraded": "Beeinträchtigt / Fehler",
+      "checking": "Wird geprüft...",
+      "latency": "Latenz",
+      "lastChecked": "Zuletzt geprüft",
+      "totalRecords": "Aktivitätsprotokolle"
     }
   }
 }

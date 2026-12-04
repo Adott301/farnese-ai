@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { type Editor } from '@tiptap/react';
 import React from 'react';
 import { RefreshCw, Loader2, AlertCircle } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 // BubbleMenu React component is in the /menus subpath in @tiptap/react v3
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -24,6 +25,7 @@ interface RegenerateBubbleMenuProps {
 }
 
 export function RegenerateBubbleMenu({ editor, mood }: RegenerateBubbleMenuProps) {
+    const tEditor = useTranslations('Editor');
     const [loading, setLoading] = useState(false);
     const [errMsg,  setErrMsg]  = useState<string | null>(null);
 
@@ -65,17 +67,17 @@ export function RegenerateBubbleMenu({ editor, mood }: RegenerateBubbleMenuProps
                     fullScript,
                     selectedText,
                     mood,
-                    instruction: 'Viết lại đoạn này theo cách khác, giữ nguyên ý nghĩa và văn phong',
+                    instruction: tEditor('rewriteInstruction'),
                 }),
             });
 
             if (!res.ok) {
                 const body = await res.text().catch(() => '');
-                throw new Error(body || `Lỗi server: ${res.status}`);
+                throw new Error(body || tEditor('serverError', { status: res.status }));
             }
 
             const data = await res.json() as { replacementText: string };
-            if (!data.replacementText?.trim()) throw new Error('AI trả về kết quả rỗng.');
+            if (!data.replacementText?.trim()) throw new Error(tEditor('emptyResultError'));
 
             // Replace only the selected range — surrounding text preserved
             e.chain()
@@ -85,7 +87,7 @@ export function RegenerateBubbleMenu({ editor, mood }: RegenerateBubbleMenuProps
                 .run();
 
         } catch (err) {
-            const msg = err instanceof Error ? err.message : 'Không thể regenerate đoạn này.';
+            const msg = err instanceof Error ? err.message : tEditor('cannotRegenerateError');
             setErrMsg(msg);
             setTimeout(() => setErrMsg(null), 4000);
         } finally {
@@ -110,13 +112,13 @@ export function RegenerateBubbleMenu({ editor, mood }: RegenerateBubbleMenuProps
                         disabled={loading}
                         className="flex items-center gap-1.5 text-[11px] font-semibold text-primary
                             hover:text-primary/80 disabled:opacity-50 disabled:cursor-wait transition"
-                        title="AI viết lại đoạn đang chọn"
+                        title={tEditor('rewriteTooltip')}
                     >
                         {loading
                             ? <Loader2  className="size-3.5 animate-spin" />
                             : <RefreshCw className="size-3.5" />
                         }
-                        {loading ? 'Đang viết lại…' : 'Regenerate'}
+                        {loading ? tEditor('rewritingBtn') : tEditor('regenerateBtn')}
                     </button>
                 </div>
             </BubbleMenu>

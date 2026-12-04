@@ -9,10 +9,17 @@ import {
 import { useParams } from 'next/navigation';
 import { encodeScriptToParam, buildShareUrl } from '@/lib/shareScript';
 import { ScriptEditor, type ScriptEditorHandle } from '@/components/editor/ScriptEditor';
+import type { RadioWarningItem } from '@/hooks/useRadioScript';
 
 export interface RadioScriptOutputProps {
     result:    string;
     error?:    string | null;
+    warnings?: string[];
+    warningCodes?: RadioWarningItem[];
+    isUnreliableError?: boolean;
+    defaultTheme?: string;
+    onEditLyricsClick?: () => void;
+    onSubmitThemeOnly?: (userTheme: string) => void;
     copied:    boolean;
     isLoading: boolean;
     onCopy:    () => void;
@@ -39,15 +46,32 @@ export function cleanScriptForExport(text: string): string {
 export function RadioScriptOutput({
     result,
     error,
+    warnings,
+    warningCodes,
+    isUnreliableError,
+    defaultTheme,
+    onEditLyricsClick,
+    onSubmitThemeOnly,
     copied,
     isLoading,
     onCopy,
     onChange,
 }: RadioScriptOutputProps) {
     const tOutput = useTranslations('RadioOutput');
+    const tWarnings = useTranslations('RadioWarnings');
     const [shared, setShared] = useState(false);
     const [exported, setExported] = useState(false);
+    const [showThemeInput, setShowThemeInput] = useState(false);
+    const [themeInput, setThemeInput] = useState('');
     const editorRef = useRef<ScriptEditorHandle>(null);
+
+    useEffect(() => {
+        if (!isUnreliableError) {
+            setShowThemeInput(false);
+        } else if (defaultTheme && !themeInput) {
+            setThemeInput(defaultTheme);
+        }
+    }, [isUnreliableError, defaultTheme]);
 
     const params = useParams();
     const locale = (params?.locale as string) || 'vi';
@@ -92,7 +116,7 @@ export function RadioScriptOutput({
     }
 
     return (
-        <section className="flex min-h-[30rem] flex-col rounded-3xl border border-border bg-card p-5 sm:p-7 shadow-sm">
+        <section className="flex min-h-[30rem] flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-md">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <div className="flex items-center gap-2 mb-1">
@@ -160,12 +184,100 @@ export function RadioScriptOutput({
 
             {/* Error Banner */}
             {error && (
-                <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-destructive/40 bg-destructive/10 p-3.5 text-xs leading-5 text-destructive animate-in fade-in duration-200">
-                    <AlertCircle className="size-4 shrink-0 mt-0.5" />
-                    <div className="min-w-0">
-                        <strong className="font-semibold block mb-0.5">{tOutput('errorTitle')}</strong>
-                        <span>{error}</span>
+                <div className={`mb-4 rounded-2xl border p-3.5 text-xs leading-5 animate-in fade-in duration-200 ${
+                    isUnreliableError
+                        ? 'border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                        : 'border-destructive/40 bg-destructive/10 text-destructive'
+                }`}>
+                    <div className="flex items-start gap-2.5">
+                        <AlertCircle className="size-4 shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1 space-y-2">
+                            <strong className="font-semibold block">
+                                {isUnreliableError
+                                    ? tOutput('unreliableErrorTitle')
+                                    : tOutput('errorTitle')}
+                            </strong>
+                            <p>{error}</p>
+
+                            {isUnreliableError && (
+                                <div className="pt-1 space-y-2.5">
+                                    <div className="flex flex-wrap gap-2">
+                                        {onEditLyricsClick && (
+                                            <button
+                                                type="button"
+                                                onClick={onEditLyricsClick}
+                                                disabled={isLoading}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition disabled:opacity-50"
+                                            >
+                                                <Edit3 className="size-3.5" />
+                                                {tOutput('editLyricsBtn')}
+                                            </button>
+                                        )}
+                                        {onSubmitThemeOnly && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowThemeInput(true)}
+                                                disabled={isLoading}
+                                                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition disabled:opacity-50"
+                                            >
+                                                <Sparkles className="size-3.5" />
+                                                {tOutput('useGeneralThemeBtn')}
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {showThemeInput && onSubmitThemeOnly && (
+                                        <div className="space-y-1.5 pt-1">
+                                            <p className="text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                                                {tOutput('themeCostHint', { cost: 5 })}
+                                            </p>
+                                            <div className="flex flex-col sm:flex-row gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={themeInput}
+                                                    onChange={(e) => setThemeInput(e.target.value)}
+                                                    placeholder={tOutput('themeInputPlaceholder')}
+                                                    className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    disabled={isLoading || !themeInput.trim()}
+                                                    onClick={() => onSubmitThemeOnly(themeInput.trim())}
+                                                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition disabled:opacity-50"
+                                                >
+                                                    {isLoading ? tOutput('generatingThemeBtn') : tOutput('submitThemeBtn')}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
                     </div>
+                </div>
+            )}
+
+            {/* Warnings Banner (Whisper / theme-only) */}
+            {((warningCodes && warningCodes.length > 0) || (warnings && warnings.length > 0)) && !error && (
+                <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+                    {(warningCodes && warningCodes.length > 0
+                        ? warningCodes.map((wc) => {
+                            if (wc.code && tWarnings.has(wc.code as never)) {
+                                const translateWarning = tWarnings as unknown as (
+                                    key: string,
+                                    values?: Record<string, string>
+                                ) => string;
+                                return translateWarning(wc.code, wc.params);
+                            }
+                            return wc.message || wc.code;
+                        })
+                        : warnings!
+                    ).map((w, idx) => (
+                        <div key={idx} className="flex items-start gap-2">
+                            <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
+                            <span>{w}</span>
+                        </div>
+                    ))}
                 </div>
             )}
 
@@ -226,7 +338,7 @@ export function RadioScriptOutput({
                                 ? 'border-amber-500/40 bg-amber-500/10 text-amber-500 font-medium'
                                 : 'border-border/60 bg-muted/30 text-muted-foreground'
                         }`}
-                        title="Số ký tự kịch bản hiện tại"
+                        title={tOutput('charCountTitle')}
                     >
                         {result.length}/3000
                     </span>

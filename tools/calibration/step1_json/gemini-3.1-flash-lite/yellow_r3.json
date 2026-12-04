@@ -1,0 +1,23 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Coldplay - Yellow",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "English",
+  "cleaned_lyrics": "Look at the stars\nLook how they shine for you\nAnd everything you do\nYeah, they were all yellow\nI came along\nI wrote a song for you\nAnd all the things you do\nAnd it was called yellow\nSo then I took my turn\nOh what a thing to have done\nAnd it was all yellow\nYour skin\nOh yeah, your skin and bones\nTurn into something beautiful\nYou know, you know I love you so\nI swam across\nI jumped across for you\nOh what a thing to do\n‘Cause you were all yellow\nI drew a line, I drew a line for you\nAnd it was all yellow\nFor you I’d bleed myself dry\nIt’s true\nLook how they shine for you\nLook how they shine for\nLook how they shine",
+  "uncertain": [],
+  "main_theme": "Sự ngưỡng mộ sâu sắc và lòng tận tụy vô điều kiện dành cho người mình yêu, được ví von qua vẻ đẹp rạng rỡ của những vì sao.",
+  "core_message": "Tình yêu là sự sẵn lòng hy sinh và nỗ lực hết mình để tôn vinh vẻ đẹp của người mình yêu thương.",
+  "emotion_arc": [
+    "Ngưỡng mộ",
+    "Tận tụy",
+    "Sẵn sàng hy sinh"
+  ],
+  "key_images": [
+    "stars",
+    "skin and bones"
+  ],
+  "contradictions": []
+}

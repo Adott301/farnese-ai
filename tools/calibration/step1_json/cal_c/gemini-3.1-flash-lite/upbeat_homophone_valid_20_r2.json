@@ -1,0 +1,43 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Nắng Sớm Phố Quen",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Sáng thức giấc nắng tràn qua ô cửa nhỏ, tiếng chim rịu rít gọi ngày mới tinh khôi.\nXỏ đôi giảy vải bước ra phố qủen, ly cà phê thơm lựng góc đưởng đầy tiếng cười.\nBạn bè hẹn nhau đáp xẽ dọc bờ hồ lộng gió, kể nhau nghe nhừng dự định rực rỡ tuỗi hãi mứơi.\nTrẳng có nỗi buồn nào kịp ghẻ ngang qùa khi lòng mịnh rộng mở đon ảnh bình minh.\nTừng vòng qủay bạnh xe đưa ta đi qủa bao con đướng rợp bóng cây xạnh mạt.\nCứ hát vang lễn khúc ca yêu đời, nâng ly chúc nhau một ngày thật nhiều niềm vui vá năng lưởng.\nDù phố xả đông vui hay tấp nập, chỉ cần mỉm cười lạ thấy cuộc đời đáng yêu biết bao nhiêu.\nHãy giữ ngọn lửa nhiệt huyết rực cháy trong tìm và bược tiệp thật rạng rỡ hôm nay nhé.",
+  "uncertain": [
+    "rịu rít",
+    "giảy vải",
+    "phố qủen",
+    "thơm lựng",
+    "góc đưởng",
+    "đáp xẽ",
+    "nhừng",
+    "tuỗi hãi mứơi",
+    "Trẳng",
+    "ghẻ ngang qùa",
+    "lòng mịnh",
+    "đon ảnh",
+    "vòng qủay bạnh xe",
+    "qủa bao",
+    "con đướng",
+    "xạnh mạt",
+    "vang lễn",
+    "vá năng lưởng",
+    "phố xả",
+    "lạ thấy",
+    "trong tìm",
+    "bược tiệp"
+  ],
+  "main_theme": "Sự lạc quan và niềm vui sống trong một ngày mới tại thành phố",
+  "core_message": "Giữ tinh thần tích cực và nhiệt huyết để tận hưởng trọn vẹn vẻ đẹp của cuộc sống mỗi ngày.",
+  "emotion_arc": [
+    "hào hứng",
+    "vui vẻ",
+    "nhiệt huyết"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

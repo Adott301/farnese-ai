@@ -1,0 +1,27 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Em, ngãy em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điều mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhờ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ",
+  "uncertain": [
+    "ngãy em đánh rơi nụ cười vào anh",
+    "nỗi nhờ chưa khô trên những bức thư",
+    "Nại trĩu lên tim ta những vết hằn",
+    "Tiễng yêu này mỏng manh",
+    "thôi cũng đãnh"
+  ],
+  "main_theme": "Sự tiếc nuối khi tình yêu tan vỡ, chấp nhận buông tay và chúc phúc cho người ra đi",
+  "core_message": "Tình yêu qua đi để lại những vết hằn nhưng đổi lại là sự chấp nhận buông bỏ và chúc nhau bình yên.",
+  "emotion_arc": [
+    "hoài niệm",
+    "tiếc nuối",
+    "đau buồn",
+    "buông bỏ"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

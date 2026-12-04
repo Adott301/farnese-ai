@@ -1,6 +1,15 @@
 namespace VibeScript.Api.Models;
 
+public class RadioWarningItem
+{
+    public string Code { get; set; } = string.Empty;
+    public Dictionary<string, string>? Params { get; set; }
+    public string? Message { get; set; }
+}
+
 public class GenerateRadioScriptResponse
 {
     public string Script { get; set; } = string.Empty;
+    public List<string> Warnings { get; set; } = new();
+    public List<RadioWarningItem> WarningCodes { get; set; } = new();
 }

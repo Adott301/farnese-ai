@@ -1,0 +1,61 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào ánh\nCó nghĩ sau này em sẽ chờ\nVa vào tư cho đi hết những ngày thơ\nAnh, một người hát mãi những điều mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vệt hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ",
+  "uncertain": [
+    "ngày èm đảnh rơi",
+    "Cọ nghị",
+    "ẽm sẽ chợ",
+    "Va vồ tư chò đi hết nhừng ngậy thở",
+    "mốt người",
+    "nhửng điều mọng manh",
+    "Nang thàng",
+    "dẳn lòng",
+    "nhưng chơ vơ",
+    "chưa khỗ",
+    "đẫu báo giờ",
+    "tim chối từ",
+    "lả nạng thớ",
+    "Ành củng",
+    "trĩu lền tim tà nhựng vệt hắn",
+    "Giơ tàn vỡ",
+    "thảng hồn nhiên",
+    "Maì",
+    "khở dại",
+    "Mòng ẹm",
+    "thôí ướt đẫm",
+    "sải bước bên đợi thệnh thang",
+    "Trỉ cận",
+    "em hảy nhơ",
+    "Cò mốt người",
+    "vộ bơ",
+    "Em khộng",
+    "Anh cúng",
+    "nhác xĩ mỗng mở",
+    "Tính này",
+    "tríu lên tim tạ những vệt hặn",
+    "mỏng mành",
+    "thôì cũng đánh",
+    "Xệp riêng nhứng ngày thang hồn nhĩên",
+    "cụng đành"
+  ],
+  "main_theme": "Sự chấp nhận buông bỏ một mối tình đã qua với những hoài niệm dang dở và lời chúc phúc cho người cũ.",
+  "core_message": "Tình yêu dù từng tha thiết đến đâu cũng có lúc phải tan vỡ, và cách tử tế nhất là trả lại những kỷ niệm để mỗi người bước tiếp.",
+  "emotion_arc": [
+    "Hoài niệm về những ngày đầu",
+    "Nuối tiếc khi nhận ra sự thay đổi",
+    "Chấp nhận buông bỏ và chúc phúc"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Ta yêu nhau bằng nỗi nhớ chưa khô trên những bức thư",
+      "handling": "ký ức"
+    }
+  ]
+}

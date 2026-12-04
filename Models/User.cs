@@ -21,8 +21,15 @@ public class User
     public string? UseCase { get; set; }
     public string? Purposes { get; set; }
 
-    // Account status
+    // Account status & credits
     public bool IsLocked { get; set; } = false;
+    public int Credits { get; set; } = 150;
+
+    // Profile & AI default preferences
+    public string? AvatarUrl { get; set; }
+    public string? Bio { get; set; }
+    public string? DefaultVoiceId { get; set; }
+    public string? DefaultMood { get; set; }
 
     // Navigation properties
     public virtual ICollection<UserActivity> Activities { get; set; } = new List<UserActivity>();

@@ -34,7 +34,7 @@ interface ScriptEditorProps {
  */
 export const ScriptEditor = forwardRef<ScriptEditorHandle, ScriptEditorProps>(
     function ScriptEditor(
-        { content, placeholder = 'Script sẽ xuất hiện tại đây…', onChange, editable = true },
+        { content, placeholder = 'Script will appear here…', onChange, editable = true },
         ref,
     ) {
         const editor = useEditor({

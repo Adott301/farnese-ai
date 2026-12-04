@@ -1,0 +1,54 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ nhớ\nĐể vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điều mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ",
+  "uncertain": [
+    "ngày ẽm đãnh rơi",
+    "vão anh",
+    "sẽ chớ",
+    "Vạ vô tư",
+    "cho đí hết",
+    "nhưng ngây thơ",
+    "hát mải",
+    "Chằng buồn",
+    "những chơ vơ",
+    "yêu nháu",
+    "Tã đâu",
+    "tim chối từ",
+    "Chỉ tiệc rằng",
+    "Lải trĩu",
+    "củng đành",
+    "hồn nhiền",
+    "kỷ niệm lày",
+    "ượt đẫm",
+    "bên đới",
+    "điểu em",
+    "tha thiệt",
+    "nàng thở",
+    "khổng còn",
+    "lả nhạc sỉ",
+    "Tiếng yễu",
+    "thổi cũng đành",
+    "rĩêng",
+    "Ngày ẽm đãnh rơi nụ cười vào anh"
+  ],
+  "main_theme": "Sự chấp nhận kết thúc một mối tình dang dở với những hoài niệm và lời chúc bình yên cho người cũ.",
+  "core_message": "Tình yêu dù từng đẹp và chân thành nhưng khi đã tan vỡ, điều tốt nhất là xếp lại những kỷ niệm và trả lại cho nhau sự tự do.",
+  "emotion_arc": [
+    "Hoài niệm về sự khởi đầu",
+    "Tiếc nuối khi nhận ra sự không tương xứng",
+    "Chấp nhận buông bỏ và chúc phúc"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Ngày ẽm đãnh rơi nụ cười vào anh",
+      "handling": "nghi sai do nhận dạng"
+    }
+  ]
+}

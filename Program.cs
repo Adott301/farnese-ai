@@ -108,6 +108,9 @@ builder.Services.AddKernel()
 // 4. Đăng ký các Service
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<ICreditService, CreditService>();
+builder.Services.AddSingleton<IPromptService, PromptService>();
+builder.Services.AddScoped<ILyricsAnalysisService, LyricsAnalysisService>();
 builder.Services.AddScoped<IVibeScriptService, VibeScriptService>();
 builder.Services.AddScoped<IRadioScriptService, RadioScriptService>();
 builder.Services.AddHttpClient<IVoiceService, VoiceService>();
@@ -115,6 +118,7 @@ builder.Services.AddScoped<ILyricsExtractionService, LyricsExtractionService>();
 builder.Services.AddScoped<IAudioMixingService, AudioMixingService>();
 builder.Services.AddHttpClient<IVideoService, VideoService>();
 builder.Services.AddHttpClient<ISubtitleService, SubtitleService>();
+builder.Services.AddHttpClient<IStorageService, SupabaseStorageService>();
 
 // ========================================================
 // CHỐT BUILD: KHÔNG ĐƯỢC GỌI builder.Services DƯỚI DÒNG NÀY

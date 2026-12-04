@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
@@ -6,19 +7,25 @@ namespace VibeScript.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class VoiceController : ControllerBase
 {
+    private const int VoiceSynthesizeCost = 10;
+
     private readonly IVoiceService _voiceService;
     private readonly IAdminService _adminService;
+    private readonly ICreditService _creditService;
     private readonly ILogger<VoiceController> _logger;
 
     public VoiceController(
         IVoiceService voiceService,
         IAdminService adminService,
+        ICreditService creditService,
         ILogger<VoiceController> logger)
     {
         _voiceService = voiceService;
         _adminService = adminService;
+        _creditService = creditService;
         _logger = logger;
     }
 
@@ -41,23 +48,38 @@ public class VoiceController : ControllerBase
             return BadRequest("Text và VoiceId không được để trống.");
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, VoiceSynthesizeCost);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
         try
         {
             var result = await _voiceService.SynthesizeAsync(request);
 
             // Ghi log hoạt động người dùng
-            var userId = User.GetUserId();
-            if (userId.HasValue)
+            var details = System.Text.Json.JsonSerializer.Serialize(new
             {
-                var details = System.Text.Json.JsonSerializer.Serialize(new
-                {
-                    voiceId = request.VoiceId,
-                    duration = result.FormattedDuration,
-                    seconds = result.TotalSeconds,
-                    textLength = request.Text.Length
-                });
-                _ = _adminService.LogActivityAsync(userId.Value, "create_voiceover", details);
-            }
+                voiceId = request.VoiceId,
+                duration = result.FormattedDuration,
+                seconds = result.TotalSeconds,
+                textLength = request.Text.Length
+            });
+            _ = _adminService.LogActivityAsync(userId.Value, "create_voiceover", details);
 
             Response.Headers["X-Audio-Duration"] = result.FormattedDuration;
             Response.Headers["X-Audio-Duration-Seconds"] = result.TotalSeconds.ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
@@ -67,13 +89,13 @@ public class VoiceController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            // Lỗi cấu hình (thiếu API key)
+            await _creditService.RefundCreditsAsync(userId.Value, VoiceSynthesizeCost);
             _logger.LogWarning(ex, "Lỗi cấu hình Voice-Over");
             return StatusCode(503, ex.Message);
         }
         catch (Exception ex)
         {
-            // Lỗi từ ElevenLabs (402, 401, 429...) — ex.Message đã là friendly string
+            await _creditService.RefundCreditsAsync(userId.Value, VoiceSynthesizeCost);
             _logger.LogError(ex, "Lỗi khi tạo voice-over");
             return StatusCode(500, ex.Message);
         }

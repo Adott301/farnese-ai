@@ -1,18 +1,38 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace VibeScript.Api.Models;
 
 public class GenerateRadioScriptRequest
 {
-    [Required(ErrorMessage = "SongLyrics là bắt buộc.")]
     [MaxLength(8000, ErrorMessage = "SongLyrics không được vượt quá 8000 ký tự.")]
     public string SongLyrics { get; set; } = string.Empty;
 
-    public string Mood { get; set; } = "Dreamy";
-    public string Length { get; set; } = "Medium";
-    public string Duration { get; set; } = "Medium";
-    public string Style { get; set; } = "Indie Pop";
-    public string Language { get; set; } = "Vietnamese";
-    public string OutputLanguage { get; set; } = "Vietnamese";
-    public string HostTone { get; set; } = "Warm";
+    public string? Url { get; set; }
+
+    [JsonPropertyName("video_title")]
+    public string? VideoTitle { get; set; }
+
+    [JsonPropertyName("platform")]
+    public string? Platform { get; set; }
+
+    [JsonPropertyName("source_type")]
+    public string? SourceType { get; set; }
+
+    [JsonPropertyName("confidence")]
+    public string? Confidence { get; set; }
+
+    public string? Mood { get; set; }
+    public string? Length { get; set; }
+    public string? Duration { get; set; }
+    public string? Style { get; set; }
+    public string? Language { get; set; }
+    public string? OutputLanguage { get; set; }
+    public string? HostTone { get; set; }
+
+    [JsonPropertyName("forceThemeOnly")]
+    public bool ForceThemeOnly { get; set; } = false;
+
+    [JsonPropertyName("userTheme")]
+    public string? UserTheme { get; set; }
 }

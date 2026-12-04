@@ -347,7 +347,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              title={attachTooltip}
               aria-label={attachTooltip}
               className="flex items-center justify-center size-10 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all duration-150 shrink-0 cursor-pointer"
             >
@@ -412,7 +411,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
                 type="button"
                 onClick={() => handleModeClick(mode)}
                 disabled={!mode.isEnabled}
-                title={mode.isEnabled ? `Chọn chế độ ${mode.label}` : mode.tooltip}
+                aria-label={mode.isEnabled ? `Chọn chế độ ${mode.label}` : mode.tooltip}
                 className={`group relative items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-200 ${
                   !mode.isEnabled ? 'hidden sm:inline-flex' : 'inline-flex'
                 } ${
@@ -456,7 +455,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           <Link
             href={`/${locale}/generator/radio?tab=radio`}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-300 hover:text-white bg-black/40 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all duration-150 active:scale-95 cursor-pointer"
-            title="Mở công cụ trích xuất lời bài hát / audio / video"
+            aria-label="Mở công cụ trích xuất lời bài hát / audio / video"
           >
             <FileText className="size-3.5 text-blue-400" />
             <span>{extractLyricsText}</span>
@@ -465,7 +464,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           <Link
             href={`/${locale}/generator/radio?tab=radio&section=voiceover`}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-300 hover:text-white bg-black/40 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all duration-150 active:scale-95 cursor-pointer"
-            title="Mở phòng thu Voice-Over giọng đọc AI"
+            aria-label="Mở phòng thu Voice-Over giọng đọc AI"
           >
             <Mic className="size-3.5 text-pink-400" />
             <span>{voiceOverText}</span>
@@ -474,7 +473,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           <Link
             href={`/${locale}/generator/radio?tab=radio&section=video`}
             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-300 hover:text-white bg-black/40 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all duration-150 active:scale-95 cursor-pointer"
-            title="Mở công cụ ghép nhạc và dựng Video Podcast"
+            aria-label="Mở công cụ ghép nhạc và dựng Video Podcast"
           >
             <Video className="size-3.5 text-purple-400" />
             <span>{videoText}</span>

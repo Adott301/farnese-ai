@@ -1,0 +1,24 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Chuyến Tàu Đêm Cuối",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Đèn ga cuối hắt hiu vệt sáng vàng, hai triếc vali đặt lặng lẽ bên hàng ghế cũ.\nTấm vé trên tay nhắc rằng chuyến tàu đêm nay sẽ đưa mỗi đứa về một thành phố khác.\nTrả lại nhau chiếc khăn len mùa đông trước, gấp gọn cả những tin nhắn từng thức trắng đêm.\nKhông ai trách móc hay giận hờn thêm nữa, chỉ là đoạn đường chung nay đã hết lối đi cùng.\nNgoài kia mưa tạnh rồi, mặt đường phản chiếu ánh đèn đêm lặng yên đến lạ.\nCảm ơn vì đã từng là một phần ấm áp, nhưng giờ là lúc buông tay để cả hai được nhẹ lòng bước tiếp.\nQuay lưng bước qua cánh cửa soát ve, không ngoái lại, chỉ khẽ thở phạo giữa gió đêm.",
+  "uncertain": [
+    "triếc vali",
+    "soát ve",
+    "thở phạo"
+  ],
+  "main_theme": "Cuộc chia tay lặng lẽ ở sân ga đêm, chuyển từ sự bình thản chấp nhận đến việc buông tay nhẹ nhàng để bước tiếp.",
+  "core_message": "Buông tay nhẹ nhàng để mỗi người đi về một hướng sau khi đoạn đường chung đã khép lại.",
+  "emotion_arc": [
+    "lặng lẽ",
+    "bình thản",
+    "nhẹ nhõm"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

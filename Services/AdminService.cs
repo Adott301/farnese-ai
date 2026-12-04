@@ -128,8 +128,13 @@ public class AdminService : IAdminService
     /// <summary>
     /// Khóa hoặc mở khóa tài khoản người dùng.
     /// </summary>
-    public async Task<bool> SetLockStatusAsync(Guid userId, bool isLocked)
+    public async Task<bool> SetLockStatusAsync(Guid userId, bool isLocked, Guid? currentAdminId = null)
     {
+        if (isLocked && currentAdminId.HasValue && userId == currentAdminId.Value)
+        {
+            throw new InvalidOperationException("Bạn không thể tự khóa tài khoản của chính mình.");
+        }
+
         var user = await _context.Users.FindAsync(userId);
         if (user == null)
         {

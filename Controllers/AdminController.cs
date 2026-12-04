@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -109,6 +110,15 @@ public class AdminController : ControllerBase
         }
     }
 
+    private Guid? GetCurrentAdminId()
+    {
+        var subClaim = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                    ?? User.FindFirstValue("sub")
+                    ?? User.FindFirstValue(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub);
+
+        return Guid.TryParse(subClaim, out var adminId) ? adminId : null;
+    }
+
     /// <summary>
     /// Khóa tài khoản người dùng (Chỉ dành cho Admin).
     /// Endpoint: POST /api/admin/users/{id}/lock
@@ -118,7 +128,8 @@ public class AdminController : ControllerBase
     {
         try
         {
-            var success = await _adminService.SetLockStatusAsync(id, true);
+            var currentAdminId = GetCurrentAdminId();
+            var success = await _adminService.SetLockStatusAsync(id, true, currentAdminId);
             if (!success)
             {
                 return NotFound(new { message = "Không tìm thấy người dùng." });
@@ -126,6 +137,10 @@ public class AdminController : ControllerBase
 
             _logger.LogInformation("Admin đã khóa tài khoản của User {UserId}", id);
             return Ok(new { message = "Đã khóa tài khoản thành công." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (Exception ex)
         {

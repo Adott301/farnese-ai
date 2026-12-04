@@ -59,11 +59,16 @@ public class AuthService : IAuthService
             FullName = user.FullName,
             Role = user.Role,
             IsLocked = user.IsLocked,
+            Credits = user.Credits,
             HasAcceptedTerms = user.HasAcceptedTerms,
             PreferredLanguage = user.PreferredLanguage,
             ReferralSource = user.ReferralSource,
             SurveyCompleted = user.SurveyCompleted,
-            OnboardingCompleted = user.OnboardingCompleted
+            OnboardingCompleted = user.OnboardingCompleted,
+            AvatarUrl = user.AvatarUrl,
+            Bio = user.Bio,
+            DefaultVoiceId = user.DefaultVoiceId,
+            DefaultMood = user.DefaultMood
         };
     }
 
@@ -124,11 +129,16 @@ public class AuthService : IAuthService
             FullName = user.FullName,
             Role = user.Role,
             IsLocked = user.IsLocked,
+            Credits = user.Credits,
             HasAcceptedTerms = user.HasAcceptedTerms,
             PreferredLanguage = user.PreferredLanguage,
             ReferralSource = user.ReferralSource,
             SurveyCompleted = user.SurveyCompleted,
-            OnboardingCompleted = user.OnboardingCompleted
+            OnboardingCompleted = user.OnboardingCompleted,
+            AvatarUrl = user.AvatarUrl,
+            Bio = user.Bio,
+            DefaultVoiceId = user.DefaultVoiceId,
+            DefaultMood = user.DefaultMood
         };
     }
 
@@ -206,11 +216,16 @@ public class AuthService : IAuthService
             FullName = user.FullName,
             Role = user.Role,
             IsLocked = user.IsLocked,
+            Credits = user.Credits,
             HasAcceptedTerms = user.HasAcceptedTerms,
             PreferredLanguage = user.PreferredLanguage,
             ReferralSource = user.ReferralSource,
             SurveyCompleted = user.SurveyCompleted,
-            OnboardingCompleted = user.OnboardingCompleted
+            OnboardingCompleted = user.OnboardingCompleted,
+            AvatarUrl = user.AvatarUrl,
+            Bio = user.Bio,
+            DefaultVoiceId = user.DefaultVoiceId,
+            DefaultMood = user.DefaultMood
         };
     }
 

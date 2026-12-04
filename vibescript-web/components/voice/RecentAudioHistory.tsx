@@ -5,6 +5,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { History, Play, Pause, Download, Music2, Clock, Volume2, Sparkles } from 'lucide-react';
 import { useAudioHistory, formatRelativeTime, type AudioHistoryItem } from '@/hooks/useAudioHistory';
 import { usePlayer } from '@/ui/PlayerContext';
+import { Card } from '@/components/ui/card';
 
 export function RecentAudioHistory() {
     const locale = useLocale();
@@ -38,7 +39,7 @@ export function RecentAudioHistory() {
     };
 
     return (
-        <section aria-label={tRecent('title')} className="rounded-2xl border border-border/80 bg-card/60 p-4 sm:p-5 shadow-xs backdrop-blur-xs transition-all">
+        <Card aria-label={tRecent('title')} className="p-6 transition-all">
             {/* Header */}
             <div className="mb-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -164,7 +165,7 @@ export function RecentAudioHistory() {
                     })}
                 </div>
             )}
-        </section>
+        </Card>
     );
 }
 

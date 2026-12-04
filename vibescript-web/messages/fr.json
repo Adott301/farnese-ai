@@ -681,6 +681,54 @@
       "render_video": "Exporter le podcast vidéo",
       "upload_file": "Téléverser un fichier",
       "unknown": "Activité système"
+    },
+    "sidebar": {
+      "overview": "Vue d'ensemble",
+      "users": "Utilisateurs",
+      "activities": "Activités & État",
+      "backToStudio": "Ouvrir le Studio",
+      "backToHome": "Accueil",
+      "collapse": "Réduire le menu",
+      "expand": "Déplier le menu",
+      "adminConsole": "Console Admin"
+    },
+    "header": {
+      "breadcrumb": "Admin / Vue d'ensemble",
+      "searchShortcutPlaceholder": "Rechercher par email, nom, besoin...",
+      "notifications": "Notifications",
+      "noNotifications": "Tous les systèmes fonctionnent normalement.",
+      "lockedAlert": "{count} comptes sont actuellement verrouillés",
+      "newTodayAlert": "{count} nouveaux inscrits aujourd'hui"
+    },
+    "trends": {
+      "vsLastMonth": "par rapport au mois dernier",
+      "todayLabel": "aujourd'hui",
+      "activeAccounts": "comptes actifs",
+      "stable": "Stable"
+    },
+    "charts": {
+      "userGrowthTitle": "Croissance des utilisateurs",
+      "userGrowthSubtitle": "Nouvelles inscriptions sur les 7 derniers jours",
+      "newUsersLabel": "Nouveaux inscrits",
+      "roleDistTitle": "Répartition des rôles",
+      "roleDistSubtitle": "Distribution Free, Premium & Admin",
+      "totalLabel": "Total"
+    },
+    "widgets": {
+      "recentActivitiesTitle": "Activités récentes du système",
+      "recentActivitiesSubtitle": "5 dernières actions enregistrées",
+      "viewUser": "Voir l'utilisateur",
+      "systemStatusTitle": "État du système",
+      "systemStatusSubtitle": "Serveur API & Base de données",
+      "apiServer": "Serveur API (.NET)",
+      "database": "Base de données (PostgreSQL)",
+      "authService": "Service d'authentification (JWT)",
+      "operational": "Opérationnel",
+      "degraded": "Dégradé / Erreur",
+      "checking": "Vérification...",
+      "latency": "Latence",
+      "lastChecked": "Dernier contrôle",
+      "totalRecords": "Total des journaux"
     }
   }
 }

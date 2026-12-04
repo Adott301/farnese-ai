@@ -1,0 +1,30 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư chõ đi hết những ngây thơ\nAnh, một người hát mải những điều mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hệt những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lội khi khổng nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình nãy nhẹ như gió\nLại trĩu lên tim tã nhừng vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả nại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đới thênh thang\nChỉ cần một điều em hãy nhớ\\Có mốt người từng yêu em tha thiết vô bờ",
+  "uncertain": [
+    "chõ đi",
+    "hát mải",
+    "có lội",
+    "khổng nghe",
+    "nãy",
+    "tã nhừng",
+    "Trả nại",
+    "đới",
+    "mốt người"
+  ],
+  "main_theme": "Sự chia tay đầy tiếc nuối khi tình yêu qua đi, hai người không còn bên nhau nhưng vẫn giữ lại những hoài niệm",
+  "core_message": "Khi tình yêu tan vỡ, đành xếp lại những ngày hồn nhiên và mong người bước tiếp bình yên.",
+  "emotion_arc": [
+    "hoài niệm",
+    "tiếc nuối",
+    "buông bỏ"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

@@ -38,7 +38,10 @@
     "generatingButton": "Producing...",
     "outputEyebrow": "On-Air Script",
     "outputTitle": "Radio Script Preview",
-    "outputPlaceholder": "Your radio script will appear here, complete with pacing cues..."
+    "outputPlaceholder": "Your radio script will appear here, complete with pacing cues...",
+    "unreliableLyricsFallback": "The extracted lyrics are not reliable enough yet. Please review/edit them or paste the correct lyrics and try again.",
+    "noCreditDeductedNotice": "No credits were deducted.",
+    "missingThemeAlert": "Please enter a general theme before generating."
   },
   "Sidebar": {
     "create": "Create",
@@ -179,9 +182,38 @@
     "copyAll": "Copy entire script",
     "downloadNotice": "Text export ready",
     "scriptPlaceholder": "Your radio script will appear here...",
-    "charCount": "{count} characters"
+    "charCount": "{count} characters",
+    "unreliableErrorTitle": "Lyrics reliability check failed (no credits deducted)",
+    "editLyricsBtn": "Edit lyrics",
+    "useGeneralThemeBtn": "Write by general theme",
+    "themeCostHint": "Cost: {cost} credits will be deducted when generating by general theme.",
+    "themeInputPlaceholder": "Enter a theme (e.g. bittersweet spring breakup, longing and acceptance)",
+    "submitThemeBtn": "Generate script",
+    "generatingThemeBtn": "Generating...",
+    "charCountTitle": "Current script character count"
+  },
+  "RadioWarnings": {
+    "THEME_ONLY_NOTICE": "Written based on your topic, not from song lyrics.",
+    "WHISPER_LOW_CONFIDENCE": "STRONG WARNING: Lyrics were auto-transcribed via Whisper (low confidence) and may differ significantly from the real song. Please review carefully before recording.",
+    "LYRICS_REVIEW_NEEDED": "Some lyric phrases were unclear ({sample}). You can review the original lyrics to refine the script.",
+    "LYRICS_REVIEW_NEEDED_WITH_EXTRA": "Some lyric phrases were unclear ({sample} and {extraCount} more). You can review the original lyrics to refine the script.",
+    "CONTRADICTION_SUBTLE_SHIFT_GENERAL": "The song includes a subtle shift to a quieter note for added depth.",
+    "CONTRADICTION_SUBTLE_SHIFT": "At \"{part}\", the mood softens slightly compared to the opening arc.",
+    "CONTRADICTION_MEMORY_FLASHBACK_GENERAL": "The song weaves in a nostalgic memory within the overall emotional arc.",
+    "CONTRADICTION_MEMORY_FLASHBACK": "The section \"{part}\" serves as a gentle flashback woven into the main narrative.",
+    "CONTRADICTION_TONE_TURN_GENERAL": "The song takes a distinct emotional turn in its later section.",
+    "CONTRADICTION_TONE_TURN": "The mood shifts more clearly when entering \"{part}\".",
+    "CONTRADICTION_GENERAL": "The section \"{part}\" carries a slightly different tone from the opening, so the script bridges it gently for flow.",
+    "SCRIPT_RETRY_INCOMPLETE": "A few phrasing details could not be automatically refined; please give the script a quick read before recording.",
+    "SCRIPT_REPEAT_OR_LENGTH_REVIEW": "A few sentences or words may be slightly repetitive or long; feel free to trim before recording.",
+    "SCRIPT_STRUCTURE_REVIEW": "Some phrasing may differ slightly from the suggested structure; feel free to lightly adjust before recording.",
+    "LYRICS_HIGH_BIGRAM_OVERLAP": "Phrase overlap with the source lyrics reached {percent} (> 40%); consider paraphrasing slightly for a more natural delivery."
   },
   "VoiceOver": {
+    "femaleDefaultDesc": "Female · Natural AI voice",
+    "maleDefaultDesc": "Male · Natural AI voice",
+    "serverError": "Server error ({status})",
+    "synthesizeError": "Unable to generate voice-over. Please try again later.",
     "eyebrow": "ElevenLabs · Studio Quality",
     "title": "Voice-Over AI",
     "desc": "Transform scripts into expressive voiceovers with world-class AI voice technology.",
@@ -287,9 +319,30 @@
     "upgradeBenefit3": "Export crisp Full HD videos with auto-synced subtitles",
     "upgradeFreeForever": "Previewing & listening is always 100% free and unlimited!",
     "upgradeBtnNow": "Upgrade to Premium Now",
-    "upgradeBtnLater": "Later, continue with free preview"
+    "upgradeBtnLater": "Later, continue with free preview",
+    "serverPreviewError": "Server error ({status}) while preparing preview audio.",
+    "mixFileName": "Podcast Mix · FARNESE.AI",
+    "downloadMp3Error": "An error occurred while downloading the MP3 Demo.",
+    "serverWavError": "Server error ({status}) while exporting high-quality WAV.",
+    "wavFileLabel": "WAV Premium ({filename})",
+    "wavExportError": "An error occurred while exporting high-quality WAV.",
+    "serverVideoError": "Server error ({status}) while rendering video.",
+    "downloadVideoError": "An error occurred while downloading the video.",
+    "audioUnsupported": "Your browser does not support inline audio playback."
   },
   "LyricsSource": {
+    "selectPlatform": "Select platform",
+    "switchToPaste": "Switch to pasting lyrics directly",
+    "urlPlaceholders": {
+      "youtube": "Paste YouTube link...",
+      "tiktok": "Paste TikTok link...",
+      "facebook": "Paste Facebook link...",
+      "instagram": "Paste Instagram link..."
+    },
+    "errorUploadGeneric": "Unable to process the uploaded file.",
+    "errorNoLyricsFile": "Not enough lyrics could be extracted from this file. Please try another file or paste lyrics directly.",
+    "errorProcessFile": "An error occurred while processing the file.",
+    "errorProcessUrl": "An error occurred.",
     "pasteTab": "Direct Paste",
     "youtubeTab": "Extract from URL",
     "fileTab": "Upload File",
@@ -316,7 +369,8 @@
     "errorExtractGeneric": "Could not extract content. Please try again later.",
     "errorUnsupportedFormat": "File format not supported. Please choose Video/Audio (MP4, MP3...) or Documents (PDF, TXT...).",
     "errorFileTooLargeMedia": "Media file exceeds the maximum 50MB limit. Please select a smaller file.",
-    "errorFileTooLargeDoc": "Document file exceeds the maximum 10MB limit."
+    "errorFileTooLargeDoc": "Document file exceeds the maximum 10MB limit.",
+    "reviewRequiredBanner": "These lyrics were auto-extracted with low confidence and may differ from the original. Please review and edit them before generating."
   },
   "MusicPicker": {
     "title": "Background Music Library",
@@ -386,8 +440,10 @@
     "upgradeBtn": "Upgrade Now",
     "rateLimitNotice": "Please try again later.",
     "errorLoad": "Could not load video list.",
+    "serverError": "Server error ({status})",
+    "refreshList": "Refresh list",
     "timelineStripTitle": "Video Timeline Strip",
-    "clipCountBadge": "clips",
+    "clipCountBadge": "{count} clips",
     "timelineStripDesc": "Drag & drop video blocks or use arrow buttons to change playback order",
     "totalDurationLabel": "Total",
     "emptyTimeline": "No videos on the timeline yet. Click 'Add to Timeline' on videos above to stitch multiple clips.",
@@ -726,6 +782,75 @@
       "render_video": "Render Video Podcast",
       "upload_file": "Upload File",
       "unknown": "System Activity"
+    },
+    "sidebar": {
+      "overview": "Overview",
+      "users": "Users & Accounts",
+      "activities": "Activities & Status",
+      "backToStudio": "Open Podcast Studio",
+      "backToHome": "Landing Page",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "adminConsole": "Admin Console"
+    },
+    "header": {
+      "breadcrumb": "Admin / Overview",
+      "searchShortcutPlaceholder": "Search users by email, name, use case...",
+      "notifications": "Notifications",
+      "noNotifications": "All systems are running smoothly.",
+      "lockedAlert": "{count} accounts are currently locked",
+      "newTodayAlert": "{count} new users registered today"
+    },
+    "trends": {
+      "vsLastMonth": "vs last month",
+      "todayLabel": "today",
+      "activeAccounts": "active accounts",
+      "stable": "Stable"
+    },
+    "charts": {
+      "userGrowthTitle": "User Growth",
+      "userGrowthSubtitle": "New registrations over the last 7 days",
+      "newUsersLabel": "New Users",
+      "roleDistTitle": "User Role Distribution",
+      "roleDistSubtitle": "Breakdown by Free, Premium & Admin",
+      "totalLabel": "Total"
+    },
+    "widgets": {
+      "recentActivitiesTitle": "Recent System Activities",
+      "recentActivitiesSubtitle": "Latest 5 user actions across the platform",
+      "viewUser": "View user",
+      "systemStatusTitle": "System Status",
+      "systemStatusSubtitle": "Server & Database health monitor",
+      "apiServer": "API Server (.NET)",
+      "database": "Database (PostgreSQL)",
+      "authService": "Auth Service (JWT)",
+      "operational": "Operational",
+      "degraded": "Degraded / Error",
+      "checking": "Checking...",
+      "latency": "Latency",
+      "lastChecked": "Last checked",
+      "totalRecords": "Total activity logs"
     }
+  },
+  "Editor": {
+    "scriptPlaceholder": "Your script will appear here…",
+    "rewriteInstruction": "Rewrite this passage differently while preserving its meaning and tone",
+    "serverError": "Server error: {status}",
+    "emptyResultError": "AI returned an empty result.",
+    "cannotRegenerateError": "Unable to regenerate this passage.",
+    "rewriteTooltip": "AI rewrite selected text",
+    "rewritingBtn": "Rewriting…",
+    "regenerateBtn": "Regenerate",
+    "moreVariantsBtn": "Explore more variants (3 takes)",
+    "generatingVariants": "Generating 3 script variants in parallel…",
+    "variantLabel": "Take {index}",
+    "variantsHeader": "3 Variants",
+    "variantsTempHint": "· varied temperatures",
+    "closeBtn": "Close",
+    "pickVariantHint": "Pick this take to edit in the script editor",
+    "useThisVariantBtn": "Use this take",
+    "regenerateVariantsBtn": "Generate 3 new takes",
+    "noVariantsError": "No variants received from server.",
+    "createVariantsError": "Unable to generate variants."
   }
 }

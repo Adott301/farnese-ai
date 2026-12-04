@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
+import { useSession, signOut } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import {
   Menu,
@@ -33,8 +34,17 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { ThemeToggle } from '@/ui/ThemeToggle';
-import { useAuth } from '@/hooks/useAuth';
 import { getNextOnboardingRoute } from '@/lib/onboardingRedirect';
+import { CommandPalette } from './CommandPalette';
+import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuItem,
+} from '@/components/ui/dropdown-menu';
 
 export interface SubMenuItem {
   label: string;
@@ -56,16 +66,26 @@ export const Navbar = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { user, isAuthenticated, logout } = useAuth();
+  const { data: session, status } = useSession();
+  const user = session?.user;
+  const isSessionLoading = !mounted || status === 'loading';
+  const isAuthenticated = mounted && status === 'authenticated' && Boolean(user);
+
   const params = useParams();
   const router = useRouter();
   const locale = (params?.locale as string) || 'vi';
   const isVi = locale === 'vi';
   const isDe = locale === 'de';
   const isFr = locale === 'fr';
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Hiệu ứng cuộn
   useEffect(() => {
@@ -357,6 +377,16 @@ export const Navbar = () => {
   const signUpText = tLanding ? tLanding('nav.signUp') : isVi ? 'Đăng ký miễn phí' : isFr ? 'Inscription gratuite' : 'Sign up for free';
   const intoStudioText = tLanding ? tLanding('nav.intoStudio') : isVi ? 'Vào Studio' : isFr ? 'Ouvrir le Studio' : 'Open Studio';
   const logoutText = tLanding ? tLanding('nav.logout') : isVi ? 'Đăng xuất' : isFr ? 'Déconnexion' : 'Sign Out';
+  const profileText = isVi ? 'Hồ sơ cá nhân' : isDe ? 'Profil' : isFr ? 'Profil personnel' : 'Profile';
+
+  const userDisplayName = user?.name || user?.email?.split('@')[0] || 'User';
+  const userInitial = (userDisplayName.trim().charAt(0) || 'U').toUpperCase();
+
+  const handleLogout = async () => {
+    setIsOpen(false);
+    await signOut({ redirect: false });
+    router.refresh();
+  };
 
   // Đường dẫn khi bấm "Vào Studio" - Trỏ trực tiếp đến Studio /generator/radio (cho cả khách và thành viên)
   const isOnboardingDone = Boolean(
@@ -388,16 +418,24 @@ export const Navbar = () => {
     setExpandedMobileMenu((prev) => (prev === id ? null : id));
   };
 
-  // Cuộn mượt tới thanh search HeroSearch và tự động focus
-  const handleSearchClick = () => {
-    const searchSection = document.getElementById('hero-search');
-    if (searchSection) {
-      searchSection.scrollIntoView({ behavior: 'smooth' });
-      const textarea = searchSection.querySelector('textarea');
-      if (textarea) {
-        setTimeout(() => textarea.focus(), 350);
+  // Điều hướng từ Command Palette (hỗ trợ cả anchor #section và route trang con)
+  const handleCommandNavigate = (href: string) => {
+    setActiveDropdown(null);
+    setIsOpen(false);
+    setExpandedMobileMenu(null);
+
+    if (href.startsWith('#') || href.startsWith('/#')) {
+      const hash = href.startsWith('#') ? href : href.substring(1);
+      const targetId = hash.replace('#', '');
+      const targetElement = document.getElementById(targetId);
+      if (targetElement) {
+        targetElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.history.pushState(null, '', `/${locale}${hash}`);
+        return;
       }
     }
+
+    router.push(resolveHref(href));
   };
 
   // Helper chuyển đổi URL chuẩn hóa theo locale
@@ -455,9 +493,10 @@ export const Navbar = () => {
   };
 
   return (
-    /* ── Apple Global Navigation Bar (Chuẩn 44px, SF Pro, Frosted Glass) ── */
+    <>
+    {/* ── Apple Global Navigation Bar (Chuẩn 44px, SF Pro, Frosted Glass) ── */}
     <header
-      className={`sticky top-0 left-0 right-0 z-[9999] w-full h-11 transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+      className={`sticky top-0 left-0 right-0 z-30 w-full h-11 transition-all duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         isScrolled
           ? 'bg-white/90 dark:bg-[rgba(22,22,23,0.92)] border-b border-black/[0.08] dark:border-white/[0.08] shadow-xs'
           : 'bg-white/80 dark:bg-[rgba(22,22,23,0.82)] border-b border-black/[0.06] dark:border-white/[0.08]'
@@ -468,7 +507,6 @@ export const Navbar = () => {
         left: 0,
         right: 0,
         width: '100%',
-        zIndex: 9999,
         fontFamily:
           '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif',
       }}
@@ -476,14 +514,25 @@ export const Navbar = () => {
       {/* Hairline highlight trên mép navbar giống Apple */}
       <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-black/[0.04] dark:via-white/15 to-transparent pointer-events-none" />
 
-      {/* Grid chuẩn Apple (max-w-[1024px]) */}
-      <div className="max-w-[1024px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between">
-        {/* Apple-style Logo Mark */}
-        <Link
-          href={`/${locale}`}
-          aria-label="FARNESE.AI"
-          className="opacity-80 hover:opacity-100 transition-opacity duration-200 flex items-center gap-2 shrink-0 py-1"
-        >
+      {/* Container căn lề thẳng hàng chuẩn max-w-7xl với phần thân trang */}
+      <div className="max-w-7xl mx-auto h-full px-4 sm:px-8 flex items-center justify-between">
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Mobile Sidebar Drawer Toggle */}
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent('toggle-mobile-sidebar'))}
+            aria-label={isVi ? 'Mở thanh điều hướng bên trái' : 'Open sidebar menu'}
+            className="lg:hidden flex size-8 items-center justify-center rounded-full text-foreground/80 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+          >
+            <Menu className="size-4" />
+          </button>
+
+          {/* Apple-style Logo Mark */}
+          <Link
+            href={`/${locale}`}
+            aria-label="FARNESE.AI"
+            className="opacity-80 hover:opacity-100 transition-opacity duration-200 flex items-center gap-2 shrink-0 py-1"
+          >
           <div className="relative size-4 sm:size-4.5 rounded-sm overflow-hidden shrink-0">
             <Image
               src="/logo.png"
@@ -497,10 +546,11 @@ export const Navbar = () => {
           <span className="font-semibold text-[13px] tracking-tight text-foreground hidden sm:inline-block">
             FARNESE
           </span>
-        </Link>
+          </Link>
+        </div>
 
         {/* ── Desktop Navigation Links with Multi-level Dropdowns ── */}
-        <nav className="hidden min-[834px]:flex items-center justify-between flex-1 max-w-[700px] mx-4 lg:mx-8 text-[12px] font-normal tracking-[-0.01em]">
+        <nav className="hidden min-[834px]:flex items-center justify-center gap-1 flex-1 max-w-[700px] mx-4 lg:mx-8 text-[12.5px] font-medium tracking-[-0.01em]">
           {menuItems.map((item) => {
             const hasSub = Boolean(item.subItems && item.subItems.length > 0);
             const isOpen = activeDropdown === item.id;
@@ -509,27 +559,20 @@ export const Navbar = () => {
             return (
               <div
                 key={item.id}
-                className="relative py-2.5"
+                className="group relative py-2"
                 onMouseEnter={() => handleMouseEnter(item.id)}
                 onMouseLeave={handleMouseLeave}
               >
                 <Link
                   href={itemHref}
                   onClick={(e) => handleNavigate(e, item.href)}
-                  className={`flex items-center gap-1 transition-all duration-150 ease-out whitespace-nowrap py-1 px-1.5 rounded-md ${
+                  className={`flex items-center px-3 py-1.5 rounded-full transition-colors duration-200 whitespace-nowrap ${
                     isOpen
-                      ? 'text-pink-600 dark:text-pink-400 font-medium opacity-100'
-                      : 'text-zinc-700 hover:text-black dark:text-[#f5f5f7]/80 dark:hover:text-[#f5f5f7] opacity-80 hover:opacity-100'
+                      ? 'text-pink-500 dark:text-pink-400 bg-pink-500/10 dark:bg-pink-500/15 font-semibold'
+                      : 'text-zinc-700 dark:text-[#f5f5f7]/85 hover:text-pink-500 dark:hover:text-pink-400 hover:bg-zinc-100 dark:hover:bg-white/10'
                   }`}
                 >
                   <span>{item.title}</span>
-                  {hasSub && (
-                    <ChevronDown
-                      className={`size-2.5 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180 opacity-100 text-pink-500' : 'opacity-60'
-                      }`}
-                    />
-                  )}
                 </Link>
 
                 {/* ── Dropdown Panel (Desktop) ── */}
@@ -538,7 +581,7 @@ export const Navbar = () => {
                     className={`absolute top-full mt-1 w-72 sm:w-80 rounded-2xl p-2 bg-white/95 dark:bg-[rgba(24,24,27,0.96)] border border-black/[0.08] dark:border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.6)] backdrop-blur-2xl backdrop-saturate-180 z-50 transition-all duration-200 ease-out ${
                       isOpen
                         ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto visible'
-                        : 'opacity-0 translate-y-1.5 scale-95 pointer-events-none invisible'
+                        : 'opacity-0 -translate-y-1.5 scale-[0.98] pointer-events-none invisible'
                     } ${
                       item.align === 'left'
                         ? 'left-0 origin-top-left'
@@ -596,50 +639,102 @@ export const Navbar = () => {
 
         {/* Right Action Icons (Search, ThemeToggle, Account) chuẩn Apple */}
         <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          {/* Nút tìm kiếm & prompt (Apple search icon) */}
+          {/* Nút mở Command Palette (Ctrl+K / ⌘K) - Chỉ giữ icon kính lúp thanh thoát */}
           <button
             type="button"
-            onClick={handleSearchClick}
-            title={isVi ? 'Tìm kiếm & Sáng tạo kịch bản' : isDe ? 'Suchen & Skript erstellen' : 'Search & Create'}
-            aria-label="Search"
-            className="flex items-center justify-center size-8 rounded-full text-foreground/75 hover:text-foreground opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all duration-150 cursor-pointer"
+            onClick={() => setCommandOpen(true)}
+            aria-label={isVi ? 'Mở bảng lệnh tìm kiếm' : 'Open command palette'}
+            className="flex items-center justify-center size-8 rounded-full text-foreground/75 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all duration-150 cursor-pointer"
           >
-            <Search className="size-3.5 sm:size-4" />
+            <Search className="size-4" />
           </button>
 
           {/* ThemeToggle thu gọn dạng icon Apple */}
           <ThemeToggle className="size-8 bg-transparent border-none hover:bg-black/5 dark:hover:bg-white/10 text-foreground/75 hover:text-foreground" />
 
-          {/* Account / LogIn Link */}
-          {!isAuthenticated ? (
-            <Link
-              href={`/${locale}/login`}
-              title={loginText}
-              aria-label={loginText}
-              className="hidden min-[834px]:flex items-center justify-center size-8 rounded-full text-foreground/75 hover:text-foreground opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all duration-150"
-            >
-              <User className="size-3.5 sm:size-4" />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={() => logout()}
-              title={logoutText}
-              aria-label={logoutText}
-              className="hidden min-[834px]:flex items-center justify-center size-8 rounded-full text-foreground/75 hover:text-foreground opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all duration-150 cursor-pointer"
-            >
-              <LogOut className="size-3.5 sm:size-4" />
-            </button>
-          )}
+          {/* Account / Auth Area (Desktop) */}
+          {isSessionLoading ? (
+            <div className="hidden min-[834px]:flex items-center gap-2 ml-1" aria-hidden="true">
+              <div className="size-8 rounded-full bg-black/10 dark:bg-white/10 animate-pulse" />
+            </div>
+          ) : isAuthenticated && user ? (
+            <div className="hidden min-[834px]:flex items-center ml-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label={userDisplayName}
+                  className={`rounded-full transition-all duration-150 active:scale-95 cursor-pointer outline-none ${
+                    (user.role || 'Free').toLowerCase() === 'free'
+                      ? ''
+                      : (user.role || '').toLowerCase() === 'admin'
+                      ? 'p-[2px] bg-gradient-to-tr from-purple-500 to-pink-500 shadow-xs'
+                      : 'p-[2px] bg-gradient-to-tr from-amber-400 via-pink-500 to-rose-500 shadow-xs'
+                  }`}
+                >
+                  <Avatar className="size-7 sm:size-8">
+                    <AvatarImage src={user.image ?? undefined} alt={userDisplayName} />
+                    <AvatarFallback className="bg-gradient-to-br from-pink-500 to-rose-600 text-white text-xs font-bold">
+                      {userInitial}
+                    </AvatarFallback>
+                  </Avatar>
+                </DropdownMenuTrigger>
 
-          {/* Nút "Đăng ký" tinh tế cho Desktop */}
-          {!isAuthenticated && (
-            <Link
-              href={`/${locale}/register`}
-              className="hidden min-[834px]:inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-pink-600 hover:bg-pink-500 text-white shadow-xs active:scale-95 transition-all duration-150 ml-1"
-            >
-              {signUpText}
-            </Link>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuLabel className="flex items-center gap-2.5 py-2.5">
+                    <Avatar className="size-9 shrink-0">
+                      <AvatarImage src={user.image ?? undefined} alt={userDisplayName} />
+                      <AvatarFallback className="bg-gradient-to-br from-pink-500 to-rose-600 text-white text-xs font-bold">
+                        {userInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13px] font-semibold text-foreground truncate leading-tight">
+                        {userDisplayName}
+                      </p>
+                      {user.email && (
+                        <p className="text-[11px] font-normal text-muted-foreground truncate mt-0.5">
+                          {user.email}
+                        </p>
+                      )}
+                    </div>
+                  </DropdownMenuLabel>
+
+                  <DropdownMenuSeparator />
+
+                  <Link href={`/${locale}/profile`} className="block">
+                    <DropdownMenuItem className="text-foreground/85 hover:text-foreground">
+                      <User className="size-4 text-muted-foreground shrink-0" />
+                      <span>{profileText}</span>
+                    </DropdownMenuItem>
+                  </Link>
+
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuItem
+                    onClick={handleLogout}
+                    className="text-red-600 dark:text-red-400 hover:bg-red-500/10"
+                  >
+                    <LogOut className="size-4 shrink-0" />
+                    <span>{logoutText}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          ) : (
+            <div className="hidden min-[834px]:flex items-center gap-1.5 ml-1">
+              <Link
+                href={`/${locale}/login`}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11.5px] font-medium text-foreground/80 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/10 active:scale-95 transition-all duration-150 whitespace-nowrap"
+              >
+                <LogIn className="size-3.5" />
+                <span>{loginText}</span>
+              </Link>
+              <Link
+                href={`/${locale}/register`}
+                className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-pink-600 hover:bg-pink-500 text-white shadow-xs active:scale-95 transition-all duration-150 whitespace-nowrap"
+              >
+                {signUpText}
+              </Link>
+            </div>
           )}
 
           {/* Mobile hamburger menu toggle */}
@@ -747,7 +842,42 @@ export const Navbar = () => {
 
             {/* Các nút hành động đăng nhập/đăng xuất */}
             <div className="mt-3 pt-3 border-t border-black/[0.06] dark:border-white/[0.08] flex flex-col gap-2">
-              {!isAuthenticated ? (
+              {isSessionLoading ? (
+                <div className="h-9 rounded-xl bg-black/10 dark:bg-white/10 animate-pulse" aria-hidden="true" />
+              ) : isAuthenticated && user ? (
+                <>
+                  <div className="flex items-center gap-3 px-2 py-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+                    <Avatar className="size-9 shrink-0">
+                      <AvatarImage src={user.image ?? undefined} alt={userDisplayName} />
+                      <AvatarFallback className="bg-gradient-to-br from-pink-500 to-rose-600 text-white text-xs font-bold">
+                        {userInitial}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-foreground truncate">{userDisplayName}</p>
+                      {user.email && (
+                        <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                      )}
+                    </div>
+                  </div>
+                  <Link
+                    href={`/${locale}/profile`}
+                    onClick={() => setIsOpen(false)}
+                    className="flex items-center justify-center gap-2 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.12] text-foreground text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 transition-all"
+                  >
+                    <User className="size-4" />
+                    <span>{profileText}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex items-center justify-center gap-2 h-9 rounded-xl border border-red-500/25 text-red-600 dark:text-red-400 text-sm font-medium hover:bg-red-500/10 transition-all cursor-pointer"
+                  >
+                    <LogOut className="size-4" />
+                    <span>{logoutText}</span>
+                  </button>
+                </>
+              ) : (
                 <>
                   <Link
                     href={`/${locale}/register`}
@@ -765,24 +895,23 @@ export const Navbar = () => {
                     <span>{loginText}</span>
                   </Link>
                 </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => {
-                    logout();
-                    setIsOpen(false);
-                  }}
-                  className="flex items-center justify-center gap-2 h-9 rounded-xl border border-black/[0.08] dark:border-white/[0.12] text-foreground text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10 transition-all"
-                >
-                  <LogOut className="size-4" />
-                  <span>{logoutText}</span>
-                </button>
               )}
             </div>
           </nav>
         </div>
       )}
     </header>
+
+    <CommandPalette
+      open={commandOpen}
+      onOpenChange={setCommandOpen}
+      locale={locale}
+      isAuthenticated={isAuthenticated}
+      userRole={user?.role}
+      studioHref={studioHref}
+      onSelectHref={handleCommandNavigate}
+    />
+    </>
   );
 };
 
