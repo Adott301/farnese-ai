@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
@@ -97,11 +98,15 @@ public class LyricsAnalysisService : ILyricsAnalysisService
     private readonly IPromptService _promptService;
     private readonly ILogger<LyricsAnalysisService> _logger;
     private static readonly MemoryCache Step1Cache = new(new MemoryCacheOptions { SizeLimit = 500 });
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Step1InFlightLocks = new();
     private static readonly TimeSpan Step1CacheTtl = TimeSpan.FromHours(24);
 
     public int LastTypoRetryCount { get; private set; }
     public bool LastCacheHit { get; private set; }
     public string LastModelIdUsed { get; private set; } = string.Empty;
+    public int LastInputTokens { get; private set; }
+    public int LastOutputTokens { get; private set; }
+    public string LastTokenSource { get; private set; } = "estimated";
     public double? TemperatureOverride { get; set; }
     public GeminiThinkingConfig? ThinkingConfigOverride { get; set; }
     public int? SeedOverride { get; set; }
@@ -223,22 +228,43 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             Hãy phân tích dữ liệu lyrics trong UserMessage trên và chỉ trả về duy nhất JSON hợp lệ theo đúng schema trong System Prompt.
             """;
 
-        var chatService = _kernel.GetRequiredService<IChatCompletionService>();
+        IChatCompletionService chatService;
+        try { chatService = _kernel.GetRequiredService<IChatCompletionService>("step1"); }
+        catch { chatService = _kernel.GetRequiredService<IChatCompletionService>(); }
         var modelId = chatService.Attributes.TryGetValue("ModelId", out var mObj) && mObj != null
             ? (mObj.ToString() ?? "unknown")
             : "unknown";
         LastModelIdUsed = modelId;
         LastCacheHit = false;
         LastTypoRetryCount = 0;
+        LastInputTokens = 0;
+        LastOutputTokens = 0;
+        LastTokenSource = "estimated";
 
         var cacheKey = ComputeStep1CacheKey(preparedRawLyrics, systemPrompt, modelId, resolvedSourceType, resolvedTitle);
-        if (!bypassCache && Step1Cache.TryGetValue(cacheKey, out LyricsAnalysis? cached) && cached != null)
+        SemaphoreSlim? keyLock = null;
+        if (!bypassCache)
         {
-            LastCacheHit = true;
-            _logger.LogInformation("Step 1 cache hit | model={ModelId} | key={KeyPrefix}", modelId, cacheKey[..12]);
-            return CloneAnalysis(cached);
+            if (Step1Cache.TryGetValue(cacheKey, out LyricsAnalysis? cached) && cached != null)
+            {
+                LastCacheHit = true;
+                _logger.LogInformation("Step 1 cache hit | model={ModelId} | key={KeyPrefix}", modelId, cacheKey[..12]);
+                return CloneAnalysis(cached);
+            }
+
+            keyLock = Step1InFlightLocks.GetOrAdd(cacheKey, _ => new SemaphoreSlim(1, 1));
+            await keyLock.WaitAsync(cancellationToken);
         }
-        var executionSettings = new GeminiPromptExecutionSettings
+
+        try
+        {
+            if (!bypassCache && Step1Cache.TryGetValue(cacheKey, out LyricsAnalysis? cachedAfterWait) && cachedAfterWait != null)
+            {
+                LastCacheHit = true;
+                _logger.LogInformation("Step 1 cache hit (single-flight) | model={ModelId} | key={KeyPrefix}", modelId, cacheKey[..12]);
+                return CloneAnalysis(cachedAfterWait);
+            }
+            var executionSettings = new GeminiPromptExecutionSettings
         {
             MaxTokens = 4096,
             Temperature = TemperatureOverride ?? 0.0,
@@ -376,6 +402,11 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         throw new InvalidOperationException(
             "Không thể phân tích nội dung lời bài hát lúc này (dữ liệu AI trả về không đúng định dạng). Vui lòng thử lại sau.",
             lastParseError);
+        }
+        finally
+        {
+            keyLock?.Release();
+        }
     }
 
     private async Task<string> CallGeminiWithTransientRetryAsync(
@@ -395,7 +426,30 @@ public class LyricsAnalysisService : ILyricsAnalysisService
                     executionSettings,
                     cancellationToken: cancellationToken);
 
-                return result.Content?.Trim() ?? string.Empty;
+                var content = result.Content?.Trim() ?? string.Empty;
+                int inChars = chatHistory.Sum(m => m.Content?.Length ?? 0);
+                int estIn = Math.Max(1, (int)Math.Ceiling(inChars / 3.5));
+                int estOut = Math.Max(1, (int)Math.Ceiling(content.Length / 3.5));
+                var tokenSource = "estimated";
+                if (result.Metadata != null && result.Metadata.TryGetValue("Usage", out var usageObj) && usageObj != null)
+                {
+                    var uType = usageObj.GetType();
+                    var inProp = uType.GetProperty("InputTokenCount") ?? uType.GetProperty("PromptTokenCount");
+                    var outProp = uType.GetProperty("OutputTokenCount") ?? uType.GetProperty("CandidatesTokenCount");
+                    bool gotIn = inProp?.GetValue(usageObj) is int inTok && inTok > 0;
+                    bool gotOut = outProp?.GetValue(usageObj) is int outTok && outTok > 0;
+                    if (gotIn) estIn = (int)inProp!.GetValue(usageObj)!;
+                    if (gotOut) estOut = (int)outProp!.GetValue(usageObj)!;
+                    if (gotIn || gotOut) tokenSource = "usage";
+                }
+                LastInputTokens += estIn;
+                LastOutputTokens += estOut;
+                LastTokenSource = tokenSource;
+                _logger.LogInformation(
+                    "Step 1 tokens | model={ModelId} | inTokens={InTokens} | outTokens={OutTokens} | tokenSource={TokenSource}",
+                    LastModelIdUsed, estIn, estOut, tokenSource);
+
+                return content;
             }
             catch (HttpOperationException httpEx)
             {

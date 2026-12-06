@@ -12,6 +12,7 @@ public class GenerateRadioScriptResponse
     public string RequestId { get; set; } = string.Empty;
     public bool CreditWaived { get; set; }
     public string Script { get; set; } = string.Empty;
+    public string? SupportNote { get; set; }
     public List<string> Warnings { get; set; } = new();
     public List<RadioWarningItem> WarningCodes { get; set; } = new();
 }

@@ -196,6 +196,75 @@ Engineered with high performance and security in mind, the platform combines a r
 - **Fail-Fast Startup**: The application validates critical configurations upon startup and refuses to run with insecure fallback values.
 - **Large File Handling**: Large offline machine learning models (`*.bin` >100MB) are automatically git-ignored and downloaded on-demand to maintain lightweight repository clones.
 
+### Switching Gemini API Key to Paid Tier (Production Guide)
+
+By default, the repository configures `Gemini:ModelId` as `"gemini-3.5-flash-lite"` in `appsettings.json` and `appsettings.Development.json` (and routes both Step 1 and Step 2 via `Gemini:Step1ModelId` / `Gemini:Step2ModelId`, falling back to `Gemini:ModelId` / `GoogleAI:ModelId` / `"gemini-2.5-flash"`).
+
+To switch from a Free Tier API key to a Paid Tier key without committing any secrets to the repo:
+
+1. **Google Cloud / Google AI Studio Project**: Ensure Billing is enabled on the target Google Cloud project associated with your Google AI Studio API key (`generativelanguage.googleapis.com` paid tier).
+2. **Set Environment Variables (Production / Staging)** or **User Secrets (Local Dev)**:
+   - Never place real keys in `appsettings*.json`.
+   - Set environment variables:
+     ```bash
+     Gemini__ApiKey=<your-paid-tier-api-key>
+     Gemini__ModelId=gemini-3.5-flash-lite
+     # Optional per-step overrides:
+     Gemini__Step1ModelId=gemini-3.5-flash-lite
+     Gemini__Step2ModelId=gemini-3.5-flash-lite
+     ```
+   - Or for local development with .NET User Secrets:
+     ```bash
+     dotnet user-secrets set "Gemini:ApiKey" "<your-paid-tier-api-key>"
+     ```
+3. **Verify**: Check application logs for `Step 1 tokens | model=... | inTokens=... | outTokens=... | tokenSource=...` and `Step 2 tokens | ...` and confirm no `GEMINI_429_RATE_LIMIT` Free Tier daily quota (`limit: 20`) errors occur.
+
+### Database Migration Fallback (Pre-Deploy Duplicate Check — Option B)
+
+`AddCreditIdempotencyUniqueIndex` already runs an idempotent archive-and-deduplicate step inside `Up()` before creating `IX_UserActivities_UserId_IdempotencyKey`. If you ever want to inspect or archive duplicate credit/free-regen idempotency rows **before** running `dotnet ef database update` on an existing database, run:
+
+```sql
+-- 1. Check whether duplicates exist (expected: 0 rows)
+SELECT "UserId", "ActionType", COUNT(*) AS cnt
+FROM "UserActivities"
+WHERE "ActionType" LIKE 'CREDIT_%' OR "ActionType" LIKE 'FREE_REGEN_USED:%'
+GROUP BY "UserId", "ActionType"
+HAVING COUNT(*) > 1;
+
+-- 2. (Optional) Manually archive and remove duplicates while keeping the earliest row
+CREATE TABLE IF NOT EXISTS "UserActivities_Archive" (
+    "Id" uuid NOT NULL,
+    "UserId" uuid NOT NULL,
+    "ActionType" text NOT NULL,
+    "Details" text NOT NULL,
+    "CreatedAt" timestamp with time zone NOT NULL,
+    "ArchivedAt" timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+WITH dupes AS (
+    SELECT a."Id"
+    FROM "UserActivities" a
+    JOIN "UserActivities" b
+      ON a."Id" <> b."Id"
+     AND a."UserId" = b."UserId"
+     AND a."ActionType" = b."ActionType"
+     AND (a."ActionType" LIKE 'CREDIT_%' OR a."ActionType" LIKE 'FREE_REGEN_USED:%')
+     AND (a."CreatedAt" > b."CreatedAt" OR (a."CreatedAt" = b."CreatedAt" AND a."Id" > b."Id"))
+)
+INSERT INTO "UserActivities_Archive" ("Id", "UserId", "ActionType", "Details", "CreatedAt")
+SELECT u."Id", u."UserId", u."ActionType", u."Details", u."CreatedAt"
+FROM "UserActivities" u
+WHERE u."Id" IN (SELECT "Id" FROM dupes);
+
+DELETE FROM "UserActivities" a
+USING "UserActivities" b
+WHERE a."Id" <> b."Id"
+  AND a."UserId" = b."UserId"
+  AND a."ActionType" = b."ActionType"
+  AND (a."ActionType" LIKE 'CREDIT_%' OR a."ActionType" LIKE 'FREE_REGEN_USED:%')
+  AND (a."CreatedAt" > b."CreatedAt" OR (a."CreatedAt" = b."CreatedAt" AND a."Id" > b."Id"));
+```
+
 ---
 
 ## 📄 License & Attribution

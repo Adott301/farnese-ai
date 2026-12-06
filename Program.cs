@@ -98,12 +98,21 @@ var geminiApiKey = builder.Configuration["Gemini:ApiKey"]
 var geminiModelId = builder.Configuration["Gemini:ModelId"]
     ?? builder.Configuration["GoogleAI:ModelId"]
     ?? "gemini-2.5-flash";
+var step1ModelId = builder.Configuration["Gemini:Step1ModelId"] ?? geminiModelId;
+var step2ModelId = builder.Configuration["Gemini:Step2ModelId"] ?? geminiModelId;
 
-builder.Services.AddKernel()
-    .AddGoogleAIGeminiChatCompletion(
-        modelId: geminiModelId,
-        apiKey: geminiApiKey
-    );
+var kernelBuilder = builder.Services.AddKernel();
+kernelBuilder.AddGoogleAIGeminiChatCompletion(
+    modelId: geminiModelId,
+    apiKey: geminiApiKey);
+kernelBuilder.AddGoogleAIGeminiChatCompletion(
+    modelId: step1ModelId,
+    apiKey: geminiApiKey,
+    serviceId: "step1");
+kernelBuilder.AddGoogleAIGeminiChatCompletion(
+    modelId: step2ModelId,
+    apiKey: geminiApiKey,
+    serviceId: "step2");
 
 // 4. Đăng ký các Service
 builder.Services.AddScoped<IAuthService, AuthService>();
