@@ -499,9 +499,18 @@ public class RadioScriptService : IRadioScriptService
             LastTimeOfDay = chosenTimeOfDay;
             LastClosingActionOpening = chosenClosingActionOpening;
             _logger.LogInformation(
-                "ForceTheme variety selected | seed={Seed} | openingStyle={OpeningStyle} | timeOfDay={TimeOfDay} | closingOpening={ClosingOpening} | action={Action} | scene={Scene}",
+                "ForceTheme variety selected | seed={Seed} | openingStyle={OpeningStyle} | timeOfDay={TimeOfDay} | bridge={Bridge} | action={Action} | scene={Scene}",
                 promptSeed, chosenOpeningStyle, chosenTimeOfDay, chosenClosingActionOpening, chosenActionCategory, variety.SceneLocation);
             themeModeNote = BuildForceThemePromptNote(resolvedTheme, isCustomUserTheme, targetLengthDesc, chosenActionCategory, chosenSceneLocations, chosenOpeningStyle, chosenTimeOfDay, chosenClosingActionOpening);
+        }
+        else
+        {
+            var goldenSeed = Random.Shared.Next();
+            chosenOpeningStyle = PickGoldenOpeningStyle(goldenSeed);
+            LastPromptSeed = goldenSeed;
+            LastOpeningStyle = chosenOpeningStyle;
+            _logger.LogInformation("Golden variety selected | seed={Seed} | openingStyle={OpeningStyle}", goldenSeed, chosenOpeningStyle);
+            themeModeNote = $"\n- Kiểu mở bài gợi ý: {chosenOpeningStyle}. Tránh mở đầu lặp lại bằng \"Chiều nay\", \"Hôm nay\" hay \"Giữa dòng đời\".";
         }
 
         // 2.1: Đưa <analysis_json> và metadata sang UserMessage
@@ -788,8 +797,10 @@ public class RadioScriptService : IRadioScriptService
 
         if (effectiveForceThemeOnly && !string.IsNullOrWhiteSpace(chosenActionCategory))
         {
+            script = EnforceCleanClosingLineAndSingleAction(script);
             script = ApplyFixedSafeClosingAction(script, chosenActionCategory);
         }
+        script = CleanPauseTagsAndOrphanParagraphs(script, hasFixedClosingAction: effectiveForceThemeOnly && !string.IsNullOrWhiteSpace(chosenActionCategory));
 
         var remainingHardViolations = InspectPodcastScriptViolations(
                 script,
@@ -919,7 +930,6 @@ public class RadioScriptService : IRadioScriptService
         if (effectiveForceThemeOnly && IsSensitiveTheme(resolvedTheme))
         {
             supportNote = GetSensitiveThemeSupportNote(targetLanguage);
-            script = script.TrimEnd() + "\n\n" + supportNote;
         }
         _logger.LogInformation(
             "Pipeline cost metrics | requestId={RequestId} | forceThemeOnly={ForceThemeOnly} | step1Calls={Step1Calls} | step2Calls={Step2Calls} | totalCalls={TotalCalls} | inputTokens={InputTokens} | outputTokens={OutputTokens} | tokenSource={TokenSource} | latencyMs={LatencyMs} | creditWaived={CreditWaived}",
@@ -959,16 +969,29 @@ public class RadioScriptService : IRadioScriptService
                 int estIn = Math.Max(1, (int)Math.Ceiling(inChars / 3.5));
                 int estOut = Math.Max(1, (int)Math.Ceiling(rawContent.Length / 3.5));
                 var step2TokenSource = "estimated";
-                if (result.Metadata != null && result.Metadata.TryGetValue("Usage", out var usageObj) && usageObj != null)
+                if (result.Metadata != null)
                 {
-                    var uType = usageObj.GetType();
-                    var inProp = uType.GetProperty("InputTokenCount") ?? uType.GetProperty("PromptTokenCount");
-                    var outProp = uType.GetProperty("OutputTokenCount") ?? uType.GetProperty("CandidatesTokenCount");
-                    bool gotIn = inProp?.GetValue(usageObj) is int inTok && inTok > 0;
-                    bool gotOut = outProp?.GetValue(usageObj) is int outTok && outTok > 0;
-                    if (gotIn) estIn = (int)inProp!.GetValue(usageObj)!;
-                    if (gotOut) estOut = (int)outProp!.GetValue(usageObj)!;
-                    if (gotIn || gotOut) step2TokenSource = "usage";
+                    if (result.Metadata.TryGetValue("PromptTokenCount", out var ptObj) && Convert.ToInt32(ptObj) > 0)
+                    {
+                        estIn = Convert.ToInt32(ptObj);
+                        step2TokenSource = "usage";
+                    }
+                    if (result.Metadata.TryGetValue("CandidatesTokenCount", out var ctObj) && Convert.ToInt32(ctObj) > 0)
+                    {
+                        estOut = Convert.ToInt32(ctObj);
+                        step2TokenSource = "usage";
+                    }
+                    if (step2TokenSource == "estimated" && result.Metadata.TryGetValue("Usage", out var usageObj) && usageObj != null)
+                    {
+                        var uType = usageObj.GetType();
+                        var inProp = uType.GetProperty("InputTokenCount") ?? uType.GetProperty("PromptTokenCount");
+                        var outProp = uType.GetProperty("OutputTokenCount") ?? uType.GetProperty("CandidatesTokenCount");
+                        bool gotIn = inProp?.GetValue(usageObj) is int inTok && inTok > 0;
+                        bool gotOut = outProp?.GetValue(usageObj) is int outTok && outTok > 0;
+                        if (gotIn) estIn = (int)inProp!.GetValue(usageObj)!;
+                        if (gotOut) estOut = (int)outProp!.GetValue(usageObj)!;
+                        if (gotIn || gotOut) step2TokenSource = "usage";
+                    }
                 }
                 LastInputTokens += estIn;
                 LastOutputTokens += estOut;
@@ -1457,7 +1480,7 @@ public class RadioScriptService : IRadioScriptService
             }
 
             // Danh sách CẤM dùng: "ta", "chúng ta", "chúng mình" (giữ cụm "người ta" khi là danh từ chỉ chung)
-            var forbiddenPronounMatches = Regex.Matches(lowerScript, @"\b(?:chúng\s+ta|chúng\s+mình)\b|(?<!người\s+)\bta\b")
+            var forbiddenPronounMatches = Regex.Matches(lowerScript, @"\b(?:chúng\s+ta|chúng\s+mình|cùng\s+nhau\s*,?\s*mình)\b|(?<!người\s+)\bta\b")
                 .Select(m => m.Value)
                 .Distinct()
                 .ToList();
@@ -1494,14 +1517,29 @@ public class RadioScriptService : IRadioScriptService
             }
         }
 
-        // B.2: Thuật ngữ nội bộ cấm xuất hiện theo ngôn ngữ đầu ra (với tiếng Anh/ngôn ngữ khác không chặn chữ "uncertain" thông thường)
+        // B.2: Thuật ngữ nội bộ cấm xuất hiện theo ngôn ngữ đầu ra; riêng "ký ức" hạ mềm trừ khi nằm trong ngoặc kép hoặc mẫu nhãn
         var internalTermPattern = isVietnamese
-            ? @"\b(?:cảm\s+xúc\s+phụ|ký\s+ức|điệp\s+khúc|uncertain|core_message|emotion_arc|key_images|inspiration_angle|analysis_json)\b"
+            ? @"\b(?:cảm\s+xúc\s+phụ|điệp\s+khúc|uncertain|core_message|emotion_arc|key_images|inspiration_angle|analysis_json)\b"
             : @"\b(?:core_message|emotion_arc|key_images|inspiration_angle|analysis_json)\b";
         var internalTermMatches = Regex.Matches(lowerScript, internalTermPattern)
             .Select(m => m.Value)
             .Distinct()
             .ToList();
+        if (isVietnamese)
+        {
+            var hardKyUcMatches = Regex.Matches(lowerScript, @"[""'“”‘’]\s*ký\s+ức\s*[""'“”‘’]|\b(?:xử\s+lý|mục|nhãn|trường|lọc)\s+ký\s+ức\b")
+                .Select(m => m.Value)
+                .Distinct()
+                .ToList();
+            internalTermMatches.AddRange(hardKyUcMatches);
+            if (hardKyUcMatches.Count == 0 && Regex.IsMatch(lowerScript, @"\bký\s+ức\b"))
+            {
+                violations.Add(new ScriptViolation(
+                    "internal_term_soft",
+                    "Xuất hiện từ 'ký ức' (log mềm).",
+                    IsHard: false));
+            }
+        }
         if (internalTermMatches.Count > 0)
         {
             violations.Add(new ScriptViolation(
@@ -1986,14 +2024,29 @@ public class RadioScriptService : IRadioScriptService
                     IsHard: false));
             }
 
-            // 3b: Ngôi hai kiểu tiểu thuyết — tối đa 3 câu khẳng định hành động/trạng thái cụ thể của "bạn"
-            var novelSecondPersonHits = CountNovelSecondPersonSentences(sentences);
-            if (novelSecondPersonHits.Count > 3)
+            // 3b: Ngôi hai kiểu tiểu thuyết — tối đa 3 câu khẳng định hành động/trạng thái cụ thể của "bạn" hoặc >= 3 câu liên tiếp "Bạn + động từ"
+            var novelSecondPersonHits = CountNovelSecondPersonSentences(sentences, out int maxConsecutiveBan);
+            if (novelSecondPersonHits.Count > 3 || maxConsecutiveBan >= 3)
             {
                 violations.Add(new ScriptViolation(
                     "novel_second_person_overuse",
-                    $"Quá nhiều câu khẳng định ngôi hai kiểu tiểu thuyết ({novelSecondPersonHits.Count} > 3 câu): {string.Join("; ", novelSecondPersonHits.Take(3))}. Hãy chuyển bớt sang góc nhìn người dẫn (mình) hoặc câu hỏi/giả định.",
+                    $"Quá nhiều câu khẳng định ngôi hai kiểu tiểu thuyết ({novelSecondPersonHits.Count} câu, tối đa liên tiếp {maxConsecutiveBan}): {string.Join("; ", novelSecondPersonHits.Take(3))}. Hãy chuyển bớt sang góc nhìn người dẫn (mình) hoặc câu hỏi/giả định.",
                     IsHard: true));
+            }
+
+            // 2b (Vòng 14 - Lỗi mềm): Lệch giữa hành động kết dọn/bàn trong nhà và bối cảnh ngoài trời
+            if (!string.IsNullOrWhiteSpace(closingActionCategory) && sceneLocations is { Count: > 0 })
+            {
+                var sceneJoined = string.Join(" ", sceneLocations).ToLowerInvariant();
+                bool isOutdoorScene = Regex.IsMatch(sceneJoined, @"\b(?:công\s+viên|bến\s+phà|sân\s+ga|trạm\s+chờ|con\s+đường|cây\s+cầu|vỉa\s+hè|bãi\s+cát|con\s+đê|khu\s+chợ|sân\s+thượng)\b");
+                bool isDeskRoomAction = Regex.IsMatch(closingActionCategory.ToLowerInvariant(), @"\b(?:bàn\s+làm\s+việc|góc\s+bàn|túi\s+xách|căn\s+phòng|cửa\s+sổ|mặt\s+bàn|kệ\s+nhỏ)\b");
+                if (isOutdoorScene && isDeskRoomAction)
+                {
+                    violations.Add(new ScriptViolation(
+                        "closing_action_scene_mismatch",
+                        "Hành động kết trong nhà/bàn làm việc ghép với bối cảnh ngoài trời.",
+                        IsHard: false));
+                }
             }
 
             // 3c: Khuôn lặp tối đa 1 lần/bài
@@ -3052,12 +3105,131 @@ public class RadioScriptService : IRadioScriptService
         return string.Join("\n\n", paras);
     }
 
+    private static readonly string[] GoldenOpeningStylePool =
+    {
+        "mở đầu bằng một câu hỏi gợi mở ngắn hướng thẳng tới người nghe",
+        "vào đề trực diện từ một cảnh sinh hoạt đời thường yên tĩnh",
+        "mở bài bằng một con số hoặc mốc thời gian nhỏ có thật",
+        "nhắc tới một câu nói ngắn tự nhiên của một người quen"
+    };
+
+    public static string PickGoldenOpeningStyle(int seed)
+        => GoldenOpeningStylePool[new Random(seed).Next(GoldenOpeningStylePool.Length)];
+
+    private static readonly string[] ThemeBridgeConnectors =
+    {
+        "Giữa những bộn bề ấy, một nhịp chậm lại lúc này là đủ.",
+        "Đêm nay, bạn xứng đáng có một khoảng nghỉ thật dịu dàng.",
+        "Mọi thay đổi lớn đều bắt đầu từ một khoảnh khắc lắng lại.",
+        "Không cần phải giải quyết tất cả ngay trong hôm nay đâu.",
+        "Một buổi tối yên ả sẽ giúp ngày mai nhẹ nhàng hơn nhiều.",
+        "Chỉ cần giữ cho mình một khoảng lặng nhỏ tối nay là đủ."
+    };
+
+    private static readonly Regex ClosingImperativeRegex = new(
+        @"\b(?:hãy|nên|chuẩn\s+bị|viết\s+(?:ra|ngắn|vài)|gọi\s+(?:điện|một)|nhắn\s+(?:tin|một)|gửi\s+(?:một|lời)|nghe\s+(?:nhạc|một\s+bản|trọn)|đọc\s+(?:sách|vài\s+trang)|đi\s+bộ|đi\s+dạo|uống\s+(?:nước|một|trà)|dọn\s+(?:gọn|dẹp)|sắp\s+xếp|cất\s+điện\s+thoại|khép\s+lại\s+một\s+ngày\s+bằng)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static string EnforceCleanClosingLineAndSingleAction(string script)
+    {
+        if (string.IsNullOrWhiteSpace(script)) return script;
+        var paras = Regex.Split(script.Trim(), @"\r?\n\s*\r?\n")
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => p.Trim())
+            .ToList();
+        if (paras.Count < 2) return script;
+
+        // If last paragraph looks like a model-written action, drop it before attaching fixed closing action
+        var lastLower = paras[^1].ToLowerInvariant();
+        if (IsSafeFixedClosingAction(paras[^1])
+            || Regex.IsMatch(lastLower, @"^(?:tối\s+nay|trước\s+khi\s+ngủ|nếu\s+bạn\s+muốn|một\s+việc\s+nhỏ|sáng\s+mai|hãy\b|bạn\s+có\s+thể\b)")
+            || (paras.Count >= 6 && ClosingImperativeRegex.IsMatch(lastLower)))
+        {
+            paras.RemoveAt(paras.Count - 1);
+        }
+
+        if (paras.Count >= 2)
+        {
+            // Clean closing reflection paragraph: keep 1 reflective sentence <= 20 words, strip imperative/action sentences
+            var closingPara = paras[^1];
+            var closingSents = Regex.Split(closingPara, @"(?<=[\.\!\?])\s+|\r?\n+")
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .ToList();
+            var cleanClosing = closingSents
+                .Where(s => !ClosingImperativeRegex.IsMatch(s) && !Regex.IsMatch(s.ToLowerInvariant(), @"^chúc\s+bạn\b"))
+                .FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(cleanClosing))
+            {
+                paras[^1] = cleanClosing;
+            }
+        }
+
+        // Also strip trailing imperative/action sentences from body paragraphs just before closing reflection (so total actions == 1)
+        for (int i = Math.Max(1, paras.Count - 3); i < paras.Count - 1; i++)
+        {
+            var sents = Regex.Split(paras[i], @"(?<=[\.\!\?])\s+")
+                .Select(s => s.Trim())
+                .Where(s => s.Length > 0)
+                .ToList();
+            if (sents.Count > 1 && (ClosingImperativeRegex.IsMatch(sents[^1]) || Regex.IsMatch(sents[^1].ToLowerInvariant(), @"\bkhép\s+lại\s+ngày\s+dài\s+bằng\b")))
+            {
+                sents.RemoveAt(sents.Count - 1);
+                paras[i] = string.Join(" ", sents);
+            }
+        }
+
+        return string.Join("\n\n", paras);
+    }
+
+    public static string CleanPauseTagsAndOrphanParagraphs(string script, bool hasFixedClosingAction)
+    {
+        if (string.IsNullOrWhiteSpace(script)) return script;
+        var paras = Regex.Split(script.Trim(), @"\r?\n\s*\r?\n")
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .Select(p => Regex.Replace(p.Trim(), @"^\s*\[ngắt\]\s*|\s*\[ngắt\]\s*$", "", RegexOptions.IgnoreCase).Trim())
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .ToList();
+        if (paras.Count == 0) return script;
+
+        // Remove [ngắt] right after the opening sentence in paragraph 0
+        var p0Sents = Regex.Split(paras[0], @"(?<=[\.\!\?])\s+");
+        if (p0Sents.Length > 0)
+        {
+            paras[0] = Regex.Replace(paras[0], @"^([^\.\!\?]+[\.\!\?])\s*\[ngắt\]\s*", "$1 ", RegexOptions.IgnoreCase);
+        }
+
+        // Remove [ngắt] in the last 2 paragraphs (closing reflection & closing action)
+        int protectTailCount = hasFixedClosingAction ? 2 : 1;
+        for (int i = Math.Max(0, paras.Count - protectTailCount); i < paras.Count; i++)
+        {
+            paras[i] = Regex.Replace(paras[i], @"\s*\[ngắt\]\s*", " ", RegexOptions.IgnoreCase).Trim();
+        }
+
+        // Merge 1-sentence short (< 12 words) orphan paragraphs into preceding paragraph (excluding protected tail)
+        for (int i = 1; i < paras.Count - protectTailCount; i++)
+        {
+            var pNoTags = Regex.Replace(paras[i], @"\[ngắt\]", " ", RegexOptions.IgnoreCase).Trim();
+            var sents = Regex.Split(pNoTags, @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+            int wCount = Regex.Matches(pNoTags, @"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*").Count;
+            if (sents.Length == 1 && wCount > 0 && wCount < 12)
+            {
+                paras[i - 1] = paras[i - 1].TrimEnd() + " " + paras[i].TrimStart();
+                paras.RemoveAt(i);
+                i--;
+            }
+        }
+
+        return string.Join("\n\n", paras);
+    }
+
     private static readonly object _varietyLock = new();
     private static readonly Queue<string> _recentActions = new();
     private static readonly Queue<string> _recentActionKinds = new();
     private static readonly Queue<string> _recentScenes = new();
     private static readonly Queue<string> _recentTimeOfDays = new();
     private static readonly Queue<string> _recentOpeningStyles = new();
+    private static readonly Queue<string> _recentBridgeStyles = new();
     private static string? _lastActionKind;
 
     public static void ResetVarietyHistoryForTest()
@@ -3069,6 +3241,7 @@ public class RadioScriptService : IRadioScriptService
             _recentScenes.Clear();
             _recentTimeOfDays.Clear();
             _recentOpeningStyles.Clear();
+            _recentBridgeStyles.Clear();
             _lastActionKind = null;
         }
     }
@@ -3096,31 +3269,46 @@ public class RadioScriptService : IRadioScriptService
         string scene;
         string tod;
         string opening;
+        string bridge;
         lock (_varietyLock)
         {
+            var sceneCandidates = groupScenes.Where(s => !_recentScenes.Contains(s)).ToArray();
+            if (sceneCandidates.Length == 0) sceneCandidates = groupScenes;
+            scene = sceneCandidates[rng.Next(sceneCandidates.Length)];
+
+            bool isOutdoorScene = Regex.IsMatch(scene.ToLowerInvariant(), @"\b(?:công\s+viên|bến\s+phà|sân\s+ga|trạm\s+chờ|con\s+đường|cây\s+cầu|vỉa\s+hè|bãi\s+cát|con\s+đê|khu\s+chợ|sân\s+thượng)\b");
+            bool cleanupUsedInWindow = _recentActionKinds.Contains("dọn dẹp");
+
             var pool = specTag == "general"
                 ? ClosedSafeClosingActions
                 : ClosedSafeClosingActions.Where(x => x.ThemeGroup == specTag).ToArray();
             if (pool.Length == 0) pool = ClosedSafeClosingActions;
 
+            bool IsSceneCompatible((string ThemeGroup, string Kind, string FixedSentence) x)
+                => !(isOutdoorScene && Regex.IsMatch(x.FixedSentence.ToLowerInvariant(), @"\b(?:bàn\s+làm\s+việc|góc\s+bàn|túi\s+xách|căn\s+phòng|cửa\s+sổ|mặt\s+bàn|kệ\s+nhỏ)\b"));
+
             var candidates = pool
                 .Where(x => !_recentActions.Contains(x.FixedSentence)
-                         && !string.Equals(x.Kind, _lastActionKind, StringComparison.Ordinal))
+                         && !string.Equals(x.Kind, _lastActionKind, StringComparison.Ordinal)
+                         && !(cleanupUsedInWindow && x.Kind == "dọn dẹp")
+                         && IsSceneCompatible(x))
                 .ToArray();
             if (candidates.Length == 0)
             {
                 candidates = pool
-                    .Where(x => !string.Equals(x.Kind, _lastActionKind, StringComparison.Ordinal))
+                    .Where(x => !string.Equals(x.Kind, _lastActionKind, StringComparison.Ordinal)
+                             && !(cleanupUsedInWindow && x.Kind == "dọn dẹp")
+                             && IsSceneCompatible(x))
                     .ToArray();
+            }
+            if (candidates.Length == 0)
+            {
+                candidates = pool.Where(IsSceneCompatible).ToArray();
             }
             if (candidates.Length == 0) candidates = pool;
             var chosen = candidates[rng.Next(candidates.Length)];
             action = chosen.FixedSentence;
             kind = chosen.Kind;
-
-            var sceneCandidates = groupScenes.Where(s => !_recentScenes.Contains(s)).ToArray();
-            if (sceneCandidates.Length == 0) sceneCandidates = groupScenes;
-            scene = sceneCandidates[rng.Next(sceneCandidates.Length)];
 
             var todCandidates = ThemeTimeOfDayPool
                 .Where(t => t.StartsWith("khoảnh khắc", StringComparison.Ordinal) || _recentTimeOfDays.Count(r => r == t) < 2)
@@ -3134,6 +3322,10 @@ public class RadioScriptService : IRadioScriptService
                 .ToArray();
             if (openingCandidates.Length == 0) openingCandidates = ThemeOpeningStylePool;
             opening = openingCandidates[rng.Next(openingCandidates.Length)];
+
+            var bridgeCandidates = ThemeBridgeConnectors.Where(b => !_recentBridgeStyles.Contains(b)).ToArray();
+            if (bridgeCandidates.Length == 0) bridgeCandidates = ThemeBridgeConnectors;
+            bridge = bridgeCandidates[rng.Next(bridgeCandidates.Length)];
 
             _recentActions.Enqueue(action);
             if (_recentActions.Count > 10) _recentActions.Dequeue();
@@ -3149,10 +3341,12 @@ public class RadioScriptService : IRadioScriptService
 
             _recentOpeningStyles.Enqueue(opening);
             if (_recentOpeningStyles.Count > 10) _recentOpeningStyles.Dequeue();
+
+            _recentBridgeStyles.Enqueue(bridge);
+            if (_recentBridgeStyles.Count > 10) _recentBridgeStyles.Dequeue();
         }
 
-        var closingOpening = ThemeClosingOpeningPool[rng.Next(ThemeClosingOpeningPool.Length)];
-        return new ThemeVarietySelection(action, scene, opening, tod, closingOpening);
+        return new ThemeVarietySelection(action, scene, opening, tod, bridge);
     }
 
     public static string BuildForceThemePromptNote(string? resolvedTheme)
@@ -3201,7 +3395,10 @@ public class RadioScriptService : IRadioScriptService
             ? $"BẮT BUỘC nhắc tự nhiên các từ khóa chủ đề ({string.Join(", ", keywordHint)}) ngay trong thân bài và câu chốt."
             : string.Empty;
 
-        var actionInstruction = "chỉ viết 1 câu dẫn nhẹ nhàng kết nối sang hành động nhỏ cuối buổi tối, KHÔNG tự đặt tên hành động cụ thể (hệ thống sẽ gắn câu hành động cố định an toàn vào cuối bài)";
+        var bridgeHint = string.IsNullOrWhiteSpace(closingActionOpening)
+            ? "chỉ viết 1 câu dẫn nhẹ nhàng không mệnh lệnh"
+            : $"viết 1 câu dẫn nhẹ nhàng theo hướng \"{closingActionOpening}\" (không lặp lại chữ \"Nếu bạn muốn\", không chứa động từ mệnh lệnh/hành động)";
+        var actionInstruction = $"{bridgeHint}, KHÔNG tự đặt tên hành động cụ thể (hệ thống sẽ gắn câu hành động cố định an toàn vào cuối bài)";
         var sceneInstruction = sceneLocations is { Count: >= 1 }
             ? $"chọn DUY NHẤT 1 bối cảnh {BuildNonCopyableCue(sceneLocations[0], isAction: false)} cho cả mở bài và thân bài — miêu tả tự nhiên bằng lời mới"
             : "dùng 1 cảnh sinh hoạt đời thường cụ thể thống nhất từ đầu tới thân bài";
@@ -3347,6 +3544,17 @@ public class RadioScriptService : IRadioScriptService
             {
                 localFixes++;
                 return char.IsUpper(m.Value[0]) ? "Hai người" : "hai người";
+            },
+            RegexOptions.IgnoreCase);
+
+        // 3d (Vòng 14): "Cùng nhau, mình ..." -> "Mình ..." / "mình ..."
+        working = Regex.Replace(
+            working,
+            @"\bcùng\s+nhau\s*,?\s*mình\b",
+            m =>
+            {
+                localFixes++;
+                return char.IsUpper(m.Value[0]) ? "Mình" : "mình";
             },
             RegexOptions.IgnoreCase);
 
@@ -3644,7 +3852,11 @@ public class RadioScriptService : IRadioScriptService
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex FragmentVerbMarkerRegex = new(
-        @"\b(?:là|có|được|bị|sẽ|đã|đang|vẫn|cứ|hãy|nên|cần|muốn|thấy|nghe|nghĩ|nhớ|quên|biết|hiểu|tin|chọn|giữ|buông|bước|đi|ngồi|đứng|nhìn|lắng|ngủ|thở|chờ|mang|tìm|trao|gửi|làm|chạm|cảm|tự\s+hỏi|nhận\s+ra|chùn|chùng|trôi|qua|tới|đến|về|mở|khép|tắt|bật|viết|dọn|xếp|ấm|lạnh|yên|buồn|vui|lạ|quen|kết\s+thúc|bắt\s+đầu|xảy\s+ra|diễn\s+ra|trở\s+nên|trở\s+thành|thay\s+đổi|tiếp\s+tục|dừng\s+lại)\b",
+        @"\b(?:là|có|được|bị|sẽ|đã|đang|vẫn|cứ|hãy|nên|cần|muốn|thấy|nghe|nghĩ|nhớ|quên|biết|hiểu|tin|chọn|giữ|buông|bước|đi|ngồi|đứng|nhìn|lắng|ngủ|thở|chờ|mang|tìm|trao|gửi|làm|chạm|cảm|tự\s+hỏi|nhận\s+ra|chùn|chùng|trôi|qua|tới|đến|về|mở|khép|tắt|bật|viết|dọn|xếp|ấm|lạnh|yên|buồn|vui|lạ|quen(?!\s+thuộc)|kết\s+thúc|bắt\s+đầu|xảy\s+ra|diễn\s+ra|trở\s+nên|trở\s+thành|thay\s+đổi|tiếp\s+tục|dừng\s+lại)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex FragmentPrepositionStartRegex = new(
+        @"^(?:giữa|trong|trên|dưới|sau|trước|bên|quanh|qua|với|từ|về)\s+",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static bool IsExpandedFragmentSentence(string sentence, int sWords)
@@ -3665,6 +3877,8 @@ public class RadioScriptService : IRadioScriptService
             return true;
         if (FragmentSubordStartRegex.IsMatch(clean) && words.Length < 10 && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—'))
             return true;
+        if (!isQuestion && FragmentPrepositionStartRegex.IsMatch(clean) && words.Length <= 12 && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—') && !FragmentVerbMarkerRegex.IsMatch(clean))
+            return true;
         if (!isQuestion && words.Length <= 8 && !FragmentVerbMarkerRegex.IsMatch(clean))
             return true;
 
@@ -3684,6 +3898,24 @@ public class RadioScriptService : IRadioScriptService
                 count++;
                 return ", " + m.Groups[1].Value.ToLowerInvariant();
             });
+
+        // 3b (Vòng 14): Tự sửa câu mở bằng cụm giới từ + danh từ không động từ chính bằng cách gộp với câu sau
+        result = Regex.Replace(
+            result,
+            @"(^|\r?\n\s*\r?\n|\.\s+)((?:Giữa|Trong|Trên|Dưới|Sau|Trước|Bên|Quanh|Qua|Với|Từ|Về)\s+[^.!?\r\n]{5,90})\.\s+(\p{Lu})",
+            m =>
+            {
+                var frag = m.Groups[2].Value.Trim();
+                var cleanFrag = Regex.Replace(frag, @"[.!?,;:""'()\[\]]", " ").Trim();
+                var wCount = cleanFrag.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                if (wCount <= 12 && !frag.Contains(',') && !frag.Contains(';') && !frag.Contains('—') && !FragmentVerbMarkerRegex.IsMatch(cleanFrag))
+                {
+                    count++;
+                    return m.Groups[1].Value + frag + ", " + m.Groups[3].Value.ToLowerInvariant();
+                }
+                return m.Value;
+            });
+
         fixCount = count;
         return result;
     }
@@ -3697,21 +3929,37 @@ public class RadioScriptService : IRadioScriptService
     };
 
     private static readonly Regex NovelSecondPersonVerbRegex = new(
-        @"^(?:[\p{L}\s,]{0,20}\b)?bạn\s+(?:(?:đang|vẫn|liền|chợt|bỗng|cũng|lại|đã|cứ|thường|dần|khẽ|lặng\s+lẽ|âm\s+thầm|nhẹ\s+nhàng|từng)\s+){0,2}(?:nhìn|thấy|ngồi|đứng|bước|đi|nằm|cầm|tự\s+tay|thở|khóc|cười|mỉm\s+cười|nghe|lặng|lật|gấp|thu\s+dọn|dọn|xếp|sắp\s+xếp|mở|đóng|khép|chờ|chọn|viết|pha|uống|tần\s+ngần|trằn\s+trọc|nhận\s+ra|cho\s+phép|bắt\s+đầu|tập|tự\s+lập|nhớ|để\s+mặc|học|gói\s+ghém|cảm\s+nhận|nghĩ|muốn|cần|giữ|buông|đặt|đọc|chạm|ngước|lướt|nhắn|gọi|làm|cố|vội|lén|tắt|bật)\b",
+        @"^(?:[\p{L}\s,]{0,20}\b)?(?:bạn\s+(?:(?:đang|vẫn|liền|chợt|bỗng|cũng|lại|đã|cứ|thường|dần|khẽ|lặng\s+lẽ|âm\s+thầm|nhẹ\s+nhàng|từng)\s+){0,2}(?:nhìn|thấy|ngồi|đứng|bước|đi|nằm|cầm|tự\s+tay|thở|khóc|cười|mỉm\s+cười|nghe|lặng|lật|gấp|thu\s+dọn|dọn|xếp|sắp\s+xếp|mở|đóng|khép|chờ|chọn|viết|pha|uống|tần\s+ngần|trằn\s+trọc|nhận\s+ra|cho\s+phép|bắt\s+đầu|tập|tự\s+lập|nhớ|để\s+mặc|học|gói\s+ghém|cảm\s+nhận|nghĩ|muốn|cần|giữ|buông|đặt|đọc|chạm|ngước|lướt|nhắn|gọi|làm|cố|vội|lén|tắt|bật)|mình\s+(?:thấy|nhìn\s+thấy|hình\s+dung)\s+bạn)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static List<string> CountNovelSecondPersonSentences(IEnumerable<string> sentences)
+        => CountNovelSecondPersonSentences(sentences, out _);
+
+    public static List<string> CountNovelSecondPersonSentences(IEnumerable<string> sentences, out int maxConsecutive)
     {
         var hits = new List<string>();
+        maxConsecutive = 0;
+        int curRun = 0;
         foreach (var s in sentences)
         {
             var trimmed = s.Trim();
-            if (trimmed.EndsWith('?')) continue;
+            if (trimmed.EndsWith('?')) { curRun = 0; continue; }
             var lower = trimmed.ToLowerInvariant();
-            if (Regex.IsMatch(lower, @"^(?:nếu|có\s+lẽ|liệu|biết\s+đâu|khi\s+bạn|có\s+khi)\b")) continue;
-            if (Regex.IsMatch(lower, @"\b(?:có\s+lẽ|có\s+thể|nếu)\b")) continue;
+            if (Regex.IsMatch(lower, @"^(?:nếu|có\s+lẽ|liệu|biết\s+đâu|khi\s+bạn|có\s+khi)\b") || Regex.IsMatch(lower, @"\b(?:có\s+lẽ|có\s+thể|nếu)\b"))
+            {
+                curRun = 0;
+                continue;
+            }
             if (NovelSecondPersonVerbRegex.IsMatch(lower))
+            {
                 hits.Add(trimmed);
+                curRun++;
+                if (curRun > maxConsecutive) maxConsecutive = curRun;
+            }
+            else
+            {
+                curRun = 0;
+            }
         }
         return hits;
     }

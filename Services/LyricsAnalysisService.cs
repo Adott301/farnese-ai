@@ -431,16 +431,29 @@ public class LyricsAnalysisService : ILyricsAnalysisService
                 int estIn = Math.Max(1, (int)Math.Ceiling(inChars / 3.5));
                 int estOut = Math.Max(1, (int)Math.Ceiling(content.Length / 3.5));
                 var tokenSource = "estimated";
-                if (result.Metadata != null && result.Metadata.TryGetValue("Usage", out var usageObj) && usageObj != null)
+                if (result.Metadata != null)
                 {
-                    var uType = usageObj.GetType();
-                    var inProp = uType.GetProperty("InputTokenCount") ?? uType.GetProperty("PromptTokenCount");
-                    var outProp = uType.GetProperty("OutputTokenCount") ?? uType.GetProperty("CandidatesTokenCount");
-                    bool gotIn = inProp?.GetValue(usageObj) is int inTok && inTok > 0;
-                    bool gotOut = outProp?.GetValue(usageObj) is int outTok && outTok > 0;
-                    if (gotIn) estIn = (int)inProp!.GetValue(usageObj)!;
-                    if (gotOut) estOut = (int)outProp!.GetValue(usageObj)!;
-                    if (gotIn || gotOut) tokenSource = "usage";
+                    if (result.Metadata.TryGetValue("PromptTokenCount", out var ptObj) && Convert.ToInt32(ptObj) > 0)
+                    {
+                        estIn = Convert.ToInt32(ptObj);
+                        tokenSource = "usage";
+                    }
+                    if (result.Metadata.TryGetValue("CandidatesTokenCount", out var ctObj) && Convert.ToInt32(ctObj) > 0)
+                    {
+                        estOut = Convert.ToInt32(ctObj);
+                        tokenSource = "usage";
+                    }
+                    if (tokenSource == "estimated" && result.Metadata.TryGetValue("Usage", out var usageObj) && usageObj != null)
+                    {
+                        var uType = usageObj.GetType();
+                        var inProp = uType.GetProperty("InputTokenCount") ?? uType.GetProperty("PromptTokenCount");
+                        var outProp = uType.GetProperty("OutputTokenCount") ?? uType.GetProperty("CandidatesTokenCount");
+                        bool gotIn = inProp?.GetValue(usageObj) is int inTok && inTok > 0;
+                        bool gotOut = outProp?.GetValue(usageObj) is int outTok && outTok > 0;
+                        if (gotIn) estIn = (int)inProp!.GetValue(usageObj)!;
+                        if (gotOut) estOut = (int)outProp!.GetValue(usageObj)!;
+                        if (gotIn || gotOut) tokenSource = "usage";
+                    }
                 }
                 LastInputTokens += estIn;
                 LastOutputTokens += estOut;
