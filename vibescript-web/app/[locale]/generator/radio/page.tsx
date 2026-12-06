@@ -18,7 +18,7 @@ import { VariantTabs } from '@/components/editor/VariantTabs';
 import { decodeScriptFromParam, encodeScriptToParam, buildShareUrl } from '@/lib/shareScript';
 import { saveRecentProject, getLocalRecentProjects } from '@/hooks/useRecentProjects';
 import { fetchGeneratedScript } from '@/hooks/useGenerator';
-import { radioScriptOptions, type RadioScriptOptionKey, type ExtractedLyricsMeta, type RadioWarningItem } from '@/hooks/useRadioScript';
+import { radioScriptOptions, type RadioScriptOptionKey, type ExtractedLyricsMeta, type RadioWarningItem, type FlaggedLyricsLine } from '@/hooks/useRadioScript';
 import { useCredits } from '@/ui/CreditContext';
 import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
 import type { MusicTrackDto } from '@/components/shared/MusicLibraryPicker';
@@ -85,6 +85,11 @@ export default function RadioScriptPage() {
     const [radioLoading, setRadioLoading] = useState(false);
     const [radioError, setRadioError] = useState<string | null>(null);
     const [radioUnreliableError, setRadioUnreliableError] = useState(false);
+    const [radioReviewRequired, setRadioReviewRequired] = useState(false);
+    const [radioFlaggedLines, setRadioFlaggedLines] = useState<FlaggedLyricsLine[]>([]);
+    const [radioCreditWaived, setRadioCreditWaived] = useState(false);
+    const [lastRadioRequestId, setLastRadioRequestId] = useState<string | null>(null);
+    const [pendingClientAction, setPendingClientAction] = useState<string | null>(null);
     const [radioCopied, setRadioCopied] = useState(false);
     const [lyricsMeta, setLyricsMeta] = useState<ExtractedLyricsMeta>({
         sourceType: 'manual_input',
@@ -396,6 +401,8 @@ export default function RadioScriptPage() {
     const handleExtractionMeta = (meta: ExtractedLyricsMeta) => {
         setLyricsMeta(meta);
         setRadioUnreliableError(false);
+        setRadioFlaggedLines([]);
+        setRadioCreditWaived(false);
         setRadioError(null);
     };
 
@@ -408,15 +415,22 @@ export default function RadioScriptPage() {
             requiresUserReview: false,
         }));
         setRadioUnreliableError(false);
+        if (lastRadioRequestId) {
+            setPendingClientAction('edited_lyrics');
+        }
     };
 
     const handleFocusLyricsEditor = () => {
+        if (lastRadioRequestId) {
+            setPendingClientAction('clicked_edit_lyrics');
+        }
         setFocusLyricsTrigger((prev) => prev + 1);
     };
 
     // ── Generate: Tab 2 (Tạo Podcast hoàn chỉnh) ──
-    const submitRadioGeneration = async (options?: { forceThemeOnly?: boolean; userTheme?: string }) => {
+    const submitRadioGeneration = async (options?: { forceThemeOnly?: boolean; userTheme?: string; reviewAcknowledged?: boolean }) => {
         const forceThemeOnly = Boolean(options?.forceThemeOnly);
+        const reviewAcknowledged = Boolean(options?.reviewAcknowledged);
         const userTheme = options?.userTheme?.trim();
 
         if (!lyrics.trim() && !(forceThemeOnly && userTheme)) {
@@ -432,6 +446,7 @@ export default function RadioScriptPage() {
         setRadioLoading(true);
         setRadioError(null);
         setRadioUnreliableError(false);
+        setRadioReviewRequired(false);
         try {
             const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
             const token = session?.accessToken || (session as unknown as { token?: string })?.token;
@@ -453,7 +468,10 @@ export default function RadioScriptPage() {
                     source_type: lyricsMeta.sourceType || 'manual_input',
                     confidence: lyricsMeta.confidence || 'high',
                     forceThemeOnly,
+                    reviewAcknowledged,
                     userTheme: forceThemeOnly ? userTheme : undefined,
+                    parentRequestId: lastRadioRequestId ?? undefined,
+                    clientAction: forceThemeOnly ? 'clicked_theme_only' : (pendingClientAction ?? undefined),
                     mood,
                     length,
                     duration: length,
@@ -465,9 +483,14 @@ export default function RadioScriptPage() {
 
             if (!response.ok) {
                 const errJson = await response.clone().json().catch(() => null);
-                if (response.status === 422 && errJson?.code === 'LYRICS_UNRELIABLE') {
+                if (response.status === 422 && (errJson?.code === 'LYRICS_UNRELIABLE' || errJson?.code === 'REVIEW_REQUIRED')) {
                     const baseMsg = errJson.message || tRadio('unreliableLyricsFallback');
                     setRadioUnreliableError(true);
+                    setRadioReviewRequired(errJson?.code === 'REVIEW_REQUIRED');
+                    setRadioFlaggedLines(Array.isArray(errJson.flaggedLines) ? errJson.flaggedLines : []);
+                    if (typeof errJson.requestId === 'string') {
+                        setLastRadioRequestId(errJson.requestId);
+                    }
                     setRadioError(`${baseMsg} ${tRadio('noCreditDeductedNotice')}`);
                     refreshCredits();
                     return;
@@ -489,6 +512,12 @@ export default function RadioScriptPage() {
             setRadioResult(data.script);
             setRadioWarnings(Array.isArray(data.warnings) ? data.warnings : []);
             setRadioWarningCodes(Array.isArray(data.warningCodes) ? data.warningCodes : []);
+            setRadioCreditWaived(Boolean(data.creditWaived));
+            setRadioFlaggedLines([]);
+            setPendingClientAction(null);
+            if (typeof data.requestId === 'string' && data.requestId) {
+                setLastRadioRequestId(data.requestId);
+            }
             setRadioUnreliableError(false);
             refreshCredits();
             await saveRecentProject('radio', data.script, undefined, session?.accessToken, session?.user?.id);
@@ -607,6 +636,7 @@ export default function RadioScriptPage() {
                         onManualEdit={handleManualLyricsEdit}
                         requiresUserReview={lyricsMeta.requiresUserReview}
                         focusLyricsTrigger={focusLyricsTrigger}
+                        flaggedLines={radioFlaggedLines}
                         getFieldValue={getFieldValue}
                         updateField={updateField}
                         isLoading={activeTab === 'text' ? textLoading : radioLoading}
@@ -732,9 +762,13 @@ export default function RadioScriptPage() {
                             warnings={radioWarnings}
                             warningCodes={radioWarningCodes}
                             isUnreliableError={radioUnreliableError}
+                            isReviewRequired={radioReviewRequired}
+                            onContinueReview={() => submitRadioGeneration({ reviewAcknowledged: true })}
                             defaultTheme={lyricsMeta.videoTitle}
                             onEditLyricsClick={handleFocusLyricsEditor}
                             onSubmitThemeOnly={(theme) => submitRadioGeneration({ forceThemeOnly: true, userTheme: theme })}
+                            creditWaived={radioCreditWaived}
+                            onRegenerateFree={() => submitRadioGeneration()}
                             copied={radioCopied}
                             isLoading={radioLoading}
                             onCopy={handleCopyRadio}

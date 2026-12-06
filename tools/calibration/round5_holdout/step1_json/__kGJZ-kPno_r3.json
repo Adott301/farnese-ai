@@ -1,0 +1,29 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "__kGJZ-kPno",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Em hay hỏi anh, rằng: Anh yêu em nhiều không?\nAnh không biết phải nói thế nào để đúng với cảm xúc trong lòng.\nKhi anh nhìn em, là anh thấy cuộc đời anh\nLà quá khứ và cả tương lai, là hiện tại không bao giờ phai.\nTình yêu trong anh vẫn luôn thầm lặng nhưng không có nghĩa không rộng lớn\nChỉ là anh đôi khi khó nói nên lời mong em hãy cảm nhận thôi.\nCao hơn cả núi Dài hơn cả sông Rộng hơn cả đất Xanh hơn cả trời\nAnh yêu em, anh yêu em nhiều thế thôi.\nVượt qua ngọn gió Vượt qua đại dương Vượt qua cả những áng mây thiên đường\nDẫu có nói bao điều, cảm giác trong anh bây giờ có lẽ... Hơn cả yêu.\nAnh vẫn còn nhớ, lần đầu tiên ta gặp nhau\nChẳng biết trước lần đó sẽ là lần cuối anh yêu một ai trên đời.\nAnh không còn mơ, gặp và yêu ai được nữa\nGiờ anh đã có em đây rồi, cùng em đi hết quãng đường đời.\nCảm giác trong anh bây giờ có lẽ... Hơn cả yêu.",
+  "uncertain": [],
+  "main_theme": "Tình yêu sâu sắc, chân thành và vượt mọi giới hạn không thể đo đếm bằng lời",
+  "core_message": "Tình cảm dành cho người thương lớn lao vượt mọi không gian, thời gian và không thể diễn tả hết bằng lời nói.",
+  "emotion_arc": [
+    "bối rối khi được hỏi",
+    "sự chân thành và thầm lặng",
+    "bùng nổ cảm xúc mãnh liệt",
+    "sự gắn bó bền chặt và trọn vẹn"
+  ],
+  "key_images": [
+    "núi",
+    "sông",
+    "đất",
+    "trời",
+    "ngọn gió",
+    "đại dương",
+    "áng mây thiên đường"
+  ],
+  "contradictions": []
+}

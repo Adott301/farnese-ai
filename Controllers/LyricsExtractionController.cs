@@ -63,9 +63,12 @@ public class LyricsExtractionController : ControllerBase
             return BadRequest(new { message = ex.Message });
         }
 
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, ExtractCost);
+            await _creditService.DeductCreditsAsync(userId.Value, ExtractCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -82,34 +85,34 @@ public class LyricsExtractionController : ControllerBase
             var result = await _service.ExtractFromUrlAsync(request.Url, resolvedLang);
             if (result.IsInsufficient)
             {
-                await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+                await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
                 _logger.LogInformation(
-                    "Hoàn {Cost} credit cho user {UserId} do extraction từ URL trả status=insufficient.",
-                    ExtractCost, userId.Value);
+                    "Hoàn {Cost} credit cho user {UserId} do extraction từ URL trả status=insufficient (requestId={RequestId}).",
+                    ExtractCost, userId.Value, requestId);
             }
             return Ok(result);
         }
         catch (ArgumentException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
             _logger.LogWarning(ex, "URL không hợp lệ hoặc bị chặn bảo mật: {Url}", request.Url);
             return BadRequest(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
             _logger.LogWarning(ex, "Lỗi trích xuất lyrics từ URL: {Url}", request.Url);
             return BadRequest(ex.Message);
         }
         catch (TimeoutException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
             _logger.LogWarning(ex, "Timeout khi trích xuất lyrics từ URL: {Url}", request.Url);
             return StatusCode(408, ex.Message);
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
             _logger.LogError(ex, "Lỗi không xác định khi trích xuất lyrics từ URL: {Url}", request.Url);
             return StatusCode(500, ex.Message);
         }
@@ -135,9 +138,12 @@ public class LyricsExtractionController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, ExtractCost);
+            await _creditService.DeductCreditsAsync(userId.Value, ExtractCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -155,10 +161,10 @@ public class LyricsExtractionController : ControllerBase
             var result = await _service.ExtractFromFileAsync(file, resolvedLang, HttpContext.RequestAborted);
             if (result.IsInsufficient)
             {
-                await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
+                await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
                 _logger.LogInformation(
-                    "Hoàn {Cost} credit cho user {UserId} do extraction từ Upload trả status=insufficient.",
-                    ExtractCost, userId.Value);
+                    "Hoàn {Cost} credit cho user {UserId} do extraction từ Upload trả status=insufficient (requestId={RequestId}).",
+                    ExtractCost, userId.Value, requestId);
             }
 
             // Ghi log hoạt động người dùng

@@ -1,0 +1,36 @@
+﻿{
+  "status": "ok",
+  "data_reliability": "low",
+  "reason_if_insufficient": "",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Hôm nay tôi buồn một mình trên phố đông, nơi anh đẹp, ròi sáng long lạnh, những khương mặt lạ lỡ.\nThương trong môi tình của tôi chẳng có phối hồi lạnh này, tôi rất yêu anh sao, anh lại ra đi.\nChờ nhưng sớt mơ qua hay chờ, hình bóng ai kia theo mùa, yêu dấu nay mang nỗi sau.\nĐợi một tiếng yêu đã thân thua, mà bóng nghe sao xa lạ, như ngày hôm nay.\nVà theo tiếng yêu nơi phương trời xa, tạm biệt chuyến, xe anh đi về đâu.\nAnh có ngành mặt lại góc ánh, để nhìn em thêm lớn nữa.\nĐể đường hát hiệu góc phố mình em, buồn ơi có sao vậy quanh lòng em?\nChỉ hôm nay thôi tôi xin nhắc lại, chỉ hôm nay tôi, hôm nay tôi buồn.\nChờ theo những mước mơ, mộ quên đi những tháng năm, mình đã bên nhau nồng nàng.\nVà đây ta đã hứa bên nhau, mà giờ sao như rỗng mây mây, lòng em lua nhau.\nEm nhau, nhau.\nHôm nay thôi tôi buồn.",
+  "chorus_notes": "Các đoạn bắt đầu bằng 'Chờ nhưng sớt mơ qua' và 'Anh có ngành mặt lại' xuất hiện lặp lại trong bài.",
+  "uncertain": [
+    "ròi sáng long lạnh",
+    "khương mặt lạ lỡ",
+    "phối hồi lạnh này",
+    "sớt mơ qua",
+    "nỗi sau",
+    "thân thua",
+    "ngành mặt",
+    "góc ánh",
+    "đường hát hiệu",
+    "mước mơ",
+    "mộ quên đi",
+    "rỗng mây mây",
+    "lua nhau",
+    "Em nhau"
+  ],
+  "main_theme": "Tâm trạng buồn bã, cô đơn và hoài niệm khi đối diện với sự chia ly và những ký ức tình yêu đã qua.",
+  "core_message": "Nỗi buồn đơn độc và sự hụt hẫng khi người mình yêu ra đi để lại bao kỷ niệm dở dang.",
+  "emotion_arc": [
+    "buồn bã",
+    "hụt hẫng",
+    "hoài niệm",
+    "cô đơn"
+  ],
+  "narrator_perspective": "Một người đang trải qua nỗi buồn cô đơn và hướng về người ra đi",
+  "key_images": [],
+  "contradictions": [],
+  "inspiration_angle": "Đối mặt với nỗi buồn và sự trống vắng khi tình yêu phai nhạt."
+}

@@ -1,0 +1,288 @@
+﻿{
+  "lines": [
+    {
+      "line": 1,
+      "status": "ok"
+    },
+    {
+      "line": 2,
+      "status": "ok"
+    },
+    {
+      "line": 3,
+      "status": "suspect"
+    },
+    {
+      "line": 4,
+      "status": "corrupted"
+    },
+    {
+      "line": 5,
+      "status": "ok"
+    },
+    {
+      "line": 6,
+      "status": "suspect"
+    },
+    {
+      "line": 7,
+      "status": "ok"
+    },
+    {
+      "line": 8,
+      "status": "ok"
+    },
+    {
+      "line": 9,
+      "status": "ok"
+    },
+    {
+      "line": 10,
+      "status": "ok"
+    },
+    {
+      "line": 11,
+      "status": "suspect"
+    },
+    {
+      "line": 12,
+      "status": "ok"
+    },
+    {
+      "line": 13,
+      "status": "suspect"
+    },
+    {
+      "line": 14,
+      "status": "suspect"
+    },
+    {
+      "line": 15,
+      "status": "ok"
+    },
+    {
+      "line": 16,
+      "status": "suspect"
+    },
+    {
+      "line": 17,
+      "status": "suspect"
+    },
+    {
+      "line": 18,
+      "status": "suspect"
+    },
+    {
+      "line": 19,
+      "status": "ok"
+    },
+    {
+      "line": 20,
+      "status": "suspect"
+    },
+    {
+      "line": 21,
+      "status": "suspect"
+    },
+    {
+      "line": 22,
+      "status": "ok"
+    },
+    {
+      "line": 23,
+      "status": "suspect"
+    },
+    {
+      "line": 24,
+      "status": "ok"
+    },
+    {
+      "line": 25,
+      "status": "ok"
+    },
+    {
+      "line": 26,
+      "status": "suspect"
+    },
+    {
+      "line": 27,
+      "status": "ok"
+    },
+    {
+      "line": 28,
+      "status": "ok"
+    },
+    {
+      "line": 29,
+      "status": "ok"
+    },
+    {
+      "line": 30,
+      "status": "ok"
+    },
+    {
+      "line": 31,
+      "status": "ok"
+    },
+    {
+      "line": 32,
+      "status": "suspect"
+    },
+    {
+      "line": 33,
+      "status": "corrupted"
+    },
+    {
+      "line": 34,
+      "status": "corrupted"
+    },
+    {
+      "line": 35,
+      "status": "ok"
+    },
+    {
+      "line": 36,
+      "status": "ok"
+    },
+    {
+      "line": 37,
+      "status": "ok"
+    },
+    {
+      "line": 38,
+      "status": "ok"
+    },
+    {
+      "line": 39,
+      "status": "ok"
+    },
+    {
+      "line": 40,
+      "status": "ok"
+    },
+    {
+      "line": 41,
+      "status": "suspect"
+    },
+    {
+      "line": 42,
+      "status": "corrupted"
+    },
+    {
+      "line": 43,
+      "status": "corrupted"
+    },
+    {
+      "line": 44,
+      "status": "suspect"
+    },
+    {
+      "line": 45,
+      "status": "suspect"
+    },
+    {
+      "line": 46,
+      "status": "suspect"
+    },
+    {
+      "line": 47,
+      "status": "ok"
+    },
+    {
+      "line": 48,
+      "status": "ok"
+    },
+    {
+      "line": 49,
+      "status": "ok"
+    },
+    {
+      "line": 50,
+      "status": "suspect"
+    },
+    {
+      "line": 51,
+      "status": "ok"
+    },
+    {
+      "line": 52,
+      "status": "ok"
+    },
+    {
+      "line": 53,
+      "status": "suspect"
+    },
+    {
+      "line": 54,
+      "status": "ok"
+    },
+    {
+      "line": 55,
+      "status": "suspect"
+    },
+    {
+      "line": 56,
+      "status": "ok"
+    },
+    {
+      "line": 57,
+      "status": "ok"
+    },
+    {
+      "line": 58,
+      "status": "suspect"
+    },
+    {
+      "line": 59,
+      "status": "ok"
+    },
+    {
+      "line": 60,
+      "status": "ok"
+    },
+    {
+      "line": 61,
+      "status": "ok"
+    },
+    {
+      "line": 62,
+      "status": "ok"
+    },
+    {
+      "line": 63,
+      "status": "ok"
+    },
+    {
+      "line": 64,
+      "status": "ok"
+    },
+    {
+      "line": 65,
+      "status": "ok"
+    },
+    {
+      "line": 66,
+      "status": "ok"
+    },
+    {
+      "line": 67,
+      "status": "corrupted"
+    },
+    {
+      "line": 68,
+      "status": "suspect"
+    },
+    {
+      "line": 69,
+      "status": "ok"
+    },
+    {
+      "line": 70,
+      "status": "ok"
+    },
+    {
+      "line": 71,
+      "status": "ok"
+    }
+  ]
+}

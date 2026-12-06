@@ -1,0 +1,32 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Sơn Tùng M-TP - Có Chắc Yêu Là Đây",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Thấp thoáng ánh mắt đôi môi mang theo hương mê say\nEm cho anh tan trong miên man quên luôn đi đêm ngày\nChạm nhẹ vội vàng hai ba giây nhưng con tim đâu hay\nBối rối khẽ lên ngôi yêu thương đong đầy thật đầy\nAnh ngẩn ngơ cứ ngỡ\nĐó chỉ là giấc mơ\nAnh ngẩn ngơ cứ ngỡ\nNhư đang ngất ngây trong giấc mơ\nThật ngọt ngào êm dịu đắm chìm phút chốc viết tương tư gieo nên thơ\nCó câu ca trong gió hát ngân nga ru trời mây nhẹ nhàng đón ban mai ngang qua trao nụ cười\nNắng đua chen khoe sắc vui đùa giữa muôn ngàn hoa dịu dàng đến nhân gian âu yếm tâm hồn người\nHình như chính em\nCho anh mong chờ\nHình như chính là em\nCho anh vấn vương\nĐừng thờ ơ xin hãy lắng nghe và giúp anh trả lời đôi điều còn băn khoăn\nCó chắc yêu là đây đây đây\nCó chắc yêu là đây đây\nCó chắc yêu là đây đây đây\nCó chắc yêu là đây đây\nEm lang thang cả ngày trong tâm trí\nĐi không ngừng cả ngày trong tâm trí\nSi mê thêm cuồng quay\nAh uhhhhhhhhhh\nCó chắc yêu là đây\nChắc gì nữa mà chắc\nSáng thì nhớ đêm trắng tương tư còn không phải yêu là gì\nCó chắc yêu là đây\nRồi thắc gì nữa mà mắc\\Đến bên nắm tay nói ra ngay ngồi mơ mộng thêm làm gì\nNhanh chân chạy mua một bó hoa\nThêm luôn một món quà\nKhuôn mặt tươi cười lên vô tư gạt đi lo âu mạnh mẽ nha\nVà rồi bước ra... bước ra... bước ra...\nPlease come to me, come to me, please come to meeeeee...\nM-TP\nMột bài hát dành đến cho tất cả những ai đang yêu, chưa yêu và sẽ được yêu\nHạnh phúc nhaaaa...",
+  "uncertain": [
+    "Thấp thoáng ánh mắttttt",
+    "Có chắc yêu là đâyyy ",
+    "Hạnh phúc nhaaaa ",
+    "nhaaaa"
+  ],
+  "main_theme": "Tâm trạng ngẩn ngơ, bối rối, mong chờ và si mê của chàng trai khi đứng trước tình yêu ngọt ngào",
+  "core_message": "Tình yêu mang đến cảm giác ngọt ngào, bâng khuâng và là động lực để dũng cảm bày tỏ cảm xúc",
+  "emotion_arc": [
+    "bối rối",
+    "ngẩn ngơ",
+    "ngọt ngào",
+    "si mê",
+    "hứng khởi"
+  ],
+  "key_images": [
+    "trời mây",
+    "ban mai",
+    "muôn ngàn hoa",
+    "bó hoa"
+  ],
+  "contradictions": []
+}

@@ -1,0 +1,37 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "RVP5N4QXHeQ",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Từ lúc quên nhau chưa nói một lời gì.\nTỏ tình ta mến nhau\nNhiều đêm ngắm sao mà ước duyên mình bên\nLô suốt đời tình khắc sâu.\nNhớ thương đầy với mộng thấy ai mỉm cười\nLan mối sinh tuyệt vời.\nRồi buồn ơi ánh trăng soi còn đo và nghe\nHơi rõ biết rằng mình vừa\nMơ\nKhi yêu hồn như nỡ hoa xây mộng tuyệt\nVời nắm tương lai trong bàn tay một câu\nNói thôi\nĐôi khi gặp nhau Muốn khơi nhưng rồi lại\nThôi nói ra em ngại mặc thêm gió chúi\nHôm nay nhìn xe kế hoa xui ngược nèo\nĐường gửi thư trao cho người yêu vài câu\nLuyện thương\nHơn hoan hồn như nỡ hoa trông chờ hồi âm\nĐắng cay trong lòng chỉ thấy thiếp\nHồng\nChiều tím không mây, đường cũ bước lần\nVề buồn nghe say dứt\nNhìn xe kết hoa màu trắng ngỡ rằng mình\nMơ pháo hồng nhuộm tin đường\nLá thu chậm rơi từng Lá nghe buồn buồn\nTường bước ai tìm về.\nMở rộng vòng tay đón anh những\nSầu dâng lên tim biết bao giờ cho\nKhôi. ơi.",
+  "uncertain": [
+    "Bệnh viện thẩm mỹ hiệp lợi hân hạnh tài",
+    "Trợ chương trình này",
+    "Lô suốt đời",
+    "Lan mối sinh tuyệt vời",
+    "còn đo và nghe",
+    "Hơi rõ biết rằng mình vừa",
+    "mặc thêm gió chúi",
+    "xe kế hoa xui ngược nèo",
+    "Đường gửi thư",
+    "Luyện thương",
+    "Hơn hoan",
+    "say dứt",
+    "tin đường",
+    "Tường bước ai tìm về",
+    "biết bao giờ cho\nKhôi",
+    "Quang Lê Official",
+    "Subscribe",
+    "Official"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

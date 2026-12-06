@@ -1,0 +1,34 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Hoàng Thùy Linh - See Tình (auto)",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Sao mới gặp lần đầu mà đầu mình quay\nQuay Anh ơi anh à Anh B bùa gì mà lại\nLàm em yêu vậy Bê B bê bê em nói từ đâu\nBaby you mai đi coi ngày xem cái ngày\nNào thì nhà mình đóng con này nếu như\nMột câu nói Có thể khiến anh\nVui sẽ rút ngày luôn nói không ngừng để\nAnh\nCười nếu em làm như thế trong em có hâm\nKhông đi đi điề lắm đem ngay vô nhà\nThương đem ngay vô nhà thương đem ngay\nVô nhà anh đến\nThương giây phút em gặp anh là em biết\nEm suy tìnhtăng tăng\nTình tăng tình tình tình tang tang tang\nGiây phút em gặp anh là em biết em gì\nTình tình Đường Tình toà toan tính toà\nTình mình tình tan tan tan\nTình Anh Tính Sao giờ đây anh tính\nSao Anh tính sao giờ để anh tính giới\nĐâu thì tới tới đâu thì tới em cũng\nChẳng biết tới đâu Nếu yêu là khó không\nYêu cũng khó em cũng chẳng biết thế nào\nHôm nay T cực tím xuyên ca trờ đêm anh\nNhư T cực hiếm xuyên m vào\nTim chết em rồi y y chết thật\nThôi Nếu như một câu nói Có thể khiến\nAnh\nVui nói thêm một câu nữa có khi khiến\nAnh buồn\nNếu em làm như thế trong em có hâm không\nĐiề đi điên lắ ng ngay vô nhà thương đê\nNgay vô nhà thương đem n vô nhà anh đế\nThương giây phút em gặp anh là em biết\nEm Su tìnhtang tang tính\nTang tình tình tình tang tang tang giây\nPhút em gặp anh là em biết em x tình\nTình Đường Tình toan toan tính toan tình\nMình tình tan tan tan\nAnh tính sao giờ để anh tính\nSao Anh tếng sao rồi Đ anh tếng sao\nAnh tính sao giờ để anh tính\nSao Anh tếng sao rồi Để anh tếng sao",
+  "uncertain": [
+    "đầu mình quay",
+    "Bê B bê bê",
+    "đóng con này",
+    "rút ngày luôn",
+    "điề lắm",
+    "gì\nTình tình Đường Tình toà toan tính toà",
+    "tính giới",
+    "T cực tím xuyên ca trờ đêm",
+    "T cực hiếm xuyên m",
+    "đê\nNgay vô nhà thương đem n vô nhà anh đế",
+    "tếng sao rồi Đ anh tếng sao",
+    "tếng sao rồi Để anh tếng sao",
+    "lắ ng",
+    "tếng",
+    "Đ anh tếng"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

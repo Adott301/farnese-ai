@@ -185,15 +185,19 @@
     "charCount": "{count} characters",
     "unreliableErrorTitle": "Lyrics reliability check failed (no credits deducted)",
     "editLyricsBtn": "Edit lyrics",
+    "continueWithLyricsBtn": "Continue with these lyrics",
+    "reviewRequiredTitle": "Please review lyrics before generating (no credits deducted)",
     "useGeneralThemeBtn": "Write by general theme",
     "themeCostHint": "Cost: {cost} credits will be deducted when generating by general theme.",
     "themeInputPlaceholder": "Enter a theme (e.g. bittersweet spring breakup, longing and acceptance)",
     "submitThemeBtn": "Generate script",
     "generatingThemeBtn": "Generating...",
-    "charCountTitle": "Current script character count"
+    "charCountTitle": "Current script character count",
+    "regenerateFreeBtn": "Regenerate free"
   },
   "RadioWarnings": {
     "THEME_ONLY_NOTICE": "Written based on your topic, not from song lyrics.",
+    "REVIEW_IGNORED_THEME_MODE": "The lyrics had too many unclear sections (v1.1 >= 30%), so the system automatically switched to theme mode to avoid fabricated details.",
     "WHISPER_LOW_CONFIDENCE": "STRONG WARNING: Lyrics were auto-transcribed via Whisper (low confidence) and may differ significantly from the real song. Please review carefully before recording.",
     "LYRICS_REVIEW_NEEDED": "Some lyric phrases were unclear ({sample}). You can review the original lyrics to refine the script.",
     "LYRICS_REVIEW_NEEDED_WITH_EXTRA": "Some lyric phrases were unclear ({sample} and {extraCount} more). You can review the original lyrics to refine the script.",
@@ -207,6 +211,7 @@
     "SCRIPT_RETRY_INCOMPLETE": "A few phrasing details could not be automatically refined; please give the script a quick read before recording.",
     "SCRIPT_REPEAT_OR_LENGTH_REVIEW": "A few sentences or words may be slightly repetitive or long; feel free to trim before recording.",
     "SCRIPT_STRUCTURE_REVIEW": "Some phrasing may differ slightly from the suggested structure; feel free to lightly adjust before recording.",
+    "SCRIPT_QUALITY_NOTICE": "The script still had automatic quality issues after 2 revision rounds, so NO credits were deducted — you can regenerate for free.",
     "LYRICS_HIGH_BIGRAM_OVERLAP": "Phrase overlap with the source lyrics reached {percent} (> 40%); consider paraphrasing slightly for a more natural delivery."
   },
   "VoiceOver": {
@@ -370,7 +375,9 @@
     "errorUnsupportedFormat": "File format not supported. Please choose Video/Audio (MP4, MP3...) or Documents (PDF, TXT...).",
     "errorFileTooLargeMedia": "Media file exceeds the maximum 50MB limit. Please select a smaller file.",
     "errorFileTooLargeDoc": "Document file exceeds the maximum 10MB limit.",
-    "reviewRequiredBanner": "These lyrics were auto-extracted with low confidence and may differ from the original. Please review and edit them before generating."
+    "reviewRequiredBanner": "These lyrics were auto-extracted with low confidence and may differ from the original. Please review and edit them before generating.",
+    "flaggedLinesSummary": "Found {count} unreliable lines (highlighted in amber below).",
+    "jumpNextFlaggedLine": "Jump to next flagged line"
   },
   "MusicPicker": {
     "title": "Background Music Library",

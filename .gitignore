@@ -98,3 +98,5 @@ wwwroot/models/*.bin
 wwwroot/uploads/
 wwwroot/audio/history/
 
+
+pg_embed/

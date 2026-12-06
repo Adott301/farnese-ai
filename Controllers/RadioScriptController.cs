@@ -82,7 +82,14 @@ public class RadioScriptController : ControllerBase
         }
         catch (UnreliableLyricsException ex)
         {
-            return UnprocessableEntity(new { code = "LYRICS_UNRELIABLE", message = ex.Message, uncertainRatio = Math.Round(ex.UncertainLineRatio, 3) });
+            return UnprocessableEntity(new
+            {
+                code = ex.ErrorCode,
+                message = ex.Message,
+                uncertainRatio = Math.Round(ex.UncertainLineRatio, 3),
+                requestId = ex.RequestId ?? HttpContext.TraceIdentifier,
+                flaggedLines = ex.FlaggedLines
+            });
         }
         catch (UnauthorizedAccessException ex)
         {

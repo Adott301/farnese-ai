@@ -1,0 +1,23 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "QQrnrBq9yYg",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Giờ người đang bước bên ai không phải ai.\nGiờ người đang xây bên ai không phải ai.\nChắc do anh vô tâm hay tim em đã phai phôi nhạt nhòa.\nGiờ người bên ai anh mong em sẽ vui.\nGiờ người bên ai anh mong em bình yên.\nĐể em thôi bận lòng, anh sẽ xa đi vì em.\nKhép kín ký ức ấy vào tim. Anh khép kín những nỗi nhớ đong đầy. Để ngày dài cho em mãi, anh sẽ thôi không u sầu.\nCho anh thôi không nghĩ về em và cho anh thôi thao thức đêm dài. Giờ còn ai kề bên, còn ai đêm thâu nồng say.\nLời của ai ta đã cùng nhau. Kề vai bên hiên trao chiếc hôn đầu. Sao giờ xa xôi quá, hai đứa hai nơi phương trời.\nAnh hoang mang nơi đáy vực sâu. Từ khi em xa anh mang nỗi đau. Muộn màng nhưng anh biết em đã thôi không còn yêu.\nKhép kín ký ức ấy vào tim. Anh khép kín những nỗi nhớ đong đầy. Để ngày dài trôi mãi, anh sẽ thôi không u sầu.\nCho anh thôi không nghĩ về em. Và cho anh thôi ngóng trông đêm dài. Mặc thương tiếc hoài, mãi nhớ đôi vai mai mơ bên ai.\nLời của ấy ta đã cùng nhau. Kề vai bên hiên trao chiếc hôn đầu. Sao giờ xa xôi quá, hai đứa hai nơi phương trời.\nAnh hoang mang nơi đáy vực sâu. Khi em xa anh mang nỗi đau. Không, không còn bên em nữa.\nGiờ người đang bước bên ai không phải anh.\nGiờ người đang xây bên ai không phải anh.\nChắc do anh vô tâm hay tình em đã phải phôi nhạt nhòa.\nGiờ người bên ai anh mong em sẽ vui.\nGiờ người bên ai anh mong em bình yên.\nĐể em thôi bận lòng, anh sẽ xa đi vì em.",
+  "uncertain": [
+    "không phải ai",
+    "Lời của ấy"
+  ],
+  "main_theme": "Tâm trạng đau khổ, tiếc nuối khi người yêu bước đi với người khác, trải qua dằn vặt nhưng cuối cùng vẫn chọn buông tay và chúc phúc cho người ra đi.",
+  "core_message": "Chấp nhận nỗi đau khi tình yêu phai nhạt và chủ động buông tay để người mình yêu được bình yên.",
+  "emotion_arc": [
+    "buồn bã, hụt hẫng",
+    "đau đớn, hoang mang",
+    "chấp nhận và buông tay"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

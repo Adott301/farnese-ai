@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { 
     Check, Copy, Share2, AlertCircle, Download, 
@@ -17,9 +17,13 @@ export interface RadioScriptOutputProps {
     warnings?: string[];
     warningCodes?: RadioWarningItem[];
     isUnreliableError?: boolean;
+    isReviewRequired?: boolean;
+    onContinueReview?: () => void;
     defaultTheme?: string;
     onEditLyricsClick?: () => void;
     onSubmitThemeOnly?: (userTheme: string) => void;
+    creditWaived?: boolean;
+    onRegenerateFree?: () => void;
     copied:    boolean;
     isLoading: boolean;
     onCopy:    () => void;
@@ -49,9 +53,13 @@ export function RadioScriptOutput({
     warnings,
     warningCodes,
     isUnreliableError,
+    isReviewRequired,
+    onContinueReview,
     defaultTheme,
     onEditLyricsClick,
     onSubmitThemeOnly,
+    creditWaived,
+    onRegenerateFree,
     copied,
     isLoading,
     onCopy,
@@ -61,17 +69,12 @@ export function RadioScriptOutput({
     const tWarnings = useTranslations('RadioWarnings');
     const [shared, setShared] = useState(false);
     const [exported, setExported] = useState(false);
-    const [showThemeInput, setShowThemeInput] = useState(false);
-    const [themeInput, setThemeInput] = useState('');
+    const [openedThemeError, setOpenedThemeError] = useState<string | null>(null);
+    const [themeInputDraft, setThemeInputDraft] = useState<string | null>(null);
     const editorRef = useRef<ScriptEditorHandle>(null);
 
-    useEffect(() => {
-        if (!isUnreliableError) {
-            setShowThemeInput(false);
-        } else if (defaultTheme && !themeInput) {
-            setThemeInput(defaultTheme);
-        }
-    }, [isUnreliableError, defaultTheme]);
+    const showThemeInput = Boolean(isUnreliableError) && openedThemeError === (error ?? '__unreliable__');
+    const themeInput = themeInputDraft ?? defaultTheme ?? '';
 
     const params = useParams();
     const locale = (params?.locale as string) || 'vi';
@@ -193,9 +196,11 @@ export function RadioScriptOutput({
                         <AlertCircle className="size-4 shrink-0 mt-0.5" />
                         <div className="min-w-0 flex-1 space-y-2">
                             <strong className="font-semibold block">
-                                {isUnreliableError
-                                    ? tOutput('unreliableErrorTitle')
-                                    : tOutput('errorTitle')}
+                                {isReviewRequired
+                                    ? tOutput('reviewRequiredTitle')
+                                    : (isUnreliableError
+                                        ? tOutput('unreliableErrorTitle')
+                                        : tOutput('errorTitle'))}
                             </strong>
                             <p>{error}</p>
 
@@ -213,10 +218,20 @@ export function RadioScriptOutput({
                                                 {tOutput('editLyricsBtn')}
                                             </button>
                                         )}
+                                        {isReviewRequired && onContinueReview && (
+                                            <button
+                                                type="button"
+                                                onClick={onContinueReview}
+                                                disabled={isLoading}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/60 bg-amber-500/20 px-3 py-1.5 text-xs font-medium text-amber-950 dark:text-amber-100 hover:bg-amber-500/30 transition disabled:opacity-50"
+                                            >
+                                                {tOutput('continueWithLyricsBtn')}
+                                            </button>
+                                        )}
                                         {onSubmitThemeOnly && (
                                             <button
                                                 type="button"
-                                                onClick={() => setShowThemeInput(true)}
+                                                onClick={() => setOpenedThemeError(error ?? '__unreliable__')}
                                                 disabled={isLoading}
                                                 className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition disabled:opacity-50"
                                             >
@@ -235,7 +250,7 @@ export function RadioScriptOutput({
                                                 <input
                                                     type="text"
                                                     value={themeInput}
-                                                    onChange={(e) => setThemeInput(e.target.value)}
+                                                    onChange={(e) => setThemeInputDraft(e.target.value)}
                                                     placeholder={tOutput('themeInputPlaceholder')}
                                                     className="flex-1 rounded-lg border border-input bg-background px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
                                                 />
@@ -278,6 +293,19 @@ export function RadioScriptOutput({
                             <span>{w}</span>
                         </div>
                     ))}
+                    {(creditWaived || warningCodes?.some((wc) => wc.code === 'SCRIPT_QUALITY_NOTICE')) && onRegenerateFree && (
+                        <div className="pt-1.5">
+                            <button
+                                type="button"
+                                disabled={isLoading}
+                                onClick={onRegenerateFree}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90 transition disabled:opacity-50"
+                            >
+                                <Sparkles className="size-3.5" />
+                                {tOutput('regenerateFreeBtn')}
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
 

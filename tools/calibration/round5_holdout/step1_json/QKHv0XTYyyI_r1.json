@@ -1,0 +1,32 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "QKHv0XTYyyI",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Cô Giao nước mắt lặng thầm nhìn nhau nghe nhói lòng, biết nói chỉ đây một câu trước khi bịt linh.\nChưa buồn nghe nào buông lơ chút ánh sáng nhạt nòa, tựa như níu kéo bước trên người đi.\nHãy cô nhắm mắt kiểm đường vượt qua cơn báo lòng, hãy cô quên nhau dù cho xa xa lời rơi.\nNãy lẽ cuộc tình trong cơn hấp hói chút mặt nhau, người hãy hôn nhau đi lần cuối.\nTha như thế, thà dành như thế, thà đừng cố níu kéo nát tàn lòng nhau chỉ hơi em.\nTha như thế, thà dành như thế, thà đừng nhấp đến nữa nhưng ngân tình đã quay phai, dẫn mơ qua rồi.\nTrên còn gì, ta biết trên còn gì, cho nhau nữa đau, dù còn tình đã tàn, thôi ta cùng đành chi tài.",
+  "uncertain": [
+    "bịt linh",
+    "buông lơ chút ánh sáng nhạt nòa",
+    "kiểm đường",
+    "báo lòng",
+    "hấp hói",
+    "chút mặt nhau",
+    "chỉ hơi em",
+    "nhấp đến nữa",
+    "ngân tình đã quay phai",
+    "dẫn mơ qua rồi",
+    "chi tài"
+  ],
+  "main_theme": "Cuộc chia tay đầy đau đớn và nuối tiếc trong tình yêu",
+  "core_message": "Thà buông tay nhau trong đau thương còn hơn cố chấp níu kéo để làm nát tàn lòng nhau.",
+  "emotion_arc": [
+    "đau lòng",
+    "nuối tiếc",
+    "tuyệt vọng"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

@@ -1,0 +1,41 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Như Quỳnh - Duyên Phận (auto)",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Phận là con gái chưa một lần yêu ai. Nhìn về tương lai mà thấy như sông rộng đường dài.\nCạnh nhà neo đơn bầy em chưa lớn trĩu đôi vai gánh nhọc nhằn.\nThầy mẹ thương em nhớ tìm người xe duyên lòng cầu mong em đậu bến cho yên một bóng thuyền.\nLửa đôi tình duyên còn chưa lưu luyến sợ người ta đến em khóc sau bao lời.\nChưa yêu lần nào biết ra làm sao biết trong tình yêu như thế nào.\nSóng sâu là bao nào đo được đâu lòng người ta ai biết có dài lâu.\nQua bao thời gian sống trong bình an lỡ yêu người ta gieo trái ngang.\nNông sâu tùy sông làm sao mà trông chưa đỗ bến biết nơi nào đục trong.\nRồi người ta đến theo họ hàng đôi bên một ngày nên duyên một bước em nên người vời.\nBỏ lại sau lưng bầy em ngơ ngác đứng trông theo mịt mùng.\nThầy mẹ vui hơn mà lệ tràn rưng rưng dặn dò con yêu phải sống theo gia đạo bên chồng.\nBước qua dòng sông hỏi từng con sóng đời người con gái không muốn yêu ai.\nChưa yêu lần nào biết ra làm sao biết trong tình yêu như thế nào.\nSóng sâu là bao nào đo được đâu lòng người ta ai biết có dài lâu.\nQua bao thời gian sống trong bình an lỡ yêu người ta gieo trái ngang.\nNông sâu tùy sông làm sao mà trông chưa đỗ bến biết nơi nào đục trong.\nRồi người ta đến theo họ hàng đôi bên một ngày nên duyên một bước em nên người vời.\nBỏ lại sau lưng bầy em ngơ ngác đứng trông theo mắt đượm buồn.\nThầy mẹ vui hơn mà lệ tràn rưng rưng dặn dò con yêu phải sống theo gia đạo bên chồng.\nBước qua dòng sông hỏi từng con sóng đời người con gái không muốn yêu ai được.",
+  "uncertain": [
+    "đường Ra",
+    "néo đơn",
+    "bây em",
+    "chiếu",
+    "thầy mẹ thương em nhớ tim người sẽ duyên",
+    "đầu bến",
+    "Lửa đôi",
+    "Sống sâu là bảo nào đó được đâu",
+    "reo trái ngà",
+    "Nồng sâu tùy sống làm sao mà trống chưa Đổ bên biết nơi nào đục Trắng",
+    "Đối bên",
+    "mặt đường buồn",
+    "m lễ tràn dưng dưng dặn Do con yêu",
+    "bên Trong",
+    "dòng sống",
+    "con sống đời",
+    "treo trái nhà",
+    "trồng chưa Đổ bên biết nơi nào đục Trâu",
+    "mắt đựng Bùn",
+    "Thời mẹ vui hơn mà lễ trang dưng dưng Dặn do Con yêu"
+  ],
+  "main_theme": "Tâm sự của người con gái trước ngưỡng cửa hôn nhân với nhiều nỗi lo âu và sự bị động trong duyên phận.",
+  "core_message": "Số phận người con gái như cánh thuyền trôi giữa dòng đời, đục trong khó đoán khi bước sang trang mới của cuộc đời.",
+  "emotion_arc": [
+    "lo âu",
+    "bỡ ngỡ",
+    "bùi ngùi"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

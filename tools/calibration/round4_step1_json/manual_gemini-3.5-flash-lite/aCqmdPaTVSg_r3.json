@@ -1,0 +1,25 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Wren Evans - Tò Te Tí",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Đêm nay mình Loi Choi\nNhững câu ca này giữ mãi mãi trên đôi môi\nEm đâu còn lẻ loi\nVề bên đây với anh\nTa tò te tí\nMột khi em đã tới em sẽ không thể rút lui\nNgười hãy để cho anh giữ chân em lại\nNhưng mà người hãy nói em muốn ở lại\nĐể mình khỏi phải nghĩ suy\nEm sẽ không bao giờ quên đi hôm nay đâu\nVì lần đâu tiên được vui bên ai\nEm buông đôi tay\nBỏ lại đằng sau quá khứ\nNhưng nếu mai cảm xúc em phai nhoà\nCó ai khiến em buồn\nThì một hai ba ta cất to lên là\nTò te tí te te\nTò te tí tò te te\nLà quên đi những u sầu\nLà quên đi những nghi ngờ\nVì hôm nay ta sẽ là những dân chơi\nKhông nghe một ai lí do\nGiơ tay\nNếu em buồn hôm nay\nGiơ tay\nNếu em cần có ai ở bên cạnh em\nNắm đôi tay của em không chia li\nNgười tin anh đi anh đích thân là dân chơi là dân chơi và\nAnh không ngoan không hư anh chỉ loi choi\nMột kẻ mộng mơ chỉ sống đam mê âm nhạc\nVà để tôi cho em thấy những phép màu\nBao nhiêu đêm anh ôm ước mơ\nKhông cần một ai chỉ cho anh thấy\nChỉ có chính em\nNgười duy nhất thấy tương lai sau này\nLà bài ca những con người\nMà tôi yêu nhất trên đời\nTặng cho em\nCho những người đã luôn tin tôi\nTin vào một lối chơi",
+  "uncertain": [],
+  "main_theme": "Tận hưởng khoảnh khắc hiện tại, gạt bỏ u sầu và tìm thấy sự gắn kết, đồng điệu qua âm nhạc.",
+  "core_message": "Âm nhạc và sự đồng hành có thể xua tan mọi u sầu, mang lại niềm vui để tự do tận hưởng hiện tại.",
+  "emotion_arc": [
+    "hứng khởi",
+    "thoải mái, sẻ chia",
+    "tự do, gắn kết"
+  ],
+  "key_images": [
+    "đôi môi",
+    "đôi tay",
+    "âm nhạc",
+    "ước mơ"
+  ],
+  "contradictions": []
+}

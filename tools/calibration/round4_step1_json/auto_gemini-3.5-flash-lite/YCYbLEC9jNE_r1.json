@@ -1,0 +1,32 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Vũ. - Bước Qua Mùa Cô Đơn (auto)",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Chào Cơn Mưa làm sao cứ kéo ta quay lại\nNhững rung động con tim từ lần đầu hai\nTa gặp gỡ\nTôi trao hàng cây làm sao cố níu tay\nNhau lại để thấy nồng nàn đang về chuyện\nĐôi mắt em\nChợt nhìn đôi bàn tay em run nắm lấy bờ\nVai rất lâu\nCuối thu với anh là ngày khiến ai hàng\nMình Rối Bời Vì ngày ấy gặp nhau không\nAi dám nói một câu trao nhau\nCứ đắm đuối cứ thế hát bài hát Chia Xa\nMùa thu rơi vào Em vào trong giấc mơ hôm\nQua\nMùa thu ở mình em rời xa vòng tay vội vã\nLời em nói ngày xưa đâu đây\nVẫn âm thầm\nĐến bao giờ\nDặn lòng anh không mong nhớ\nMùa thu rơi vào Em vào trong chiếc hôn\nNgây thơ\nMùa thu khóm cả đời vì em giờ đây còn\nMãi\nNgày mai kia nếu có phút giây vô tình\\Thấy nhau sẽ nói câu gì hay ta chỉ nhìn\nLặng lẽ\nĐi qua",
+  "uncertain": [
+    "lần đầu hai",
+    "chuyện\nĐôi mắt em",
+    "khiến ai hàng\nMình Rối Bời",
+    "Mùa thu ở mình em",
+    "Mùa thu khóm cả đời",
+    "cuộc không\nBên này nhé",
+    "thiết tha yêu mi rối vơi",
+    "Sài Gòn\nGiấc mơ hôm qua",
+    "ở Bình An",
+    "Hãy tha chỉ nhìn"
+  ],
+  "main_theme": "Nỗi niềm hoài niệm về mùa thu và mối tình qua đi, đan xen giữa ký ức ngọt ngào và sự lãng quên lặng lẽ",
+  "core_message": "Hoài niệm về những rung động mùa thu cũ và sự bẽ bàng khi đối diện với khoảng cách",
+  "emotion_arc": [
+    "hoài niệm",
+    "bồi hồi",
+    "tiếc nuối",
+    "lặng lẽ"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

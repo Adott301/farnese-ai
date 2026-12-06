@@ -230,9 +230,12 @@ public class AudioController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, MixAudioCost);
+            await _creditService.DeductCreditsAsync(userId.Value, MixAudioCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -262,19 +265,19 @@ public class AudioController : ControllerBase
         }
         catch (FileNotFoundException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost);
+            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost, requestId);
             _logger.LogWarning(ex, "Không tìm thấy file tài nguyên khi trộn âm thanh.");
             return NotFound(ex.Message);
         }
         catch (FormatException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost);
+            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost, requestId);
             _logger.LogWarning(ex, "Dữ liệu Base64 của Voice-Over không đúng định dạng.");
             return BadRequest("Dữ liệu Base64 của giọng đọc không hợp lệ.");
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost);
+            await _creditService.RefundCreditsAsync(userId.Value, MixAudioCost, requestId);
             _logger.LogError(ex, "Lỗi khi xử lý trộn âm thanh qua FFmpeg.");
             return StatusCode(500, $"Đã xảy ra lỗi khi trộn âm thanh: {ex.Message}");
         }

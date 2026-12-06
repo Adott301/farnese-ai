@@ -1,0 +1,34 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "wHF3Jv6Gk2o",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Sau tất cả mình lại trở về với nhau tựa\nNhư chưa bắt đầu.\nTựa như ta vừa mới quen\nSau tất cả lòng chẳng hề đối thay từng\nXa lìa khiến con tim bồi hồi và ta lại\nCần nhau hơn nữa.\nCó những lúc đôi ta giận hơn thầm trách\nNhau không một ai nói điều gì.\nThời gian cứ chậm lại từng giây phút sao\nQuá dài để khiến anh nhận ra mình cần em\nHơn.\nTình yêu cứ thế đông đầy trong anh từng\nNgày. Vì quá yêu em nên không thể làm gì\nKhác chỉ cần ta mãi luôn dành cho nhau\nNhững chân thành. Mọi khó khăn cũng chỉ\nLà tự thánh.\nVì trái tim ta đôn luôn thuộc về nhau.\nSau tất cả\nMình lại trùng lối đi đoạn đường ta có\nNhau. Bàn tay nắm chặt ấy lâu\nDo tất cả.\nMình cùng nhau sẽ chia buồn phiên không\nThể khiến đôi tim nhàn nhoa. Và ta lại\nGần nhau hơn nữa.\nThời gian cứ trậm lại từng giây phút sao\nQuá dài\nĐể khiến anh nhận ra mình cần em hơn\nTình yêu cứ thế đầy trong anh từng ngày\nThì quá yêu em nên không thể làm gì cả\nChỉ cần ta mãi tuần dành cho nhau Những\nChân thành mọi khó khăn cũng chỉ là từ\nYeah\nVì trái tim ta luôn luôn thuốc về nhau\nGiữ chặt bàn tay\nMình cùng nhau đi hết bao tháng ngày.\nMọi điều gian khó ta luôn vượt qua để\nKhiến ta nhận ra mình cần nhau hơn.\nTình yêu cứ thế lòng đầy trong anh từng\nNgày\nVì quá yêu em nên không thể làm gì khác\nChỉ cần ta mãi luôn dành cho nhau những\nChân thành mọi khó khăn cũng chỉ là thư\nThái.\nÌ trái tim taô luôn\nThuốc về nhau\nĐược anh ngồi đây trong bao nhung nhớ\nMãi đợi chờ\nLời hẹn ước khi xương người trao cho anh\nVớ tan rồi người ơi bao yêu thương giờ\nNhư cơn gió mắt của bề giữa cơn mưa mùa\nĐông mơ vơ anh khóc mãi thôi mùa đông\nHơi\nXin em quay bên cành anh đi người ơi. ơi\nAnh sẽ đợi\nĐời",
+  "uncertain": [
+    "đối thay",
+    "đôn luôn",
+    "Do tất cả",
+    "sẽ chia buồn phiên",
+    "nhàn nhoa",
+    "trậm lại",
+    "tuần",
+    "thuốc về nhau",
+    "từ thư\nThái",
+    "Ì trái tim taô luôn",
+    "xương người",
+    "Vớ tan",
+    "mắt của bề",
+    "mơ vơ",
+    "quay bên cành anh đi"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

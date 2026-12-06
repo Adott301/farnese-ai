@@ -32,6 +32,12 @@ export interface RadioWarningItem {
     message?: string;
 }
 
+export interface FlaggedLyricsLine {
+    lineNo: number;
+    text: string;
+    status: string;
+}
+
 export interface ExtractedLyricsMeta {
     lyricsRaw?: string;
     sourceType?: string;

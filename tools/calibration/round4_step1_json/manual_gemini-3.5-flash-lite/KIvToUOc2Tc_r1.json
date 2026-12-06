@@ -1,0 +1,28 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Sơn Tùng M-TP - SUPERCAR",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Uh áo da kính đen khiến em mê tít\nVít ga lắc vai lái theo nhịp beat\nTiếng bass xé toang bóng đêm it’s lit\nTới đê\nVặn âm thanh lớn lên nào\nTa sắp quẩy hết cỡ, chẳng cần giới hạn\nCho đến khi thời gian cạn kiệt\nChẳng ai muốn dừng lại\nĐến lúc cháy hết mình rồi\nNào, các cô nàng của anh đâu rồi?\nĐồ uống đã đầy bàn\nGiơ tay lên, màn đêm thuộc về chúng ta\nSống hết mình trong từng khoảnh khắc\nChẳng có luật lệ, chỉ có anh và em\nNhảy như thể ta sẽ chẳng bao giờ chết\nOh, vặn nhạc lớn hơn nữa đi\nKhi bass dội xuống, ta sẽ khiến mặt đất rung chuyển\nChẳng có luật lệ, chỉ có anh và em\nTa sinh ra để cháy hết mình với cuộc vui\nNào, lùi lại đây và lắc hông theo nhịp\nEm ơi, tăng tốc lên và...\nNhảy như một siêu sao\nLướt đi trên chiếc siêu xe\nNhìn xem, anh đã nâng tầm cuộc chơi\nEm cứ lắc lư theo điệu nhạc\nNhư một siêu sao\nAnh đã nâng tầm cuộc chơi, giờ hãy tăng tốc như chiếc xe đua\nCứ thế lao đi như một chiếc xe tốc độ\nLướt đi như một chiếc siêu xe\nTới đê, tới đê\nEm yêu, cứ lùi lại đây và lắc hông theo nhịp\nTới đê, tới đê\nGa lên nữa đi\nTăng nhịp lên, nhảy thật sát cùng nhau\nTới đê, tới đê\nLùi lại, uyển chuyển theo điệu nhạc\nCuộc vui này không bỏ lại một ai\nVà ta sẽ cháy hết mình, bất kể đã quá giờ\nKhông cần chia bill, anh em đến đây là để chơi hết mình\nĐêm còn dài, cứ mặc thời gian trôi\nKhi tiền chất thành xấp, ai cũng muốn ở lại\nKhi DJ lên nhạc, tất cả cứ thế mà cháy\nChuyện gì đang diễn ra thế này?\nNgày nào cũng như ngày hội\nMàn đêm thuộc về chúng ta\nTiền cứ thế tuôn ra, chẳng cần đắn đo\nChuyện gì đang diễn ra thế này?\nLại lên thêm vài chai\nXoay ngược vành mũ ra sau, rồi em...",
+  "uncertain": [
+    "bass",
+    "it’s lit"
+  ],
+  "main_theme": "Bầu không khí cuồng nhiệt, năng lượng cao và sự tận hưởng hết mình trong các buổi tiệc đêm qua hình tượng tốc độ và siêu xe",
+  "core_message": "Sống hết mình trong từng khoảnh khắc của hiện tại, gạt bỏ mọi giới hạn và tận hưởng cuộc vui thăng hoa cùng âm nhạc",
+  "emotion_arc": [
+    "hứng khởi",
+    "cuồng nhiệt",
+    "bùng nổ"
+  ],
+  "key_images": [
+    "áo da kính đen",
+    "siêu xe",
+    "chiếc xe đua",
+    "vành mũ"
+  ],
+  "contradictions": []
+}

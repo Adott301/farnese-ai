@@ -1,7 +1,9 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.SemanticKernel;
 using Microsoft.SemanticKernel.ChatCompletion;
 using Microsoft.SemanticKernel.Connectors.Google;
@@ -20,6 +22,16 @@ public interface ILyricsAnalysisService
         string? sourceType = null,
         string? confidence = null,
         CancellationToken cancellationToken = default);
+
+    Task<LyricsAnalysis> AnalyzeLyricsAsync(
+        string rawLyrics,
+        string? videoTitle,
+        string? platform,
+        string? sourceType,
+        string? confidence,
+        bool bypassCache,
+        CancellationToken cancellationToken = default)
+        => AnalyzeLyricsAsync(rawLyrics, videoTitle, platform, sourceType, confidence, cancellationToken);
 }
 
 public class InsufficientLyricsException : InvalidOperationException
@@ -30,14 +42,27 @@ public class InsufficientLyricsException : InvalidOperationException
     }
 }
 
+public sealed record FlaggedLyricsLineDto(int LineNo, string Text, string Status);
+
 public class UnreliableLyricsException : InvalidOperationException
 {
+    public string ErrorCode { get; }
     public double UncertainLineRatio { get; }
+    public IReadOnlyList<FlaggedLyricsLineDto> FlaggedLines { get; }
+    public string? RequestId { get; }
 
-    public UnreliableLyricsException(string message, double uncertainLineRatio)
+    public UnreliableLyricsException(
+        string message,
+        double uncertainLineRatio,
+        IReadOnlyList<FlaggedLyricsLineDto>? flaggedLines = null,
+        string? requestId = null,
+        string errorCode = "LYRICS_UNRELIABLE")
         : base(message)
     {
+        ErrorCode = errorCode;
         UncertainLineRatio = uncertainLineRatio;
+        FlaggedLines = flaggedLines ?? Array.Empty<FlaggedLyricsLineDto>();
+        RequestId = requestId;
     }
 }
 
@@ -71,8 +96,44 @@ public class LyricsAnalysisService : ILyricsAnalysisService
     private readonly Kernel _kernel;
     private readonly IPromptService _promptService;
     private readonly ILogger<LyricsAnalysisService> _logger;
+    private static readonly MemoryCache Step1Cache = new(new MemoryCacheOptions { SizeLimit = 500 });
+    private static readonly TimeSpan Step1CacheTtl = TimeSpan.FromHours(24);
+
     public int LastTypoRetryCount { get; private set; }
+    public bool LastCacheHit { get; private set; }
     public string LastModelIdUsed { get; private set; } = string.Empty;
+    public double? TemperatureOverride { get; set; }
+    public GeminiThinkingConfig? ThinkingConfigOverride { get; set; }
+    public int? SeedOverride { get; set; }
+
+    public static void ClearStep1CacheForTest() => Step1Cache.Compact(1.0);
+
+    private static string ComputeStep1CacheKey(string preparedRawLyrics, string systemPrompt, string modelId, string sourceType, string resolvedTitle)
+    {
+        var promptHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(systemPrompt)));
+        var rawInput = $"{preparedRawLyrics}|{promptHash}|{modelId}|{sourceType}|{resolvedTitle}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawInput)));
+    }
+
+    private static LyricsAnalysis CloneAnalysis(LyricsAnalysis src) => new()
+    {
+        Status = src.Status,
+        DataReliability = src.DataReliability,
+        ReasonIfInsufficient = src.ReasonIfInsufficient,
+        Language = src.Language,
+        CleanedLyrics = src.CleanedLyrics,
+        ChorusNotes = src.ChorusNotes,
+        Uncertain = new List<string>(src.Uncertain),
+        MainTheme = src.MainTheme,
+        CoreMessage = src.CoreMessage,
+        EmotionArc = new List<string>(src.EmotionArc),
+        NarratorPerspective = src.NarratorPerspective,
+        KeyImages = new List<string>(src.KeyImages),
+        Contradictions = src.Contradictions.Select(c => new LyricsContradiction { Part = c.Part, Handling = c.Handling }).ToList(),
+        InspirationAngle = src.InspirationAngle,
+        SourceLyricsRaw = src.SourceLyricsRaw,
+        SourceLyricsPrepared = src.SourceLyricsPrepared
+    };
 
     public LyricsAnalysisService(
         Kernel kernel,
@@ -84,12 +145,22 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         _logger = logger;
     }
 
-    public async Task<LyricsAnalysis> AnalyzeLyricsAsync(
+    public Task<LyricsAnalysis> AnalyzeLyricsAsync(
         string rawLyrics,
         string? videoTitle = null,
         string? platform = null,
         string? sourceType = null,
         string? confidence = null,
+        CancellationToken cancellationToken = default)
+        => AnalyzeLyricsAsync(rawLyrics, videoTitle, platform, sourceType, confidence, bypassCache: false, cancellationToken);
+
+    public async Task<LyricsAnalysis> AnalyzeLyricsAsync(
+        string rawLyrics,
+        string? videoTitle,
+        string? platform,
+        string? sourceType,
+        string? confidence,
+        bool bypassCache,
         CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(rawLyrics))
@@ -101,9 +172,14 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             };
         }
 
+        // 4a & 4b: Lọc quảng cáo/tài trợ CHỈ với auto_subs (KHÔNG áp cho manual_input), và dùng chung văn bản cho Step 1 lẫn mẫu số wordRatio
+        var effectiveRaw = string.Equals(sourceType?.Trim(), "auto_subs", StringComparison.OrdinalIgnoreCase)
+            ? FilterSponsorAndAdLines(rawLyrics, out _)
+            : rawLyrics;
+
         // Lọc ảo giác Whisper/ASR (chuỗi lặp liên tiếp, CTA đăng ký kênh...) trước khi gửi Bước 1
-        var filteredLyrics = FilterWhisperHallucinations(rawLyrics);
-        var preparedRawLyrics = LyricsExtractionService.PrepareRawLyricsRegexOnly(rawLyrics);
+        var filteredLyrics = FilterWhisperHallucinations(effectiveRaw);
+        var preparedRawLyrics = LyricsExtractionService.PrepareRawLyricsRegexOnly(effectiveRaw);
         var filteredWordCount = CountWords(filteredLyrics);
         if (filteredWordCount < MinimumWordCount)
         {
@@ -115,16 +191,20 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             {
                 Status = "insufficient",
                 CleanedLyrics = filteredLyrics,
-                SourceLyricsRaw = rawLyrics,
+                SourceLyricsRaw = effectiveRaw,
                 SourceLyricsPrepared = preparedRawLyrics,
                 ReasonIfInsufficient = $"Nội dung sau khi lọc nhiễu và cụm lặp chỉ còn {filteredWordCount} từ (tối thiểu {MinimumWordCount} từ, không tính [?]), không đủ dữ kiện để viết kịch bản podcast."
             };
         }
 
         var systemPrompt = await _promptService.GetPromptAsync(PromptFileName, cancellationToken);
-        var resolvedTitle = EscapeDelimiterTags(string.IsNullOrWhiteSpace(videoTitle) ? "Không rõ" : videoTitle.Trim());
-        var resolvedPlatform = EscapeDelimiterTags(string.IsNullOrWhiteSpace(platform) ? "Không rõ" : platform.Trim());
         var resolvedSourceType = EscapeDelimiterTags(string.IsNullOrWhiteSpace(sourceType) ? "manual_input" : sourceType.Trim());
+        var hideTitleForAsr = string.Equals(resolvedSourceType, "auto_subs", StringComparison.OrdinalIgnoreCase) ||
+                              string.Equals(resolvedSourceType, "whisper", StringComparison.OrdinalIgnoreCase);
+        var resolvedTitle = hideTitleForAsr
+            ? "Không rõ"
+            : EscapeDelimiterTags(string.IsNullOrWhiteSpace(videoTitle) ? "Không rõ" : videoTitle.Trim());
+        var resolvedPlatform = EscapeDelimiterTags(string.IsNullOrWhiteSpace(platform) ? "Không rõ" : platform.Trim());
         var resolvedConfidence = EscapeDelimiterTags(string.IsNullOrWhiteSpace(confidence) ? "high" : confidence.Trim().ToLowerInvariant());
         var safeLyrics = EscapeDelimiterTags(filteredLyrics);
 
@@ -148,15 +228,30 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             ? (mObj.ToString() ?? "unknown")
             : "unknown";
         LastModelIdUsed = modelId;
+        LastCacheHit = false;
+        LastTypoRetryCount = 0;
+
+        var cacheKey = ComputeStep1CacheKey(preparedRawLyrics, systemPrompt, modelId, resolvedSourceType, resolvedTitle);
+        if (!bypassCache && Step1Cache.TryGetValue(cacheKey, out LyricsAnalysis? cached) && cached != null)
+        {
+            LastCacheHit = true;
+            _logger.LogInformation("Step 1 cache hit | model={ModelId} | key={KeyPrefix}", modelId, cacheKey[..12]);
+            return CloneAnalysis(cached);
+        }
         var executionSettings = new GeminiPromptExecutionSettings
         {
             MaxTokens = 4096,
-            Temperature = 0.0,
+            Temperature = TemperatureOverride ?? 0.0,
+            ThinkingConfig = ThinkingConfigOverride,
             ExtensionData = new Dictionary<string, object>
             {
                 { "maxOutputTokens", 4096 }
             }
         };
+        if (SeedOverride.HasValue)
+        {
+            executionSettings.ExtensionData["seed"] = SeedOverride.Value;
+        }
 
         _logger.LogInformation(
             "Gemini LyricsAnalysis | model={ModelId} | rawLength={RawLength} | hasTitle={HasTitle} | platform={Platform} | source_type={SourceType} | confidence={Confidence}",
@@ -183,7 +278,7 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             try
             {
                 var analysis = ParseAnalysisJson(rawResponse, filteredLyrics);
-                analysis.SourceLyricsRaw = rawLyrics;
+                analysis.SourceLyricsRaw = effectiveRaw;
                 analysis.SourceLyricsPrepared = preparedRawLyrics;
                 var uncertainWordRatio = ComputeUncertainWordRatioV1_1(analysis);
                 if (uncertainWordRatio > 0.15 || string.Equals(resolvedConfidence, "low", StringComparison.OrdinalIgnoreCase))
@@ -240,6 +335,11 @@ public class LyricsAnalysisService : ILyricsAnalysisService
                 _logger.LogInformation(
                     "LyricsAnalysis hoàn tất | model={ModelId} | status={Status} | language={Language} | uncertain={UncertainCount} | contradictions={ContradictionCount}",
                     LastModelIdUsed, analysis.Status, analysis.Language, analysis.Uncertain.Count, analysis.Contradictions.Count);
+                Step1Cache.Set(cacheKey, CloneAnalysis(analysis), new MemoryCacheEntryOptions
+                {
+                    AbsoluteExpirationRelativeToNow = Step1CacheTtl,
+                    Size = 1
+                });
                 return analysis;
             }
             catch (Exception ex) when (ex is JsonException or InvalidOperationException)
@@ -301,6 +401,11 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             {
                 var isTransient = httpEx.StatusCode == HttpStatusCode.ServiceUnavailable
                                || httpEx.StatusCode == HttpStatusCode.TooManyRequests;
+
+                if (httpEx.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    LogRateLimitHeadersIfAny(_logger, httpEx, LastModelIdUsed ?? "unknown", "LyricsAnalysis");
+                }
 
                 if (isTransient && attempt < maxTransientAttempts)
                 {
@@ -1027,6 +1132,28 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         return (lineRatio, lineWordRatio, flaggedLines, rawLines.Count, flaggedWords, totalWords, flags);
     }
 
+    public static List<FlaggedLyricsLineDto> GetFlaggedLinesForGate(LyricsAnalysis analysis, int maxLines = 40)
+    {
+        var result = new List<FlaggedLyricsLineDto>();
+        var rawBasis = GetPreparedRawBasis(analysis);
+        var rawLines = rawBasis.Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0)
+            .ToList();
+        if (rawLines.Count == 0) return result;
+
+        var (_, _, _, _, _, _, flags) = ComputeUncertainLineMetricsRaw(analysis);
+        for (int i = 0; i < rawLines.Count && i < flags.Length; i++)
+        {
+            if (flags[i])
+            {
+                result.Add(new FlaggedLyricsLineDto(i + 1, rawLines[i], "suspect"));
+                if (result.Count >= maxLines) break;
+            }
+        }
+        return result;
+    }
+
     public static double ComputeSubRatio(LyricsAnalysis analysis)
     {
         if (analysis == null) return 0.0;
@@ -1366,6 +1493,83 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         }
 
         return false;
+    }
+
+    public static string FilterSponsorAndAdLines(string text, out int removedCount)
+    {
+        removedCount = 0;
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+
+        var lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        var kept = new List<string>(lines.Length);
+        foreach (var line in lines)
+        {
+            var trimmed = line.Trim();
+            if (trimmed.Length > 0 && IsSponsorOrAdLine(trimmed))
+            {
+                removedCount++;
+                continue;
+            }
+            kept.Add(line);
+        }
+        return string.Join(Environment.NewLine, kept).Trim();
+    }
+
+    internal static bool IsSponsorOrAdLine(string line)
+    {
+        if (string.IsNullOrWhiteSpace(line)) return false;
+        var lower = line.Trim().ToLowerInvariant();
+        return Regex.IsMatch(lower,
+            @"\b(?:tài\s+trợ|hân\s+hạnh|đăng\s+ký\s+kênh|link\s+bên\s+dưới|liên\s+hệ\s+quảng\s+cáo|trợ\s+chương\s+trình\s+này)\b");
+    }
+
+    public static void LogRateLimitHeadersIfAny(ILogger logger, Microsoft.SemanticKernel.HttpOperationException httpEx, string modelId, string stage)
+    {
+        var found = new List<string>();
+        void CollectFromHeaders(IEnumerable<KeyValuePair<string, IEnumerable<string>>> headers)
+        {
+            foreach (var h in headers)
+            {
+                if (h.Key.Equals("Retry-After", StringComparison.OrdinalIgnoreCase) ||
+                    h.Key.StartsWith("x-ratelimit", StringComparison.OrdinalIgnoreCase))
+                {
+                    found.Add($"{h.Key}={string.Join(",", h.Value)}");
+                }
+            }
+        }
+
+        if (httpEx.Data.Contains("ResponseHeaders") && httpEx.Data["ResponseHeaders"] is IEnumerable<KeyValuePair<string, IEnumerable<string>>> hdrs)
+        {
+            CollectFromHeaders(hdrs);
+        }
+        foreach (System.Collections.DictionaryEntry entry in httpEx.Data)
+        {
+            var k = entry.Key?.ToString() ?? "";
+            if (k.Equals("Retry-After", StringComparison.OrdinalIgnoreCase) ||
+                k.StartsWith("x-ratelimit", StringComparison.OrdinalIgnoreCase))
+            {
+                found.Add($"{k}={entry.Value}");
+            }
+        }
+        if (httpEx.InnerException?.Data != null)
+        {
+            foreach (System.Collections.DictionaryEntry entry in httpEx.InnerException.Data)
+            {
+                var k = entry.Key?.ToString() ?? "";
+                if (k.Equals("Retry-After", StringComparison.OrdinalIgnoreCase) ||
+                    k.StartsWith("x-ratelimit", StringComparison.OrdinalIgnoreCase))
+                {
+                    found.Add($"{k}={entry.Value}");
+                }
+            }
+        }
+
+        logger.LogWarning(
+            "GEMINI_429_RATE_LIMIT|stage={Stage}|model={Model}|status={StatusCode}|headers=[{Headers}]",
+            stage,
+            string.IsNullOrWhiteSpace(modelId) ? "unknown" : modelId,
+            (int?)httpEx.StatusCode ?? 429,
+            found.Count > 0 ? string.Join("; ", found) : "none");
     }
 
     private static string EscapeDelimiterTags(string value)

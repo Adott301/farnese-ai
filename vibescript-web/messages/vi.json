@@ -185,15 +185,19 @@
     "charCount": "{count} ký tự",
     "unreliableErrorTitle": "Lời bài hát nhận dạng chưa đủ tin cậy (chưa trừ credit)",
     "editLyricsBtn": "Sửa lời bài hát",
+    "continueWithLyricsBtn": "Tiếp tục với lời này",
+    "reviewRequiredTitle": "Cần xem lại lời bài hát trước khi tạo (chưa trừ credit)",
     "useGeneralThemeBtn": "Viết theo chủ đề chung",
     "themeCostHint": "Chi phí: sẽ trừ {cost} credits khi tạo kịch bản theo chủ đề chung.",
     "themeInputPlaceholder": "Nhập chủ đề (VD: chia tay vào mùa xuân, nỗi nhớ và sự chấp nhận)",
     "submitThemeBtn": "Tạo kịch bản",
     "generatingThemeBtn": "Đang tạo...",
-    "charCountTitle": "Số ký tự kịch bản hiện tại"
+    "charCountTitle": "Số ký tự kịch bản hiện tại",
+    "regenerateFreeBtn": "Sinh lại miễn phí"
   },
   "RadioWarnings": {
     "THEME_ONLY_NOTICE": "Bài viết theo chủ đề bạn nhập, không dựa trên lời bài hát.",
+    "REVIEW_IGNORED_THEME_MODE": "Lời bài hát có nhiều đoạn chưa rõ (v1.1 >= 30%), hệ thống đã tự động chuyển sang viết theo chủ đề chung để tránh bịa nội dung.",
     "WHISPER_LOW_CONFIDENCE": "CẢNH BÁO MẠNH: Lời bài hát được trích xuất tự động bằng Whisper (độ tin cậy thấp) và có thể sai khác nhiều so với lời thật. Vui lòng kiểm tra kỹ trước khi thu âm.",
     "LYRICS_REVIEW_NEEDED": "Một vài đoạn lời bài hát chưa thật rõ nghĩa ({sample}), bạn có thể xem lại bản lời gốc nếu cần chỉnh cho sát hơn.",
     "LYRICS_REVIEW_NEEDED_WITH_EXTRA": "Một vài đoạn lời bài hát chưa thật rõ nghĩa ({sample} (và {extraCount} đoạn khác)), bạn có thể xem lại bản lời gốc nếu cần chỉnh cho sát hơn.",
@@ -207,6 +211,7 @@
     "SCRIPT_RETRY_INCOMPLETE": "Một vài chi tiết trong kịch bản chưa thể tự chỉnh sửa hoàn toàn, bạn có thể đọc lướt lại trước khi thu âm.",
     "SCRIPT_REPEAT_OR_LENGTH_REVIEW": "Một vài câu hoặc từ ngữ trong kịch bản có thể còn hơi lặp hoặc dài nhẹ, bạn có thể đọc lướt và chỉnh lại theo ý muốn trước khi thu âm.",
     "SCRIPT_STRUCTURE_REVIEW": "Một vài chi tiết diễn đạt trong kịch bản có thể chưa bám sát hoàn toàn cấu trúc gợi ý, bạn có thể chỉnh nhẹ trước khi thu âm.",
+    "SCRIPT_QUALITY_NOTICE": "Kịch bản vẫn còn một số lỗi kiểm định tự động sau 2 lượt chỉnh sửa nên hệ thống KHÔNG trừ lượt sử dụng — bạn có thể bấm sinh lại miễn phí.",
     "LYRICS_HIGH_BIGRAM_OVERLAP": "Tỷ lệ trùng cụm từ với lời gốc đạt {percent} (> 40%), bạn có thể diễn đạt lại tự nhiên hơn trước khi thu âm."
   },
   "VoiceOver": {
@@ -370,7 +375,9 @@
     "errorUnsupportedFormat": "Định dạng file không được hỗ trợ. Vui lòng chọn Video/Audio (MP4, MOV, MP3, WAV...) hoặc Tài liệu (PDF, DOCX, TXT).",
     "errorFileTooLargeMedia": "File âm thanh/video vượt quá dung lượng tối đa 50MB. Vui lòng chọn file nhỏ hơn.",
     "errorFileTooLargeDoc": "File tài liệu vượt quá dung lượng tối đa 10MB.",
-    "reviewRequiredBanner": "Lời bài hát được trích xuất tự động (độ tin cậy thấp), có thể sai khác so với bản gốc. Vui lòng kiểm tra và chỉnh sửa lại trước khi tạo podcast."
+    "reviewRequiredBanner": "Lời bài hát được trích xuất tự động (độ tin cậy thấp), có thể sai khác so với bản gốc. Vui lòng kiểm tra và chỉnh sửa lại trước khi tạo podcast.",
+    "flaggedLinesSummary": "Phát hiện {count} dòng nghi ngờ chưa đáng tin cậy (tô sáng vàng bên dưới).",
+    "jumpNextFlaggedLine": "Dòng nghi ngờ tiếp theo"
   },
   "MusicPicker": {
     "title": "Thư viện nhạc nền",

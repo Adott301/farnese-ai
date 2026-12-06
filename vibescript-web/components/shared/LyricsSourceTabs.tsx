@@ -6,7 +6,7 @@ import { useSession } from 'next-auth/react';
 import { Loader2, Link2, FileText, AlertCircle, Info, ChevronDown, UploadCloud, Film, Music, X, FileUp } from 'lucide-react';
 import { useCredits } from '@/ui/CreditContext';
 import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
-import type { ExtractedLyricsMeta } from '@/hooks/useRadioScript';
+import type { ExtractedLyricsMeta, FlaggedLyricsLine } from '@/hooks/useRadioScript';
 
 interface LyricsSourceTabsProps {
     lyrics: string;
@@ -15,6 +15,7 @@ interface LyricsSourceTabsProps {
     onManualEdit?: () => void;
     requiresUserReview?: boolean;
     focusTrigger?: number;
+    flaggedLines?: FlaggedLyricsLine[];
     maxLength?: number;
 }
 
@@ -114,6 +115,7 @@ export function LyricsSourceTabs({
     onManualEdit,
     requiresUserReview,
     focusTrigger,
+    flaggedLines,
     maxLength = 3000,
 }: LyricsSourceTabsProps) {
     const tSource = useTranslations('LyricsSource');
@@ -141,7 +143,15 @@ export function LyricsSourceTabs({
         return tSource('errorExtractGeneric');
     }
 
-    const [mode, setMode] = useState<'text' | 'url' | 'upload'>('text');
+    const [modeSelection, setModeSelection] = useState<{ mode: 'text' | 'url' | 'upload'; trigger: number }>({
+        mode: 'text',
+        trigger: focusTrigger ?? 0,
+    });
+    const mode = (focusTrigger ?? 0) > modeSelection.trigger ? 'text' : modeSelection.mode;
+
+    function setMode(nextMode: 'text' | 'url' | 'upload') {
+        setModeSelection({ mode: nextMode, trigger: focusTrigger ?? 0 });
+    }
     const [selectedPlatform, setSelectedPlatform] = useState<PlatformOption>(PLATFORM_OPTIONS[0]);
     const [isDropdownOpen, setIsDropdownOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
@@ -158,22 +168,28 @@ export function LyricsSourceTabs({
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const backdropRef = useRef<HTMLDivElement>(null);
     const [internalRequiresReview, setInternalRequiresReview] = useState(false);
+    const [flaggedNav, setFlaggedNav] = useState<{ count: number; idx: number }>({ count: 0, idx: 0 });
 
     const showReviewBanner = (requiresUserReview ?? internalRequiresReview) && lyrics.trim().length > 0;
 
-    function switchToManualPaste() {
-        setMode('text');
-        setIsDropdownOpen(false);
+    function focusManualTextarea() {
         requestAnimationFrame(() => {
             textareaRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             textareaRef.current?.focus();
         });
     }
 
+    function switchToManualPaste() {
+        setMode('text');
+        setIsDropdownOpen(false);
+        focusManualTextarea();
+    }
+
     useEffect(() => {
         if (focusTrigger && focusTrigger > 0) {
-            switchToManualPaste();
+            focusManualTextarea();
         }
     }, [focusTrigger]);
 
@@ -707,11 +723,84 @@ export function LyricsSourceTabs({
                 </div>
             )}
 
-            {/* Textarea */}
+            {/* G.2: Thanh điều hướng & tô sáng các dòng bị gắn cờ từ 422 LYRICS_UNRELIABLE */}
+            {flaggedLines && flaggedLines.length > 0 && (
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/50 bg-amber-500/15 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                    <div className="flex items-center gap-2">
+                        <AlertCircle className="size-4 shrink-0" />
+                        <span>{tSource('flaggedLinesSummary', { count: flaggedLines.length })}</span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const list = flaggedLines;
+                            if (!list || list.length === 0) return;
+                            const nextIdx = flaggedNav.count === list.length ? (flaggedNav.idx + 1) % list.length : 0;
+                            setFlaggedNav({ count: list.length, idx: nextIdx });
+                            const target = list[nextIdx];
+                            const rawLines = lyrics.split('\n');
+                            let offset = 0;
+                            let matchIdx = target.lineNo - 1;
+                            if (matchIdx < 0 || matchIdx >= rawLines.length) {
+                                const found = rawLines.findIndex((l) => l.trim() === target.text.trim());
+                                if (found >= 0) matchIdx = found;
+                            }
+                            if (matchIdx >= 0 && matchIdx < rawLines.length) {
+                                for (let i = 0; i < matchIdx; i++) {
+                                    offset += rawLines[i].length + 1;
+                                }
+                                const len = rawLines[matchIdx].length;
+                                requestAnimationFrame(() => {
+                                    const ta = textareaRef.current;
+                                    if (!ta) return;
+                                    ta.focus();
+                                    ta.setSelectionRange(offset, offset + len);
+                                    const approxLineHeight = 28;
+                                    ta.scrollTop = Math.max(0, matchIdx * approxLineHeight - 80);
+                                    if (backdropRef.current) {
+                                        backdropRef.current.scrollTop = ta.scrollTop;
+                                    }
+                                });
+                            }
+                        }}
+                        className="rounded-lg border border-amber-600/40 bg-background/80 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-background transition"
+                    >
+                        {tSource('jumpNextFlaggedLine')} ({(flaggedNav.count === flaggedLines.length ? flaggedNav.idx : 0) + 1}/{flaggedLines.length})
+                    </button>
+                </div>
+            )}
+
+            {/* Textarea (kèm lớp nền tô sáng dòng nghi ngờ khi có flaggedLines) */}
             <div className="relative">
+                {flaggedLines && flaggedLines.length > 0 && (
+                    <div
+                        ref={backdropRef}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl p-4 pb-10 text-sm leading-7 whitespace-pre-wrap break-words text-transparent"
+                    >
+                        {lyrics.split('\n').map((line, idx) => {
+                            const isFlagged = flaggedLines.some(
+                                (f) => f.lineNo === idx + 1 || (line.trim().length > 0 && f.text.trim() === line.trim())
+                            );
+                            return (
+                                <div
+                                    key={idx}
+                                    className={isFlagged ? 'bg-amber-400/25 rounded-xs' : undefined}
+                                >
+                                    {line || ' '}
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
                 <textarea
                     ref={textareaRef}
                     value={lyrics}
+                    onScroll={(e) => {
+                        if (backdropRef.current) {
+                            backdropRef.current.scrollTop = e.currentTarget.scrollTop;
+                        }
+                    }}
                     onChange={(e) => {
                         setInternalRequiresReview(false);
                         onManualEdit?.();
@@ -724,7 +813,9 @@ export function LyricsSourceTabs({
                             ? tSource('uploadPrompt')
                             : tSource('pastePlaceholder')
                     }
-                    className="min-h-56 w-full resize-none rounded-2xl border border-input bg-background p-4 pb-10 text-sm leading-7 text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/20"
+                    className={`relative z-10 min-h-56 w-full resize-none rounded-2xl border border-input p-4 pb-10 text-sm leading-7 text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/20 ${
+                        flaggedLines && flaggedLines.length > 0 ? 'bg-transparent' : 'bg-background'
+                    }`}
                 />
                 <span
                     className={`absolute bottom-3 right-3 font-mono text-xs px-2 py-0.5 rounded-md bg-background/85 backdrop-blur-xs border transition-colors ${

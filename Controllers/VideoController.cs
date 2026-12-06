@@ -86,9 +86,12 @@ public class VideoController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.DeductCreditsAsync(userId.Value, RenderVideoCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -106,19 +109,19 @@ public class VideoController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogWarning(ex, "Dữ liệu render video không hợp lệ.");
             return BadRequest(new { message = ex.Message });
         }
         catch (FileNotFoundException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Không tìm thấy file nguồn khi render video.");
             return NotFound(new { message = ex.Message });
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Lỗi khi render video qua FFmpeg.");
             return StatusCode(500, new { message = $"Đã xảy ra lỗi khi xử lý render video: {ex.Message}" });
         }
@@ -152,9 +155,12 @@ public class VideoController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.DeductCreditsAsync(userId.Value, RenderVideoCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -182,19 +188,19 @@ public class VideoController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogWarning(ex, "Dữ liệu render timeline video không hợp lệ.");
             return BadRequest(new { message = ex.Message });
         }
         catch (FileNotFoundException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Không tìm thấy file nguồn khi render timeline video.");
             return NotFound(new { message = ex.Message });
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost);
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Lỗi khi render timeline video qua FFmpeg.");
             return StatusCode(500, new { message = $"Đã xảy ra lỗi khi xử lý render timeline video: {ex.Message}" });
         }

@@ -1,0 +1,28 @@
+﻿{
+  "status": "ok",
+  "data_reliability": "high",
+  "reason_if_insufficient": "",
+  "language": "vi",
+  "cleaned_lyrics": "Trên phím đàn\nEm bỏ lại ngày tháng bạc màu\nEm bỏ lại nỗi nhớ ngày đầu\nEm quên một câu nói\nĐừng đi\nThêm chút đường\nLy đen dường như chẳng dịu lại\nNhư cung đàn đã hóa khờ dại\nChênh vênh một mình giữa tay ai\nVùng ký ức xưa ta còn nhau\nCòn đâu em hỡi\nNhiều lân đã cố gắng quên đi dù cho\nTình mình đã vỡ đôi\nEm tiếc nuối thêm làm chi\nCòn lại những giọt buồn trên mi\nMang những thanh âm kia cùng em đi\nGửi lại vùng ký ức ta trao về em một ngày đầy nắng\nNụ cười người mỗi lúc mây tan vào đêm\nMột ngày người ghé thăm\nNgày mai nắng như nhạt hơn\nVà ta thức dậy như đã lớn\nThôi giấc mơ trôi đi\nEm có quên đôi khi một mai\nTa lỡ hẹn\nÁnh mặt trời trên nóc tòa nhà\nQuay sang nhìn như hai người lạ\nĐưa tay chào nhau cuối sân ga",
+  "chorus_notes": "Điệp khúc bắt đầu từ 'Vùng ký ức xưa ta còn nhau' đến 'Mang những thanh âm kia cùng em đi'.",
+  "uncertain": [
+    "Nhiều lân"
+  ],
+  "main_theme": "Sự chênh vênh, tiếc nuối khi đối diện với những ký ức đổ vỡ và sự trưởng thành sau khi chia xa.",
+  "core_message": "Buông bỏ những ký ức ngày cũ để chấp nhận sự thật rạn nứt và học cách lớn lên.",
+  "emotion_arc": [
+    "cô đơn",
+    "tiếc nuối",
+    "buồn bã",
+    "chấp nhận trưởng thành"
+  ],
+  "narrator_perspective": "Người ở lại đang đối diện với ký ức về người cũ",
+  "key_images": [
+    "phím đàn",
+    "ly đen",
+    "nóc tòa nhà",
+    "sân ga"
+  ],
+  "contradictions": [],
+  "inspiration_angle": "Ký ức dẫu có đẹp và đượm buồn đến đâu cũng chỉ để lại phía sau khi ta đã học cách lớn lên."
+}

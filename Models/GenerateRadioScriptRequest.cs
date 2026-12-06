@@ -35,4 +35,13 @@ public class GenerateRadioScriptRequest
 
     [JsonPropertyName("userTheme")]
     public string? UserTheme { get; set; }
+
+    [JsonPropertyName("parentRequestId")]
+    public string? ParentRequestId { get; set; }
+
+    [JsonPropertyName("clientAction")]
+    public string? ClientAction { get; set; }
+
+    [JsonPropertyName("reviewAcknowledged")]
+    public bool ReviewAcknowledged { get; set; } = false;
 }

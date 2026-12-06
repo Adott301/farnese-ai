@@ -1,0 +1,36 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Vũ. - Bước Qua Mùa Cô Đơn (auto)",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Chào cơn mưa làm sao cứ kéo ta quay lại\nNhững rung động con tim từ lần đầu hai ta gặp gỡ\nTôi trao hàng cây làm sao cố níu tay nhau lại để thấy nồng nàn đang về chuyện đôi mắt em\nChợt nhìn đôi bàn tay em run nắm lấy bờ vai rất lâu\nCuối thu với anh là ngày khiến ai hàng mình rối bời vì ngày ấy gặp nhau không ai dám nói một câu trao nhau\nCứ đắm đuối cứ thế hát bài hát chia xa\nMùa thu rơi vào em vào trong giấc mơ hôm qua\nMùa thu ở mình em rời xa vòng tay vội vã\nLời em nói ngày xưa đâu đây vẫn âm thầm\nĐến bao giờ dặn lòng anh không mong nhớ\nMùa thu rơi vào em vào trong chiếc hôn ngây thơ\nMùa thu khóm cả đời vì em giờ đây còn mãi\nNgày mai kia nếu có phút giây vô tình thấy nhau sẽ nói câu gì hay ta chỉ nhìn lặng lẽ đi qua",
+  "uncertain": [
+    "từ lần đầu hai",
+    "Tôi trao hàng cây",
+    "chuyện đôi mắt em",
+    "hàng mình Rối Bời",
+    "Mùa thu ở mình em",
+    "Mùa thu khóm cả đời vì em giờ đây còn mãi",
+    "cuộc không",
+    "Bên này nhé và chợt nhìn",
+    "thiết tha yêu mi rối vơi",
+    "Sài Gòn",
+    "ở Bình An",
+    "Bao năm thầm chìm vào trong mây đến bao",
+    "Vì em giờ đây còn mãi",
+    "Cứ mơ ngày mai kia",
+    "Hãy tha chỉ nhìn"
+  ],
+  "main_theme": "Nỗi nhớ và sự tiếc nuối về mối tình mùa thu qua những ký ức mưa",
+  "core_message": "Ký ức về mùa thu và người xưa vẫn vẹn nguyên dặn lòng không mong nhớ nhưng vẫn hoài vương vấn.",
+  "emotion_arc": [
+    "hoài niệm",
+    "tiếc nuối",
+    "trắc ẩn"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

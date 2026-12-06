@@ -843,6 +843,62 @@ public static partial class VietnameseSyllableValidator
         return current.Trim();
     }
 
+    /// <summary>
+    /// Guard tất định nhận diện văn bản tiếng Việt (không phụ thuộc trường language của LLM).
+    /// </summary>
+    public static bool IsPredominantlyVietnamese(string? text, out double viDiacriticRatio, out double pureViRatio)
+    {
+        viDiacriticRatio = 0.0;
+        pureViRatio = 0.0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+
+        const string viSpecificChars = "àáảãạăằắẳẵặâầấẩẫậđèéẻẽẹêềếểễệìíỉịĩòóỏọõôồốổộỗơờớởợỡùúủụũừứửữựỳýỷỵỹ";
+        var tokens = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        int total = 0, diacritics = 0, pureVi = 0;
+
+        foreach (var raw in tokens)
+        {
+            if (raw == UncertainMarker) continue;
+            var core = ExtractCoreToken(raw);
+            if (string.IsNullOrEmpty(core) || !Regex.IsMatch(core, @"\p{L}")) continue;
+
+            total++;
+            var lower = core.ToLowerInvariant();
+            if (lower.Any(ch => viSpecificChars.Contains(ch)))
+            {
+                diacritics++;
+            }
+            if (IsPureVietnameseSyllable(core))
+            {
+                pureVi++;
+            }
+        }
+
+        if (total == 0) return false;
+        viDiacriticRatio = diacritics / (double)total;
+        pureViRatio = pureVi / (double)total;
+        return viDiacriticRatio >= 0.08 || pureViRatio >= 0.65;
+    }
+
+    public static double ComputeDeterministicOovRatio(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return 0.0;
+        var tokens = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        int total = 0, oov = 0;
+        foreach (var raw in tokens)
+        {
+            if (raw == UncertainMarker) continue;
+            var core = ExtractCoreToken(raw);
+            if (string.IsNullOrEmpty(core) || !Regex.IsMatch(core, @"\p{L}")) continue;
+            total++;
+            if (!IsValidVietnameseOrCommonToken(core))
+            {
+                oov++;
+            }
+        }
+        return total > 0 ? oov / (double)total : 0.0;
+    }
+
     private static string ExtractCoreToken(string rawToken)
     {
         if (string.IsNullOrWhiteSpace(rawToken)) return string.Empty;

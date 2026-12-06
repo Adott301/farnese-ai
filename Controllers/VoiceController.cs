@@ -54,9 +54,12 @@ public class VoiceController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, VoiceSynthesizeCost);
+            await _creditService.DeductCreditsAsync(userId.Value, VoiceSynthesizeCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -89,13 +92,13 @@ public class VoiceController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, VoiceSynthesizeCost);
+            await _creditService.RefundCreditsAsync(userId.Value, VoiceSynthesizeCost, requestId);
             _logger.LogWarning(ex, "Lỗi cấu hình Voice-Over");
             return StatusCode(503, ex.Message);
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, VoiceSynthesizeCost);
+            await _creditService.RefundCreditsAsync(userId.Value, VoiceSynthesizeCost, requestId);
             _logger.LogError(ex, "Lỗi khi tạo voice-over");
             return StatusCode(500, ex.Message);
         }

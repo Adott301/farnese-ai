@@ -234,6 +234,11 @@ namespace VibeScript.Api.Migrations
 
                     b.HasIndex("UserId");
 
+                    b.HasIndex("UserId", "ActionType")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserActivities_UserId_IdempotencyKey")
+                        .HasFilter("\"ActionType\" LIKE 'CREDIT_%' OR \"ActionType\" LIKE 'FREE_REGEN_USED:%'");
+
                     b.ToTable("UserActivities");
                 });
 

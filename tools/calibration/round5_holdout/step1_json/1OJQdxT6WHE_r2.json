@@ -1,0 +1,43 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "1OJQdxT6WHE",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese / English",
+  "cleaned_lyrics": "He\nC l với anh thêm một ngày nữa\nThôi vì anh không muốn phải ngủ một\nPhùng đêm nay đâu bên ngoài và uống say\nHay là ta nằm đây cả\nĐê chỉ là anh không muốn phải ngủ một\nPhần đêm nay\n\nBaby nói cho anh nghe em hãy nói cho anh nghe những điều mà đều em muốn suu\nKhi đêm nay trôi qua làm một trái tim\nHay những món quà em muốn đi tới anh đặt\nỞ những nơi đâu an đ nhắm đôi M từ những\nNgày đầu Need Your Love nhưng em sẽ\nChẳng thể thấy anh khi qua ngày mai bởi\nVì tiên mình đây chẳng thể nào bên ai\nMãi mãi hãy hứa không nói cho ai hình em\nGợi anh làm sao mà có thế D yeah thấy\nNhững khi mà em đang sâu nằm m ma Hãy ở\nLại với anh thêm một ngày nữa\nThôi vì anh không muốn phải ngủ một phần\nĐêm nay đâu\nBên ngoài V hố say hay là ta nằm đây cả\nĐêm Bởi vì anh không muốn phải ngủ một\nMình đêm nay chẳng phải đ ngày đườ cứ\nViệc lên nhà anh như cả đem Tưng đến\nThôi Đây chẳng phải là lần duy nhớ của\nEm mất\nĐ dù là ta chẳng phái cù nhau nhưng chỉ\nMình ăn được cồn lên t em chẳng phải\nQuay mặt về nơi cái lúp em thá đ\nAnh biết điều đó là sai nhưững con chem\nGặp B phải bên đ ngày mãi phải ở đây\nNgày mãi tôi bởi vì chúng ta cũng chỉ là\nHãi có người c đ đi với nhau hãy ở lại\nVới anh thêm một ngày nữa\nThôi vì anh không muốn phải ngủ một\nPhình đêm nay đâu bên ngoài về Hống xanh\\,Hay là ta nằm đây cả\nĐêm chỉ là anh không muốn phải ngủ một\nTình đêm\nNay\n\nĐ chỉ là anh không muốn phải ngủ một\nPhần đêm\nNay bởi vì anh không ng phải ngủ m qu\nĐêm n\nBì vì nó chă nghe mà nói ch nghe một\nĐiều\nLà anh cất",
+  "uncertain": [
+    "Phùng",
+    "Đê",
+    "an đ nhắm đôi M",
+    "tiên mình đây",
+    "hình em",
+    "Gợi anh làm sao mà có thế D",
+    "sâu nằm m ma",
+    "V hố xanh",
+    "chẳng phải đ ngày đườ cứ",
+    "tưn đến",
+    "duy nhớ",
+    "phái cù nhau",
+    "ăn được cồn lên t",
+    "lúp em thá đ",
+    "nhưững con chem",
+    "Hãi có người c đ",
+    "Hống xanh",
+    "Bì vì nó chă nghe",
+    "C l",
+    "c đ",
+    "ng",
+    "m qu",
+    "chă",
+    "ch"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

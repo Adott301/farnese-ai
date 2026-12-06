@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChevronDown, Loader2, Radio, Sparkles, Check, X, Volume2, Volume1, VolumeX } from 'lucide-react';
 import { Card } from '@/components/ui/card';
-import { radioScriptOptions, type RadioScriptOptionKey, type ExtractedLyricsMeta } from '@/hooks/useRadioScript';
+import { radioScriptOptions, type RadioScriptOptionKey, type ExtractedLyricsMeta, type FlaggedLyricsLine } from '@/hooks/useRadioScript';
 import { LyricsSourceTabs } from '@/components/shared/LyricsSourceTabs';
 import { MusicLibraryPicker, type MusicTrackDto } from '@/components/shared/MusicLibraryPicker';
 import { VideoSelector, type VideoItemDto } from '@/components/shared/VideoSelector';
@@ -17,6 +17,7 @@ interface RadioScriptFormProps {
     onManualEdit?: () => void;
     requiresUserReview?: boolean;
     focusLyricsTrigger?: number;
+    flaggedLines?: FlaggedLyricsLine[];
     getFieldValue: (key: RadioScriptOptionKey) => string;
     updateField: (key: RadioScriptOptionKey, value: string) => void;
     isLoading: boolean;
@@ -46,6 +47,7 @@ export function RadioScriptForm({
     onManualEdit,
     requiresUserReview,
     focusLyricsTrigger,
+    flaggedLines,
     getFieldValue,
     updateField,
     isLoading,
@@ -131,6 +133,7 @@ export function RadioScriptForm({
                     onManualEdit={onManualEdit}
                     requiresUserReview={requiresUserReview}
                     focusTrigger={focusLyricsTrigger}
+                    flaggedLines={flaggedLines}
                     maxLength={3000}
                 />
 

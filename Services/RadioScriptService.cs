@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -61,7 +61,7 @@ public class RadioScriptService : IRadioScriptService
     private static readonly Dictionary<string, string> DurationDescriptions = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Short"] = "TỐI ĐA 150 từ (mục tiêu 130-150 từ, ~1 phút đọc)",
-        ["Medium"] = "TỐI ĐA 450 từ (mục tiêu 390-450 từ, ~3 phút đọc)",
+        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 360-420 từ, viết 1 đoạn mở 3 câu + 3-4 đoạn thân bài mỗi đoạn 3-4 câu + 2 đoạn kết = tổng 18-24 câu, tối thiểu 300 từ)",
         ["Long"] = "TỐI ĐA 750 từ (mục tiêu 650-750 từ, ~5 phút đọc)",
     };
 
@@ -104,6 +104,17 @@ public class RadioScriptService : IRadioScriptService
     public int? LastPromptSeed { get; private set; }
     public string? LastClosingActionCategory { get; private set; }
     public IReadOnlyList<string> LastSceneLocations { get; private set; } = Array.Empty<string>();
+    public string? LastOpeningStyle { get; private set; }
+    public string? LastTimeOfDay { get; private set; }
+    public int LastDeterministicFixCount { get; private set; }
+    public bool LastPublishedWithHardErrors { get; private set; }
+    public bool LastCreditDeducted { get; private set; }
+    public string LastRequestId { get; private set; } = string.Empty;
+    public int LastStep1Calls { get; private set; }
+    public int LastStep2Calls { get; private set; }
+    public int LastInputTokens { get; private set; }
+    public int LastOutputTokens { get; private set; }
+    public long LastLatencyMs { get; private set; }
     public string? LastRawModelOutput { get; private set; }
     public string? LastRevisedRawModelOutput { get; private set; }
     public int LastValidatorRetryCount { get; private set; }
@@ -116,6 +127,10 @@ public class RadioScriptService : IRadioScriptService
     public double LastWaitingSectionRatio { get; private set; }
     public double LastUncertainLineRatio { get; private set; }
     public double LastUncertainWordRatio { get; private set; }
+    public string? GateModeOverride { get; set; }
+    public string? ReviewIgnoredPolicyOverride { get; set; }
+
+    private readonly IConfiguration? _configuration;
 
     public RadioScriptService(
         Kernel kernel,
@@ -124,7 +139,8 @@ public class RadioScriptService : IRadioScriptService
         ILyricsAnalysisService lyricsAnalysisService,
         ICreditService creditService,
         AppDbContext context,
-        ILogger<RadioScriptService> logger)
+        ILogger<RadioScriptService> logger,
+        IConfiguration? configuration = null)
     {
         _kernel = kernel;
         _promptService = promptService;
@@ -133,6 +149,7 @@ public class RadioScriptService : IRadioScriptService
         _creditService = creditService;
         _context = context;
         _logger = logger;
+        _configuration = configuration;
     }
 
     public async Task<string> GenerateRadioScriptAsync(GenerateRadioScriptRequest request)
@@ -148,11 +165,38 @@ public class RadioScriptService : IRadioScriptService
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var pipelineSw = System.Diagnostics.Stopwatch.StartNew();
+        var requestId = Guid.NewGuid().ToString("N")[..12];
+        LastRequestId = requestId;
+        LastStep1Calls = 0;
+        LastStep2Calls = 0;
+        LastInputTokens = 0;
+        LastOutputTokens = 0;
+        LastLatencyMs = 0;
+
+        if (!string.IsNullOrWhiteSpace(request.ParentRequestId) || !string.IsNullOrWhiteSpace(request.ClientAction))
+        {
+            _logger.LogInformation(
+                "STEP1_USER_FOLLOWUP|requestId={RequestId}|parentRequestId={ParentRequestId}|clientAction={ClientAction}|forceThemeOnly={ForceThemeOnly}|sourceType={SourceType}",
+                requestId, request.ParentRequestId ?? "", request.ClientAction ?? "", request.ForceThemeOnly, request.SourceType ?? "manual_input");
+        }
 
         var sanitizedUserTheme = SanitizeAndValidateUserTheme(request.UserTheme);
 
+        // 1e: Kiểm tra điều kiện tạo lại miễn phí từ server (không tin cờ client)
+        bool freeRegenGranted = false;
+        if (userId.HasValue && creditCost > 0 &&
+            string.Equals(request.ClientAction?.Trim(), "regenerate_free", StringComparison.OrdinalIgnoreCase))
+        {
+            var (allowed, reason) = await TryClaimFreeRegenerateAsync(_context, userId.Value, request.ParentRequestId, cancellationToken);
+            freeRegenGranted = allowed;
+            _logger.LogInformation(
+                "FREE_REGEN_CHECK|requestId={RequestId}|userId={UserId}|parentRequestId={ParentRequestId}|allowed={Allowed}|reason={Reason}",
+                requestId, userId.Value, request.ParentRequestId ?? "", allowed, reason);
+        }
+
         // Kiểm tra số dư credit trước khi gọi AI để tránh lãng phí tài nguyên nếu user hết lượt
-        if (userId.HasValue && creditCost > 0)
+        if (userId.HasValue && creditCost > 0 && !freeRegenGranted)
         {
             var currentCredits = await _creditService.GetCreditsAsync(userId.Value);
             if (currentCredits < creditCost)
@@ -237,7 +281,8 @@ public class RadioScriptService : IRadioScriptService
         }
 
         // b. Bước 1 AI: Làm sạch lyrics & rút trích JSON cảm xúc
-        var analysis = string.IsNullOrWhiteSpace(rawLyrics) && request.ForceThemeOnly
+        bool skippedStep1 = string.IsNullOrWhiteSpace(rawLyrics) && request.ForceThemeOnly;
+        var analysis = skippedStep1
             ? new LyricsAnalysis
             {
                 Status = "ok",
@@ -255,6 +300,11 @@ public class RadioScriptService : IRadioScriptService
                 resolvedSourceType,
                 resolvedConfidence,
                 cancellationToken);
+        if (!skippedStep1)
+        {
+            var las = _lyricsAnalysisService as LyricsAnalysisService;
+            LastStep1Calls = (las?.LastCacheHit == true ? 0 : 1) + (las?.LastTypoRetryCount ?? 0);
+        }
 
         // c. Nếu status == "insufficient" (và không dùng forceThemeOnly) -> trả lỗi rõ ràng, KHÔNG trừ credit, KHÔNG gọi bước 2
         if (analysis.IsInsufficient && !request.ForceThemeOnly)
@@ -267,12 +317,28 @@ public class RadioScriptService : IRadioScriptService
             throw new InsufficientLyricsException(reason);
         }
 
-        // A.1 & A.2 & B.1/B.2 & A.1 (v1.1): Cổng chất lượng lyrics theo tỷ lệ TỪ nghi ngờ (v1.1 trên lyrics_raw, giữ tỷ lệ dòng trong log để đối chiếu)
+        // A.1 & B: Cổng chất lượng lyrics + Shadow Log (CHỈ GHI, không thay đổi quyết định cổng)
         LastUncertainWordRatio = LyricsAnalysisService.ComputeUncertainWordRatioV1_1(analysis);
         LastUncertainLineRatio = LyricsAnalysisService.ComputeUncertainLineRatio(analysis);
+        var (_, shadowLwr, shadowFlaggedLines, shadowTotalLines, _, _, _) = LyricsAnalysisService.ComputeUncertainLineMetricsRaw(analysis);
+        var shadowSubRatio = LyricsAnalysisService.ComputeSubRatio(analysis);
+        var shadowBasis = !string.IsNullOrWhiteSpace(analysis.SourceLyricsPrepared)
+            ? analysis.SourceLyricsPrepared
+            : LyricsExtractionService.PrepareRawLyricsRegexOnly(rawLyrics);
+        var shadowIsVi = VietnameseSyllableValidator.IsPredominantlyVietnamese(shadowBasis, out _, out _);
+        var shadowOovDet = shadowIsVi ? VietnameseSyllableValidator.ComputeDeterministicOovRatio(shadowBasis) : 0.0;
+
         var isWhisperSource = string.Equals(resolvedSourceType, "whisper", StringComparison.OrdinalIgnoreCase);
         var isLowConfidence = string.Equals(resolvedConfidence, "low", StringComparison.OrdinalIgnoreCase);
         var failsQualityGate = LastUncertainWordRatio > 0.30 || (isWhisperSource && isLowConfidence && LastUncertainWordRatio > 0.15);
+
+        var shadowThresh = (isWhisperSource && isLowConfidence) ? 0.15 : 0.30;
+        var shadowFloor = Math.Max(LastUncertainWordRatio, shadowOovDet) > shadowThresh;
+        var shadowCandC = failsQualityGate || shadowFloor || (LastUncertainWordRatio >= 0.15 && shadowLwr >= 0.45);
+        var shadowBoundaryLo = (isWhisperSource && isLowConfidence) ? 0.10 : 0.20;
+        var shadowBoundaryHi = (isWhisperSource && isLowConfidence) ? 0.25 : 0.40;
+        var shadowCandD = shadowCandC ? "BLOCK" : (LastUncertainWordRatio >= shadowBoundaryLo && LastUncertainWordRatio <= shadowBoundaryHi ? "RECHECK_BOUNDARY" : "PASS");
+
         var step1ModelId = (_lyricsAnalysisService as LyricsAnalysisService)?.LastModelIdUsed;
         if (string.IsNullOrWhiteSpace(step1ModelId))
         {
@@ -281,20 +347,100 @@ public class RadioScriptService : IRadioScriptService
         }
 
         _logger.LogInformation(
-            "Step 1 quality gate | model={ModelId} | source_type={SourceType} | confidence={Confidence} | data_reliability={Reliability} | uncertainWordRatio={WordRatio:P1} | uncertainLineRatio={LineRatio:P1} | forceThemeOnly={ForceThemeOnly} | blocked={Blocked}",
-            step1ModelId, resolvedSourceType, resolvedConfidence, analysis.DataReliability, LastUncertainWordRatio, LastUncertainLineRatio, request.ForceThemeOnly, !request.ForceThemeOnly && failsQualityGate);
+            "STEP1_SHADOW_GATE|requestId={RequestId}|model={ModelId}|source_type={SourceType}|confidence={Confidence}|v1_1={V11:F4}|lineWordRatio={Lwr:F4}|subRatio={SubRatio:F4}|oovDet={OovDet:F4}|isVietnamese={IsVi}|uncertainLines={UncLines}|totalLines={TotLines}|uncertainPhrases={UncPhrases}|forceThemeOnly={ForceThemeOnly}|currentGate={CurGate}|candC={CandC}|candD={CandD}",
+            requestId, step1ModelId, resolvedSourceType, resolvedConfidence, LastUncertainWordRatio, shadowLwr, shadowSubRatio, shadowOovDet, shadowIsVi,
+            shadowFlaggedLines, shadowTotalLines, analysis.Uncertain.Count, request.ForceThemeOnly,
+            (!request.ForceThemeOnly && failsQualityGate) ? "BLOCK" : "PASS",
+            shadowCandC ? "BLOCK" : "PASS",
+            shadowCandD);
 
-        if (!request.ForceThemeOnly && failsQualityGate)
+        bool effectiveForceThemeOnly = request.ForceThemeOnly;
+        bool switchedToThemeByReviewPolicy = false;
+        var gateMode = (GateModeOverride ?? _configuration?["Radio:GateMode"] ?? "Legacy").Trim();
+        var reviewIgnoredPolicy = (ReviewIgnoredPolicyOverride ?? _configuration?["Radio:ReviewIgnoredPolicy"] ?? "ThemeMode").Trim();
+
+        if (!effectiveForceThemeOnly)
         {
-            _logger.LogWarning(
-                "Từ chối viết podcast do lyrics kém tin cậy (UserId={UserId}): wordRatio={WordRatio:P1}, lineRatio={LineRatio:P1}, source={SourceType}, confidence={Confidence}",
-                userId, LastUncertainWordRatio, LastUncertainLineRatio, resolvedSourceType, resolvedConfidence);
-            throw new UnreliableLyricsException(
-                "Lời bài hát nhận dạng chưa đủ tin cậy. Hãy kiểm tra/sửa lời hoặc dán lời đúng rồi thử lại.",
-                LastUncertainWordRatio);
+            if (string.Equals(gateMode, "ThreeTier", StringComparison.OrdinalIgnoreCase))
+            {
+                bool isManualSrc = resolvedSourceType.StartsWith("manual", StringComparison.OrdinalIgnoreCase);
+                bool isTierPass = isManualSrc && LastUncertainWordRatio < 0.15 && !analysis.IsInsufficient;
+                bool isTierBlockCandidate = LastUncertainWordRatio >= 0.60;
+
+                if (isTierBlockCandidate)
+                {
+                    var analysis2 = await _lyricsAnalysisService.AnalyzeLyricsAsync(
+                        rawLyrics, videoTitle, platform, resolvedSourceType, resolvedConfidence, bypassCache: true, cancellationToken);
+                    LastStep1Calls += 1 + ((_lyricsAnalysisService as LyricsAnalysisService)?.LastTypoRetryCount ?? 0);
+                    var v11Turn2 = LyricsAnalysisService.ComputeUncertainWordRatioV1_1(analysis2);
+                    if (v11Turn2 >= 0.60)
+                    {
+                        var flaggedLines = LyricsAnalysisService.GetFlaggedLinesForGate(analysis2, 40);
+                        throw new UnreliableLyricsException(
+                            "Lời bài hát nhận dạng chưa đủ tin cậy (2 lượt đều >= 60%). Hãy kiểm tra/sửa lời hoặc chuyển sang chế độ chủ đề.",
+                            v11Turn2,
+                            flaggedLines,
+                            requestId,
+                            errorCode: "LYRICS_UNRELIABLE");
+                    }
+                    analysis = analysis2;
+                    LastUncertainWordRatio = v11Turn2;
+                    isTierPass = isManualSrc && LastUncertainWordRatio < 0.15 && !analysis.IsInsufficient;
+                }
+
+                // Bậc REVIEW: nếu chưa có reviewAcknowledged=true -> trả 422 REVIEW_REQUIRED kèm flaggedLines, không trừ credit, không gọi Step 2
+                if (!isTierPass && !request.ReviewAcknowledged)
+                {
+                    var flaggedLines = LyricsAnalysisService.GetFlaggedLinesForGate(analysis, 40);
+                    throw new UnreliableLyricsException(
+                        "Lời bài hát có một số đoạn chưa rõ hoặc lấy từ phụ đề tự động/Whisper. Vui lòng xem lại các dòng được đánh dấu hoặc xác nhận tiếp tục.",
+                        LastUncertainWordRatio,
+                        flaggedLines,
+                        requestId,
+                        errorCode: "REVIEW_REQUIRED");
+                }
+
+                // Nếu không phải PASS (tức là REVIEW) và người dùng bấm tiếp tục với v1.1 >= 30%
+                if (!isTierPass && LastUncertainWordRatio >= 0.30)
+                {
+                    if (string.Equals(reviewIgnoredPolicy, "Block", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var flaggedLines = LyricsAnalysisService.GetFlaggedLinesForGate(analysis, 40);
+                        throw new UnreliableLyricsException(
+                            "Lời bài hát có nhiều đoạn chưa rõ (>= 30%). Chính sách hiện tại yêu cầu sửa lời trước khi tiếp tục.",
+                            LastUncertainWordRatio,
+                            flaggedLines,
+                            requestId,
+                            errorCode: "LYRICS_UNRELIABLE");
+                    }
+                    if (string.Equals(reviewIgnoredPolicy, "ThemeMode", StringComparison.OrdinalIgnoreCase))
+                    {
+                        effectiveForceThemeOnly = true;
+                        switchedToThemeByReviewPolicy = true;
+                        if (string.IsNullOrWhiteSpace(resolvedTheme))
+                        {
+                            resolvedTheme = !string.IsNullOrWhiteSpace(videoTitle)
+                                ? videoTitle.Trim()
+                                : (!string.IsNullOrWhiteSpace(analysis.MainTheme) ? analysis.MainTheme : "những cung bậc cảm xúc lắng đọng");
+                        }
+                    }
+                }
+            }
+            else if (failsQualityGate)
+            {
+                var flaggedLines = LyricsAnalysisService.GetFlaggedLinesForGate(analysis, 40);
+                _logger.LogWarning(
+                    "Từ chối viết podcast do lyrics kém tin cậy (RequestId={RequestId}, UserId={UserId}): wordRatio={WordRatio:P1}, lineRatio={LineRatio:P1}, flaggedCount={FlaggedCount}",
+                    requestId, userId, LastUncertainWordRatio, LastUncertainLineRatio, flaggedLines.Count);
+                throw new UnreliableLyricsException(
+                    "Lời bài hát nhận dạng chưa đủ tin cậy. Hãy kiểm tra/sửa lời hoặc dán lời đúng rồi thử lại.",
+                    LastUncertainWordRatio,
+                    flaggedLines,
+                    requestId);
+            }
         }
 
-        if (request.ForceThemeOnly)
+        if (effectiveForceThemeOnly)
         {
             analysis.KeyImages = new List<string>();
         }
@@ -304,7 +450,7 @@ public class RadioScriptService : IRadioScriptService
         var resolvedMood = ResolveMood(request, userPrefs?.DefaultMood);
         var targetLengthDesc = ResolveTargetLengthDescription(request);
         var userStyleSummary = BuildUserStyleSummary(request, resolvedMood, targetLengthDesc);
-        var step2Analysis = BuildStep2PromptAnalysis(analysis, request.ForceThemeOnly, resolvedTheme, videoTitle, targetLanguage);
+        var step2Analysis = BuildStep2PromptAnalysis(analysis, effectiveForceThemeOnly, resolvedTheme, videoTitle, targetLanguage);
         var analysisJson = JsonSerializer.Serialize(step2Analysis, PromptJsonOptions)
             .Replace("</analysis_json>", "<\\/analysis_json>", StringComparison.OrdinalIgnoreCase)
             .Replace("<analysis_json>", "<\\analysis_json>", StringComparison.OrdinalIgnoreCase)
@@ -321,22 +467,35 @@ public class RadioScriptService : IRadioScriptService
 
         var chosenActionCategory = string.Empty;
         var chosenSceneLocations = Array.Empty<string>();
+        var chosenOpeningStyle = string.Empty;
+        var chosenTimeOfDay = string.Empty;
         LastPromptSeed = null;
         LastClosingActionCategory = null;
         LastSceneLocations = Array.Empty<string>();
+        LastOpeningStyle = null;
+        LastTimeOfDay = null;
+        LastDeterministicFixCount = 0;
+        LastPublishedWithHardErrors = false;
+        LastCreditDeducted = false;
 
         string themeModeNote = string.Empty;
-        if (request.ForceThemeOnly)
+        if (effectiveForceThemeOnly)
         {
             var promptSeed = Random.Shared.Next();
-            (chosenActionCategory, chosenSceneLocations) = PickThemePromptVariety(promptSeed);
+            var variety = PickThemePromptVariety(promptSeed, resolvedTheme);
+            chosenActionCategory = variety.ActionCategory;
+            chosenSceneLocations = new[] { variety.SceneLocation };
+            chosenOpeningStyle = variety.OpeningStyle;
+            chosenTimeOfDay = variety.TimeOfDay;
             LastPromptSeed = promptSeed;
             LastClosingActionCategory = chosenActionCategory;
             LastSceneLocations = chosenSceneLocations;
+            LastOpeningStyle = chosenOpeningStyle;
+            LastTimeOfDay = chosenTimeOfDay;
             _logger.LogInformation(
-                "ForceTheme variety selected | seed={Seed} | action={Action} | scenes={Scenes}",
-                promptSeed, chosenActionCategory, string.Join(", ", chosenSceneLocations));
-            themeModeNote = BuildForceThemePromptNote(resolvedTheme, isCustomUserTheme, targetLengthDesc, chosenActionCategory, chosenSceneLocations);
+                "ForceTheme variety selected | seed={Seed} | openingStyle={OpeningStyle} | timeOfDay={TimeOfDay} | action={Action} | scene={Scene}",
+                promptSeed, chosenOpeningStyle, chosenTimeOfDay, chosenActionCategory, variety.SceneLocation);
+            themeModeNote = BuildForceThemePromptNote(resolvedTheme, isCustomUserTheme, targetLengthDesc, chosenActionCategory, chosenSceneLocations, chosenOpeningStyle, chosenTimeOfDay);
         }
 
         // 2.1: Đưa <analysis_json> và metadata sang UserMessage
@@ -412,6 +571,7 @@ public class RadioScriptService : IRadioScriptService
         var postValidationWarnings = new List<RadioWarningItem>();
         var isVietnameseOutput = IsVietnameseLanguage(targetLanguage);
 
+        // E.2: Chạy sửa tất định (câu > 30 từ, typo tiếng Việt, uncertain_leak) TRƯỚC khi quyết định gọi retry LLM
         if (isVietnameseOutput)
         {
             var initialAllowedQuoted = VietnameseSyllableValidator.ExtractWordTokens(analysis.SourceLyricsRaw, analysis.CleanedLyrics);
@@ -420,10 +580,53 @@ public class RadioScriptService : IRadioScriptService
                 initialAllowedQuoted).Count;
         }
 
-        var allViolations = InspectPodcastScriptViolations(script, analysis, targetLanguage, maxWords, resolvedMood, request.ForceThemeOnly);
-        LastInitialViolations = allViolations;
-        var hardViolations = allViolations.Where(v => v.IsHard).ToList();
-        var softViolations = allViolations.Where(v => !v.IsHard).ToList();
+        var rawDraftViolations = InspectPodcastScriptViolations(
+            script,
+            analysis,
+            targetLanguage,
+            maxWords,
+            resolvedMood,
+            effectiveForceThemeOnly,
+            resolvedTheme,
+            chosenActionCategory,
+            chosenSceneLocations,
+            chosenTimeOfDay);
+        LastInitialViolations = rawDraftViolations;
+        var softViolations = rawDraftViolations.Where(v => !v.IsHard).ToList();
+
+        // Chạy sửa tất định tiền-retry cho các lỗi sửa được (long_sentence, typo, uncertain_leak)
+        var initialHardBeforeFix = rawDraftViolations.Where(v => v.IsHard).ToList();
+        int totalDetFixes = 0;
+        if (initialHardBeforeFix.Count > 0)
+        {
+            int wordsBeforeDetFix = LyricsAnalysisService.CountWords(Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+            script = ApplyPreRetryDeterministicFixes(script, analysis, targetLanguage, initialHardBeforeFix, out int preFixes);
+            totalDetFixes += preFixes;
+            int wordsAfterDetFix = LyricsAnalysisService.CountWords(Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+            bool crossedMin = maxWords >= 400 && wordsBeforeDetFix < 300 && wordsAfterDetFix >= 300;
+            bool crossedMax = wordsBeforeDetFix <= maxWords && wordsAfterDetFix > maxWords;
+            if (crossedMin || crossedMax)
+            {
+                softViolations.Add(new ScriptViolation(
+                    "fix_crossed_threshold",
+                    $"Sửa tất định làm đổi số từ vượt ngưỡng cứng ({wordsBeforeDetFix} -> {wordsAfterDetFix}, max={maxWords}).",
+                    IsHard: false));
+            }
+        }
+
+        var hardViolations = InspectPodcastScriptViolations(
+                script,
+                analysis,
+                targetLanguage,
+                maxWords,
+                resolvedMood,
+                effectiveForceThemeOnly,
+                resolvedTheme,
+                chosenActionCategory,
+                chosenSceneLocations,
+                chosenTimeOfDay)
+            .Where(v => v.IsHard)
+            .ToList();
 
         if (softViolations.Count > 0)
         {
@@ -433,48 +636,85 @@ public class RadioScriptService : IRadioScriptService
                 string.Join(" | ", softViolations.Select(v => v.Message)));
         }
 
+        // E.4: Tối đa 2 lượt retry LLM khi vẫn còn lỗi cứng sau sửa tất định
+        const int maxRetryRounds = 2;
         if (hardViolations.Count > 0)
         {
             var totalRetries = Interlocked.Increment(ref _step2ValidatorRetries);
-            LastValidatorRetryCount = 1;
-            _logger.LogWarning(
-                "Step 2 validator stats | retried=true | retryRate={Retries}/{Total} ({Rate:P1}) | categories={Categories} | violations={Count} | details={Details}",
-                totalRetries, totalRuns, totalRetries / (double)totalRuns,
-                string.Join(",", hardViolations.Select(v => v.Category).Distinct()),
-                hardViolations.Count,
-                string.Join(" | ", hardViolations.Select(v => v.Message)));
-
-            var fixInstruction = new System.Text.StringBuilder();
-            fixInstruction.AppendLine("Kịch bản vừa viết vi phạm các quy tắc sau. Hãy viết lại TOÀN BỘ kịch bản podcast hoàn chỉnh bằng ngôn ngữ " + targetLanguage + " và khắc phục TẤT CẢ các lỗi dưới đây (không giải thích, chỉ trả kịch bản hoàn chỉnh):");
-            for (int i = 0; i < hardViolations.Count; i++)
+            for (int retryRound = 1; retryRound <= maxRetryRounds && hardViolations.Count > 0; retryRound++)
             {
-                fixInstruction.AppendLine($"{i + 1}. {hardViolations[i].Message}");
-            }
+                LastValidatorRetryCount = retryRound;
+                _logger.LogWarning(
+                    "Step 2 validator stats | round={Round}/{MaxRounds} | retried=true | retryRate={Retries}/{Total} ({Rate:P1}) | categories={Categories} | violations={Count} | details={Details}",
+                    retryRound, maxRetryRounds, totalRetries, totalRuns, totalRetries / (double)totalRuns,
+                    string.Join(",", hardViolations.Select(v => v.Category).Distinct()),
+                    hardViolations.Count,
+                    string.Join(" | ", hardViolations.Select(v => v.Message)));
 
-            chatHistory.AddAssistantMessage(script);
-            chatHistory.AddUserMessage(fixInstruction.ToString());
-
-            var revisedRaw = await GeneratePodcastWithTransientRetryAsync(
-                chatService,
-                chatHistory,
-                executionSettings,
-                cancellationToken);
-            LastRevisedRawModelOutput = revisedRaw;
-            var revisedScript = NormalizeRhetoricalQuestionMarks(SanitizePauseMarkers(revisedRaw?.Trim() ?? string.Empty));
-
-            if (!string.IsNullOrWhiteSpace(revisedScript) &&
-                !revisedScript.StartsWith(insufficientPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                script = revisedScript;
-            }
-            else
-            {
-                _logger.LogWarning("Kịch bản Bước 2 lần 2 trả rỗng/INSUFFICIENT, giữ bản lần 1 còn {Count} vi phạm.", hardViolations.Count);
-                postValidationWarnings.Add(new RadioWarningItem
+                var fixInstruction = new System.Text.StringBuilder();
+                fixInstruction.AppendLine("Kịch bản vừa viết vi phạm các quy tắc sau. Hãy viết lại TOÀN BỘ kịch bản podcast hoàn chỉnh bằng ngôn ngữ " + targetLanguage + " và khắc phục TẤT CẢ các lỗi dưới đây (không giải thích, chỉ trả kịch bản hoàn chỉnh):");
+                for (int i = 0; i < hardViolations.Count; i++)
                 {
-                    Code = "SCRIPT_RETRY_INCOMPLETE",
-                    Message = "Một vài chi tiết trong kịch bản chưa thể tự chỉnh sửa hoàn toàn, bạn có thể đọc lướt lại trước khi thu âm."
-                });
+                    fixInstruction.AppendLine($"{i + 1}. {hardViolations[i].Message}");
+                }
+
+                chatHistory.AddAssistantMessage(script);
+                chatHistory.AddUserMessage(fixInstruction.ToString());
+
+                var revisedRaw = await GeneratePodcastWithTransientRetryAsync(
+                    chatService,
+                    chatHistory,
+                    executionSettings,
+                    cancellationToken);
+                LastRevisedRawModelOutput = revisedRaw;
+                var revisedScript = NormalizeRhetoricalQuestionMarks(SanitizePauseMarkers(revisedRaw?.Trim() ?? string.Empty));
+
+                if (!string.IsNullOrWhiteSpace(revisedScript) &&
+                    !revisedScript.StartsWith(insufficientPrefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    script = revisedScript;
+                    var postRoundHard = InspectPodcastScriptViolations(
+                            script,
+                            analysis,
+                            targetLanguage,
+                            maxWords,
+                            resolvedMood,
+                            effectiveForceThemeOnly,
+                            resolvedTheme,
+                            chosenActionCategory,
+                            chosenSceneLocations,
+                            chosenTimeOfDay)
+                        .Where(v => v.IsHard)
+                        .ToList();
+                    if (postRoundHard.Count > 0)
+                    {
+                        script = ApplyPostRetryDeterministicFixes(script, analysis, targetLanguage, postRoundHard, out int roundDetFixes);
+                        totalDetFixes += roundDetFixes;
+                    }
+                    hardViolations = InspectPodcastScriptViolations(
+                            script,
+                            analysis,
+                            targetLanguage,
+                            maxWords,
+                            resolvedMood,
+                            effectiveForceThemeOnly,
+                            resolvedTheme,
+                            chosenActionCategory,
+                            chosenSceneLocations,
+                            chosenTimeOfDay)
+                        .Where(v => v.IsHard)
+                        .ToList();
+                }
+                else
+                {
+                    _logger.LogWarning("Kịch bản Bước 2 lần sửa {Round} trả rỗng/INSUFFICIENT, giữ bản trước đó còn {Count} vi phạm.", retryRound, hardViolations.Count);
+                    postValidationWarnings.Add(new RadioWarningItem
+                    {
+                        Code = "SCRIPT_RETRY_INCOMPLETE",
+                        Message = "Một vài chi tiết trong kịch bản chưa thể tự chỉnh sửa hoàn toàn, bạn có thể đọc lướt lại trước khi thu âm."
+                    });
+                    break;
+                }
             }
         }
         else
@@ -510,12 +750,52 @@ public class RadioScriptService : IRadioScriptService
             "Step 2 typo check | initialErrors={Initial} | finalErrors={Final} | localFixes={Fixes} | removedSentences={Removed}",
             LastInitialTypoCount, LastFinalTypoCount, LastLocalTypoFixCount, LastRemovedBrokenSentencesCount);
 
-        if (LastValidatorRetryCount > 0)
+        // D.7 (a) + E.3: Chạy lại lượt sửa tất định cuối (bao gồm minh_reflexive_with_ban nếu vẫn còn sau retry)
+        var preFixHard = InspectPodcastScriptViolations(
+                script,
+                analysis,
+                targetLanguage,
+                maxWords,
+                resolvedMood,
+                effectiveForceThemeOnly,
+                resolvedTheme,
+                chosenActionCategory,
+                chosenSceneLocations,
+                chosenTimeOfDay)
+            .Where(v => v.IsHard)
+            .ToList();
+
+        if (preFixHard.Count > 0)
         {
-            var remainingHardViolations = InspectPodcastScriptViolations(script, analysis, targetLanguage, maxWords, resolvedMood, request.ForceThemeOnly)
-                .Where(v => v.IsHard)
-                .ToList();
-            LastPostRetryViolations = remainingHardViolations;
+            script = ApplyPostRetryDeterministicFixes(script, analysis, targetLanguage, preFixHard, out int deterministicFixes);
+            totalDetFixes += deterministicFixes;
+        }
+        LastDeterministicFixCount = totalDetFixes;
+        if (totalDetFixes > 0)
+        {
+            _logger.LogInformation(
+                "Step 2 deterministic fixes applied | fixCount={FixCount}",
+                totalDetFixes);
+        }
+
+        var remainingHardViolations = InspectPodcastScriptViolations(
+                script,
+                analysis,
+                targetLanguage,
+                maxWords,
+                resolvedMood,
+                effectiveForceThemeOnly,
+                resolvedTheme,
+                chosenActionCategory,
+                chosenSceneLocations,
+                chosenTimeOfDay)
+            .Where(v => v.IsHard)
+            .ToList();
+        LastPostRetryViolations = remainingHardViolations;
+        LastPublishedWithHardErrors = remainingHardViolations.Count > 0;
+
+        if (LastValidatorRetryCount > 0 || remainingHardViolations.Count > 0)
+        {
             var remainingViolations = remainingHardViolations.Select(v => v.Message).ToList();
             if (remainingViolations.Count > 0)
             {
@@ -525,32 +805,28 @@ public class RadioScriptService : IRadioScriptService
                     string.Join(",", remainingHardViolations.Select(v => v.Category).Distinct()),
                     string.Join(" | ", remainingViolations));
 
-                var hasRepeatOrLength = remainingViolations.Any(v =>
-                    v.Contains("lặp", StringComparison.OrdinalIgnoreCase) ||
-                    v.Contains("vượt giới hạn", StringComparison.OrdinalIgnoreCase) ||
-                    v.Contains("dài hơn 25 từ", StringComparison.OrdinalIgnoreCase));
-                if (hasRepeatOrLength)
+                // E.4: Trả mã cảnh báo SCRIPT_QUALITY_NOTICE và miễn trừ credit để người dùng sinh lại miễn phí
+                postValidationWarnings.Add(new RadioWarningItem
                 {
-                    postValidationWarnings.Add(new RadioWarningItem
-                    {
-                        Code = "SCRIPT_REPEAT_OR_LENGTH_REVIEW",
-                        Message = "Một vài câu hoặc từ ngữ trong kịch bản có thể còn hơi lặp hoặc dài nhẹ, bạn có thể đọc lướt và chỉnh lại theo ý muốn trước khi thu âm."
-                    });
-                }
-                else
-                {
-                    postValidationWarnings.Add(new RadioWarningItem
-                    {
-                        Code = "SCRIPT_STRUCTURE_REVIEW",
-                        Message = "Một vài chi tiết diễn đạt trong kịch bản có thể chưa bám sát hoàn toàn cấu trúc gợi ý, bạn có thể chỉnh nhẹ trước khi thu âm."
-                    });
-                }
+                    Code = "SCRIPT_QUALITY_NOTICE",
+                    Message = "Kịch bản vẫn còn một số lỗi kiểm định tự động sau 2 lượt chỉnh sửa nên hệ thống KHÔNG trừ lượt sử dụng — bạn có thể bấm tạo lại miễn phí."
+                });
             }
         }
 
         // B.3 & B.4: Đo chỉ số cuối (4-gram copy, tỷ lệ trùng bigram với cleaned_lyrics, tỷ trọng đoạn chờ đợi)
         var finalScriptNoTags = Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase);
-        LastSoftViolations = InspectPodcastScriptViolations(script, analysis, targetLanguage, maxWords, resolvedMood, request.ForceThemeOnly)
+        LastSoftViolations = InspectPodcastScriptViolations(
+                script,
+                analysis,
+                targetLanguage,
+                maxWords,
+                resolvedMood,
+                effectiveForceThemeOnly,
+                resolvedTheme,
+                chosenActionCategory,
+                chosenSceneLocations,
+                chosenTimeOfDay)
             .Where(v => !v.IsHard)
             .ToList();
         LastLyrics4GramCopyCount = CountVerbatim4GramCopiesWithLyrics(finalScriptNoTags, analysis.CleanedLyrics, out _);
@@ -572,12 +848,14 @@ public class RadioScriptService : IRadioScriptService
             });
         }
 
-        // e. Chỉ trừ credit SAU KHI bước 2 thành công
-        if (userId.HasValue && creditCost > 0)
+        // e. Chỉ trừ credit SAU KHI bước 2 thành công VÀ không còn lỗi cứng sau retry + sửa tất định (D.7) VÀ không thuộc ca miễn phí tạo lại (1e)
+        bool creditWaived = LastPublishedWithHardErrors || freeRegenGranted;
+        if (userId.HasValue && creditCost > 0 && !creditWaived)
         {
             try
             {
-                await _creditService.DeductCreditsAsync(userId.Value, creditCost);
+                await _creditService.DeductCreditsAsync(userId.Value, creditCost, requestId);
+                LastCreditDeducted = true;
             }
             catch (InvalidOperationException ex)
             {
@@ -585,16 +863,53 @@ public class RadioScriptService : IRadioScriptService
             }
         }
 
+        if (userId.HasValue)
+        {
+            try
+            {
+                bool eligibleFree = LastPublishedWithHardErrors || postValidationWarnings.Any(w => w.Code == "SCRIPT_QUALITY_NOTICE");
+                _context.UserActivities.Add(new UserActivity
+                {
+                    UserId = userId.Value,
+                    ActionType = $"RADIO_GEN:{requestId}",
+                    Details = $"eligibleFree={eligibleFree};forceTheme={request.ForceThemeOnly};creditWaived={creditWaived}"
+                });
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Bỏ qua lưu RADIO_GEN audit cho requestId={RequestId} (có thể là test user chưa có trong DB).", requestId);
+            }
+        }
+
         // f. Tổng hợp WarningCodes (có mã + params cho frontend i18n) và Warnings cũ (tương thích ngược)
-        var warningCodes = BuildWarningItems(analysis, resolvedSourceType, request.ForceThemeOnly);
+        var warningCodes = BuildWarningItems(analysis, resolvedSourceType, effectiveForceThemeOnly);
+        if (switchedToThemeByReviewPolicy)
+        {
+            warningCodes.Add(new RadioWarningItem
+            {
+                Code = "REVIEW_IGNORED_THEME_MODE",
+                Message = targetLanguage.Contains("en", StringComparison.OrdinalIgnoreCase)
+                    ? "The lyrics had too many unclear sections (v1.1 >= 30%), so the system automatically switched to theme mode to avoid fabricated details."
+                    : "Lời bài hát có nhiều đoạn chưa rõ (v1.1 >= 30%), hệ thống đã tự động chuyển sang viết theo chủ đề chung để tránh bịa nội dung."
+            });
+        }
         warningCodes.AddRange(postValidationWarnings);
         var warnings = warningCodes
             .Select(w => w.Message ?? w.Code)
             .Where(m => !string.IsNullOrWhiteSpace(m))
             .ToList();
 
+        pipelineSw.Stop();
+        LastLatencyMs = pipelineSw.ElapsedMilliseconds;
+        _logger.LogInformation(
+            "Pipeline cost metrics | requestId={RequestId} | forceThemeOnly={ForceThemeOnly} | step1Calls={Step1Calls} | step2Calls={Step2Calls} | totalCalls={TotalCalls} | inputTokens={InputTokens} | outputTokens={OutputTokens} | latencyMs={LatencyMs} | creditWaived={CreditWaived}",
+            requestId, request.ForceThemeOnly, LastStep1Calls, LastStep2Calls, LastStep1Calls + LastStep2Calls, LastInputTokens, LastOutputTokens, LastLatencyMs, creditWaived);
+
         return new GenerateRadioScriptResponse
         {
+            RequestId = requestId,
+            CreditWaived = creditWaived,
             Script = script,
             Warnings = warnings,
             WarningCodes = warningCodes
@@ -613,12 +928,25 @@ public class RadioScriptService : IRadioScriptService
         {
             try
             {
+                LastStep2Calls++;
                 var result = await chatService.GetChatMessageContentAsync(
                     chatHistory,
                     executionSettings,
                     cancellationToken: cancellationToken);
 
                 var rawContent = result.Content ?? string.Empty;
+                int estIn = (int)Math.Ceiling(chatHistory.Sum(m => m.Content?.Length ?? 0) / 3.5);
+                int estOut = (int)Math.Ceiling(rawContent.Length / 3.5);
+                if (result.Metadata != null && result.Metadata.TryGetValue("Usage", out var usageObj) && usageObj != null)
+                {
+                    var uType = usageObj.GetType();
+                    var inProp = uType.GetProperty("InputTokenCount") ?? uType.GetProperty("PromptTokenCount");
+                    var outProp = uType.GetProperty("OutputTokenCount") ?? uType.GetProperty("CandidatesTokenCount");
+                    if (inProp?.GetValue(usageObj) is int inTok && inTok > 0) estIn = inTok;
+                    if (outProp?.GetValue(usageObj) is int outTok && outTok > 0) estOut = outTok;
+                }
+                LastInputTokens += estIn;
+                LastOutputTokens += estOut;
                 _logger.LogInformation("Radio script generated, length: {Length} chars (lần thử {Attempt})", rawContent.Trim().Length, attempt);
                 return rawContent;
             }
@@ -626,6 +954,14 @@ public class RadioScriptService : IRadioScriptService
             {
                 var isTransient = httpEx.StatusCode == HttpStatusCode.ServiceUnavailable
                                || httpEx.StatusCode == HttpStatusCode.TooManyRequests;
+
+                if (httpEx.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    var step2Model = chatService.Attributes.TryGetValue("ModelId", out var mObj) && mObj != null
+                        ? (mObj.ToString() ?? "unknown")
+                        : "unknown";
+                    LyricsAnalysisService.LogRateLimitHeadersIfAny(_logger, httpEx, step2Model, "RadioPodcast");
+                }
 
                 if (isTransient && attempt < maxAttempts)
                 {
@@ -647,6 +983,70 @@ public class RadioScriptService : IRadioScriptService
         }
 
         throw new InvalidOperationException("Không thể tạo kịch bản radio sau khi đã thử lại tối đa.");
+    }
+
+    public static async Task<(bool Allowed, string Reason)> TryClaimFreeRegenerateAsync(
+        AppDbContext db,
+        Guid userId,
+        string? parentRequestId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(parentRequestId))
+            return (false, "MISSING_PARENT_REQUEST_ID");
+
+        var parentId = parentRequestId.Trim();
+        await using var tx = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // Khóa hàng User trong transaction để tránh race vượt quá 2 lần/ngày hoặc dùng lại cùng parent
+        int locked = await db.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.Credits, u => u.Credits), cancellationToken);
+        if (locked == 0)
+            return (false, "USER_NOT_FOUND");
+
+        // (i) parent tồn tại và thuộc đúng user
+        var parentAct = await db.UserActivities
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.UserId == userId && a.ActionType == $"RADIO_GEN:{parentId}", cancellationToken);
+        if (parentAct == null)
+            return (false, "PARENT_NOT_FOUND_OR_WRONG_USER");
+
+        // (ii) parent từng trả SCRIPT_QUALITY_NOTICE hoặc lỗi cứng được miễn phí
+        if (string.IsNullOrWhiteSpace(parentAct.Details) ||
+            !parentAct.Details.Contains("eligibleFree=True", StringComparison.OrdinalIgnoreCase))
+            return (false, "PARENT_NOT_ELIGIBLE");
+
+        // (iii) mỗi parent chỉ miễn phí 1 lần
+        var usedKey = $"FREE_REGEN_USED:{parentId}";
+        bool alreadyUsed = await db.UserActivities
+            .AsNoTracking()
+            .AnyAsync(a => a.UserId == userId && a.ActionType == usedKey, cancellationToken);
+        if (alreadyUsed)
+            return (false, "PARENT_ALREADY_USED");
+
+        // tối đa 2 lần/ngày/user
+        var todayUtc = DateTime.UtcNow.Date;
+        int todayCount = await db.UserActivities
+            .AsNoTracking()
+            .CountAsync(a => a.UserId == userId && a.ActionType == "FREE_REGEN_DAILY" && a.CreatedAt >= todayUtc, cancellationToken);
+        if (todayCount >= 2)
+            return (false, "DAILY_LIMIT_EXCEEDED");
+
+        db.UserActivities.Add(new UserActivity
+        {
+            UserId = userId,
+            ActionType = usedKey,
+            Details = $"parent={parentId}"
+        });
+        db.UserActivities.Add(new UserActivity
+        {
+            UserId = userId,
+            ActionType = "FREE_REGEN_DAILY",
+            Details = $"parent={parentId}"
+        });
+        await db.SaveChangesAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+        return (true, "GRANTED");
     }
 
     private static string ResolveOutputLanguage(GenerateRadioScriptRequest request, string? preferredLanguage)
@@ -847,7 +1247,7 @@ public class RadioScriptService : IRadioScriptService
             : (!string.IsNullOrWhiteSpace(request.Duration) ? request.Duration.Trim() : "Medium");
 
         if (string.Equals(rawLength, "Short", StringComparison.OrdinalIgnoreCase)) return 150;
-        if (string.Equals(rawLength, "Medium", StringComparison.OrdinalIgnoreCase)) return 450;
+        if (string.Equals(rawLength, "Medium", StringComparison.OrdinalIgnoreCase)) return 470;
         if (string.Equals(rawLength, "Long", StringComparison.OrdinalIgnoreCase)) return 750;
 
         var minuteMatch = Regex.Match(rawLength, @"^\s*(\d+(?:[.,]\d+)?)\s*(?:m|min|mins|minute|minutes|p|phút|phut)?\s*$", RegexOptions.IgnoreCase);
@@ -880,7 +1280,11 @@ public class RadioScriptService : IRadioScriptService
         string targetLanguage,
         int maxWords,
         string resolvedMood,
-        bool forceThemeOnly = false)
+        bool forceThemeOnly = false,
+        string? resolvedTheme = null,
+        string? closingActionCategory = null,
+        IReadOnlyList<string>? sceneLocations = null,
+        string? selectedTimeOfDay = null)
     {
         var violations = new List<ScriptViolation>();
         if (string.IsNullOrWhiteSpace(script))
@@ -901,6 +1305,32 @@ public class RadioScriptService : IRadioScriptService
                 $"Tổng số từ hiện tại là {words.Count}, vượt giới hạn tối đa {maxWords} từ (cần cắt bớt ít nhất {words.Count - maxWords} từ).",
                 IsHard: true));
         }
+        else if (maxWords >= 400 && words.Count > 440)
+        {
+            violations.Add(new ScriptViolation(
+                "max_words_soft",
+                $"Tổng số từ hiện tại là {words.Count} (> 440 từ, hơi dài so với mục tiêu 360–420 từ).",
+                IsHard: false));
+        }
+
+        // D.6: Kiểm tra số từ tối thiểu với mức Medium (>= 400 maxWords): chỉ lỗi cứng trong chế độ chủ đề (forceThemeOnly)
+        if (maxWords >= 400)
+        {
+            if (words.Count < 300)
+            {
+                violations.Add(new ScriptViolation(
+                    "min_words",
+                    $"Tổng số từ hiện tại là {words.Count} (< 300 từ), quá ngắn so với mức Medium (mục tiêu 320–420 từ). Hãy phát triển thêm ý ở thân bài cho đủ chiều sâu.",
+                    IsHard: forceThemeOnly));
+            }
+            else if (words.Count < 340)
+            {
+                violations.Add(new ScriptViolation(
+                    "min_words_soft",
+                    $"Tổng số từ hiện tại là {words.Count} (trong khoảng 300–339 từ, hơi gọn so với mục tiêu 320–420 từ).",
+                    IsHard: false));
+            }
+        }
 
         // Kiểm tra từng câu: > 30 từ là lỗi cứng (retry), 26–30 từ chỉ ghi log mềm, và câu cụt thiếu vế chính
         var sentences = Regex.Split(scriptNoTags, @"(?<=[\.\!\?])\s+|\r?\n+")
@@ -910,6 +1340,9 @@ public class RadioScriptService : IRadioScriptService
         var hardLongSentences = new List<string>();
         var softLongSentences = new List<string>();
         var fragmentSentences = new List<string>();
+        var isVietnameseEarly = targetLanguage.Contains("viet", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(targetLanguage.Trim(), "vi", StringComparison.OrdinalIgnoreCase);
+
         foreach (var sentence in sentences)
         {
             var sWords = Regex.Matches(sentence, @"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*").Count;
@@ -928,6 +1361,10 @@ public class RadioScriptService : IRadioScriptService
                 !sentence.Contains(';') &&
                 !sentence.Contains('—') &&
                 Regex.IsMatch(sentence, @"^(?:Khi|Nếu|Dù|Dẫu|Để|Rằng)\b", RegexOptions.IgnoreCase))
+            {
+                fragmentSentences.Add($"({sWords} từ) \"{sentence}\"");
+            }
+            else if (isVietnameseEarly && IsExpandedFragmentSentence(sentence, sWords))
             {
                 fragmentSentences.Add($"({sWords} từ) \"{sentence}\"");
             }
@@ -950,7 +1387,7 @@ public class RadioScriptService : IRadioScriptService
         {
             violations.Add(new ScriptViolation(
                 "fragment_sentence",
-                $"Phát hiện {fragmentSentences.Count} câu nghi cụt thiếu chủ ngữ/vế chính (bắt đầu bằng Khi/Nếu/Dù/Để không có dấu phẩy và < 12 từ): {string.Join("; ", fragmentSentences)}. Hãy ghép với vế chính thành câu trọn nghĩa.",
+                $"Phát hiện {fragmentSentences.Count} câu nghi cụt thiếu chủ ngữ/vế chính: {string.Join("; ", fragmentSentences)}. Hãy ghép với vế chính thành câu trọn nghĩa.",
                 IsHard: true));
         }
 
@@ -960,6 +1397,37 @@ public class RadioScriptService : IRadioScriptService
 
         if (isVietnamese)
         {
+            var adjDupHits = FindAdjacentDuplicateWords(scriptNoTags);
+            if (adjDupHits.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "adjacent_duplicate_word",
+                    $"Phát hiện từ lặp liền kề bất thường ({string.Join(", ", adjDupHits)}). Hãy xóa từ thừa.",
+                    IsHard: true));
+            }
+
+            // 3d: Log mềm cụm đại từ gượng sau thay thế ("ai/người + trong (hai người|mình|họ)")
+            var garbledPronouns = Regex.Matches(lowerScript, @"\b(?:ai|người|nhiều\s+người|bất\s+kỳ\s+ai|mỗi\s+người)\s+trong\s+(?:hai\s+người|mình|họ)\b")
+                .Select(m => m.Value)
+                .Distinct()
+                .ToList();
+            if (garbledPronouns.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "garbled_pronoun_phrase",
+                    $"Cụm đại từ gượng ({string.Join(", ", garbledPronouns)}).",
+                    IsHard: false));
+            }
+
+            var unusualSoftHits = FindUnusualVietnameseWordsSoft(scriptNoTags);
+            if (unusualSoftHits.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "unusual_word_soft",
+                    $"Từ/cụm ít gặp ngoài từ điển chuẩn ({string.Join(", ", unusualSoftHits)}).",
+                    IsHard: false));
+            }
+
             // Danh sách CẤM dùng: "ta", "chúng ta", "chúng mình" (giữ cụm "người ta" khi là danh từ chỉ chung)
             var forbiddenPronounMatches = Regex.Matches(lowerScript, @"\b(?:chúng\s+ta|chúng\s+mình)\b|(?<!người\s+)\bta\b")
                 .Select(m => m.Value)
@@ -1192,7 +1660,7 @@ public class RadioScriptService : IRadioScriptService
                         violations.Add(new ScriptViolation(
                             "inspiration_overlap",
                             $"Câu chốt \"{ts}\" trùng {ratio:P0} (> 60%) từ khóa với inspiration_angle — phải viết lại hoàn toàn bằng lời mới với đại từ mình/bạn.",
-                            IsHard: true));
+                            IsHard: !forceThemeOnly));
                         break;
                     }
                 }
@@ -1301,14 +1769,313 @@ public class RadioScriptService : IRadioScriptService
             }
         }
 
-        // G.3 (Lỗi mềm đặc trưng cấu trúc trong chế độ chủ đề chung): 2 câu cuối cần có cấu trúc mời gọi hành động cụ thể
+        // G.3 + D.1..D.4: Kiểm tra cấu trúc, bối cảnh, sáo từ và độ bám sát chủ đề trong chế độ chủ đề chung (forceThemeOnly = true)
         if (forceThemeOnly && isVietnamese)
         {
+            var effectiveTheme = !string.IsNullOrWhiteSpace(resolvedTheme) ? resolvedTheme.Trim() : (analysis.MainTheme ?? string.Empty);
+
+            // D.1 (Lỗi mềm): Chép nguyên cụm nhãn mô tả hành động / bối cảnh (>= 5 từ liên tiếp trùng nhãn)
+            var scriptTokens = TokenizeLowerWords(scriptNoTags);
+            var copiedLabels = new List<string>();
+            var allLabels = new List<string>();
+            if (!string.IsNullOrWhiteSpace(closingActionCategory)) allLabels.Add(closingActionCategory);
+            if (sceneLocations != null) allLabels.AddRange(sceneLocations.Where(s => !string.IsNullOrWhiteSpace(s)));
+            foreach (var lbl in allLabels)
+            {
+                var lblTokens = TokenizeLowerWords(lbl);
+                if (lblTokens.Count < 5) continue;
+                bool matched5Gram = false;
+                for (int i = 0; i <= lblTokens.Count - 5 && !matched5Gram; i++)
+                {
+                    for (int j = 0; j <= scriptTokens.Count - 5; j++)
+                    {
+                        if (lblTokens[i] == scriptTokens[j] &&
+                            lblTokens[i + 1] == scriptTokens[j + 1] &&
+                            lblTokens[i + 2] == scriptTokens[j + 2] &&
+                            lblTokens[i + 3] == scriptTokens[j + 3] &&
+                            lblTokens[i + 4] == scriptTokens[j + 4])
+                        {
+                            matched5Gram = true;
+                            break;
+                        }
+                    }
+                }
+                if (matched5Gram) copiedLabels.Add(ShortenText(lbl, 45));
+            }
+            if (copiedLabels.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "copied_label",
+                    $"Kịch bản chép >= 5 từ liên tiếp từ nhãn mô tả gợi ý ({string.Join("; ", copiedLabels)}). Hãy diễn đạt tự nhiên theo giọng người dẫn.",
+                    IsHard: true));
+            }
+
+            // D.2 (Lỗi cứng): Dùng "Chiều nay" / "Sáng nay" trái với mốc thời gian được chọn
+            if (!string.IsNullOrWhiteSpace(selectedTimeOfDay))
+            {
+                var hasBadSangNay = !selectedTimeOfDay.Contains("sáng", StringComparison.OrdinalIgnoreCase) &&
+                                    Regex.IsMatch(lowerScript, @"\bsáng\s+nay\b");
+                var hasBadChieuNay = !selectedTimeOfDay.Contains("chiều", StringComparison.OrdinalIgnoreCase) &&
+                                     Regex.IsMatch(lowerScript, @"\bchiều\s+nay\b");
+                if (hasBadSangNay || hasBadChieuNay)
+                {
+                    var badTime = hasBadSangNay && hasBadChieuNay ? "sáng nay, chiều nay" : (hasBadSangNay ? "sáng nay" : "chiều nay");
+                    violations.Add(new ScriptViolation(
+                        "wrong_time_of_day",
+                        $"Mốc thời gian được chọn là '{selectedTimeOfDay}' nhưng bài viết lại dùng '{badTime}'. Hãy bám đúng 1 mốc thời gian được giao.",
+                        IsHard: true));
+                }
+            }
+
+            // D.3 (Mở rộng sáo từ — tối đa 1 lần/bài: lỗi cứng cho 7 sáo từ, đồng thời ghi log mềm số lần dùng)
+            var hardEmotionRepeatPatterns = new (string Label, string Pattern)[]
+            {
+                ("chông chênh", @"\bchông\s+chênh\b"),
+                ("chênh vênh", @"\bchênh\s+vênh\b"),
+                ("kiêu hãnh", @"\bkiêu\s+hãnh\b"),
+                ("điểm tựa", @"\bđiểm\s+tựa\b"),
+                ("ngọn lửa", @"\bngọn\s+lửa\b"),
+                ("hành trình", @"\bhành\s+trình\b"),
+                ("sức mạnh nội tâm", @"\bsức\s+mạnh\s+nội\s+tâm\b"),
+                ("mọi thứ rồi sẽ", @"\bmọi\s+thứ\s+rồi\s+sẽ\b"),
+                ("kiên nhẫn/trì/định ... sức mạnh", @"\b(?:kiên\s+nhẫn|kiên\s+trì|kiên\s+định)\b[^\.\!\?\r\n]{0,45}\bsức\s+mạnh\b")
+            };
+            var hardEmotionRepeats = new List<string>();
+            var softClicheUsed = new List<string>();
+            foreach (var (lbl, pat) in hardEmotionRepeatPatterns)
+            {
+                var cnt = Regex.Matches(lowerScript, pat).Count;
+                if (cnt >= 1) softClicheUsed.Add($"{lbl} ({cnt}x)");
+                if (cnt > 1) hardEmotionRepeats.Add($"{lbl} ({cnt}x)");
+            }
+            if (softClicheUsed.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "cliche_used_soft",
+                    $"Sáo từ xuất hiện trong bài ({string.Join(", ", softClicheUsed)}).",
+                    IsHard: false));
+            }
+            if (hardEmotionRepeats.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "banned_emotion_repeat",
+                    $"Từ/cụm cảm xúc sáo lặp > 1 lần trong bài ({string.Join(", ", hardEmotionRepeats)}). Tối đa 1 lần hoặc thay bằng diễn đạt cụ thể hơn.",
+                    IsHard: true));
+            }
+
+            var softClicheRepeatTerms = new[] { "ghế đá", "cầu vượt", "hành lang chung cư", "tiệm tạp hóa", "con hẻm" };
+            var softClicheRepeats = new List<string>();
+            foreach (var term in softClicheRepeatTerms)
+            {
+                var cnt = Regex.Matches(lowerScript, $@"\b{Regex.Escape(term)}\b").Count;
+                if (cnt > 1) softClicheRepeats.Add($"{term} ({cnt}x)");
+            }
+            if (softClicheRepeats.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "banned_cliche_repeat",
+                    $"Bối cảnh/từ sáo lặp > 1 lần trong bài ({string.Join(", ", softClicheRepeats)}).",
+                    IsHard: false));
+            }
+
+            // 2d: Ghi log mềm khi mở đầu bằng mốc thời gian trong ngày
+            var firstParaLower = (Regex.Split(scriptNoTags.Trim(), @"\r?\n\s*\r?\n").FirstOrDefault() ?? "").ToLowerInvariant();
+            if (Regex.IsMatch(firstParaLower, @"\b(?:sáng\s+nay|chiều\s+nay|tối\s+nay|đêm\s+nay|buổi\s+sáng|buổi\s+trưa|buổi\s+chiều|buổi\s+tối)\b"))
+            {
+                violations.Add(new ScriptViolation(
+                    "time_of_day_opening",
+                    "Đoạn mở bài có nhắc mốc thời gian trong ngày.",
+                    IsHard: false));
+            }
+
+            // 2f (Lỗi cứng): Cấm lời hứa tương lai vô căn cứ (mở rộng 3f)
+            var promiseMatches = Regex.Matches(lowerScript, @"\b(?:đang\s+chờ\s+đón\s+bạn|sẽ\s+ổn\s+định|chắc\s+chắn\s+sẽ|rồi\s+bạn\s+sẽ\s+thấy|sẽ\s+sớm\s+quay\s+về|sẽ\s+dần\s+ổn|sẽ\s+tự\s+tìm\s+lại|rồi\s+sẽ)\b")
+                .Select(m => m.Value)
+                .Distinct()
+                .ToList();
+            if (promiseMatches.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "ungrounded_promise",
+                    $"Dùng lời hứa tương lai vô căn cứ ({string.Join(", ", promiseMatches)}). Hãy giữ giọng đồng cảm thực tế, không hứa hẹn suông.",
+                    IsHard: true));
+            }
+
+            // 2g / 3d (Lỗi cứng): Cấm câu kết khuôn mẫu "X là Y"
+            var parasForClose = Regex.Split(scriptNoTags.Trim(), @"\r?\n\s*\r?\n").Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+            var closingTextLower = string.Join(" ", parasForClose.TakeLast(2)).ToLowerInvariant();
+            if (Regex.IsMatch(closingTextLower, @"\blà\s+(?:chiếc\s+vé\s+thông\s+hành|cầu\s+nối|chìa\s+khóa|điểm\s+tựa|cánh\s+cửa|ngọn\s+lửa|hành\s+trang|sức\s+mạnh)\b"))
+            {
+                violations.Add(new ScriptViolation(
+                    "cliche_closing_template",
+                    "Câu kết dùng khuôn mẫu sáo \"X là chiếc vé thông hành/cầu nối/chìa khóa/điểm tựa/cánh cửa/ngọn lửa/hành trang/sức mạnh\". Hãy viết câu chốt cụ thể hơn.",
+                    IsHard: true));
+            }
+
+            // 3d (Lỗi mềm): Câu rỗng ("mang lại nhiều suy ngẫm", "nhiều bài học")
+            if (Regex.IsMatch(lowerScript, @"\bmang\s+lại\s+(?:nhiều\s+)?(?:suy\s+ngẫm|bài\s+học)\b"))
+            {
+                violations.Add(new ScriptViolation(
+                    "empty_reflective_cliche",
+                    "Dùng cụm sáo rỗng (\"mang lại nhiều suy ngẫm/bài học\").",
+                    IsHard: false));
+            }
+
+            // 3a: Giới hạn "bản thân" <= 2 lần/bài (log mềm), > 3 lần nâng cứng
+            var banThanCount = Regex.Matches(lowerScript, @"\bbản\s+thân\b").Count;
+            if (banThanCount > 3)
+            {
+                violations.Add(new ScriptViolation(
+                    "ban_than_overuse",
+                    $"Lặp cụm \"bản thân\" {banThanCount} lần (> 3 lần). Hãy lược bớt hoặc đổi sang \"bạn\".",
+                    IsHard: true));
+            }
+            else if (banThanCount > 2)
+            {
+                violations.Add(new ScriptViolation(
+                    "ban_than_overuse_soft",
+                    $"Dùng cụm \"bản thân\" {banThanCount} lần (> 2 lần).",
+                    IsHard: false));
+            }
+
+            // 3b: Ngôi hai kiểu tiểu thuyết — tối đa 3 câu khẳng định hành động/trạng thái cụ thể của "bạn"
+            var novelSecondPersonHits = CountNovelSecondPersonSentences(sentences);
+            if (novelSecondPersonHits.Count > 3)
+            {
+                violations.Add(new ScriptViolation(
+                    "novel_second_person_overuse",
+                    $"Quá nhiều câu khẳng định ngôi hai kiểu tiểu thuyết ({novelSecondPersonHits.Count} > 3 câu): {string.Join("; ", novelSecondPersonHits.Take(3))}. Hãy chuyển bớt sang góc nhìn người dẫn (mình) hoặc câu hỏi/giả định.",
+                    IsHard: true));
+            }
+
+            // 3c: Khuôn lặp tối đa 1 lần/bài
+            foreach (var (tplKey, tplRegex) in RepetitiveTemplatePatterns)
+            {
+                var tplCount = Regex.Matches(lowerScript, tplRegex).Count;
+                if (tplCount >= 1)
+                {
+                    violations.Add(new ScriptViolation(
+                        "repetitive_template_used",
+                        $"{tplKey}:{tplCount}",
+                        IsHard: false));
+                }
+                if (tplCount > 1)
+                {
+                    violations.Add(new ScriptViolation(
+                        "repetitive_template_repeat",
+                        $"Lặp khuôn mẫu \"{tplKey}\" {tplCount} lần (tối đa 1 lần/bài).",
+                        IsHard: true));
+                }
+            }
+
+            // 2a (Lỗi cứng): Cấm lặp lại cụm 4 từ >= 2 lần (miễn 1 lần trùng ở đoạn kết) và cấm chép nguyên userTheme > 1 lần
+            var repeated4Grams = FindRepeatedBody4Grams(scriptNoTags);
+            if (repeated4Grams.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "repeated_4gram",
+                    $"Lặp lại cụm 4 từ trong thân bài ({string.Join("; ", repeated4Grams.Take(3))}). Hãy diễn đạt đa dạng hơn.",
+                    IsHard: true));
+            }
+
+            // D.4 (a) (Lỗi cứng): Từ khóa chính/đồng nghĩa của userTheme phải xuất hiện >= 1 lần, và không lặp nguyên văn userTheme > 1 lần
+            if (!string.IsNullOrWhiteSpace(effectiveTheme))
+            {
+                var normTheme = Regex.Replace(effectiveTheme.ToLowerInvariant(), @"[\p{P}\p{S}]+", " ").Trim();
+                var themeWords = normTheme.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (themeWords.Length >= 3)
+                {
+                    var exactThemeCount = Regex.Matches(lowerScript, Regex.Escape(normTheme)).Count;
+                    if (exactThemeCount > 1)
+                    {
+                        violations.Add(new ScriptViolation(
+                            "repeated_theme_verbatim",
+                            $"Lặp lại nguyên văn cụm chủ đề \"{effectiveTheme}\" {exactThemeCount} lần (tối đa 1 lần).",
+                            IsHard: true));
+                    }
+                }
+
+                var (mandatoryProperTerms, anchorPhrases) = ExtractThemeAnchorKeywords(effectiveTheme);
+                var missingMandatory = mandatoryProperTerms
+                    .Where(t => !Regex.IsMatch(lowerScript, $@"\b{Regex.Escape(t)}\b"))
+                    .ToList();
+                var matchedAnchors = anchorPhrases
+                    .Where(p => MatchesAnchorOrSynonym(lowerScript, p))
+                    .ToList();
+                var requiredAnchorsCount = anchorPhrases.Count == 0 ? 0 : Math.Max(1, (int)Math.Ceiling(anchorPhrases.Count * 0.5));
+                if (missingMandatory.Count > 0 || (anchorPhrases.Count > 0 && matchedAnchors.Count < requiredAnchorsCount))
+                {
+                    var missingList = missingMandatory
+                        .Concat(anchorPhrases.Where(p => !matchedAnchors.Contains(p)))
+                        .Distinct()
+                        .ToList();
+                    violations.Add(new ScriptViolation(
+                        "missing_theme_keyword",
+                        $"Kịch bản thiếu từ khóa cốt lõi của chủ đề \"{effectiveTheme}\" (cần nhắc tự nhiên: {string.Join(", ", missingList)}).",
+                        IsHard: true));
+                }
+            }
+
+            // D.4 (b) (Lỗi cứng): Cấm suy diễn vai trò/giới tính/gia đình không có trong chủ đề
+            var lowerTheme = effectiveTheme.ToLowerInvariant();
+            var rolePattern = @"\b(?:làm\s+mẹ|mẹ|làm\s+cha|bố|cha|vợ|chồng|ông\s+bà|bà\s+ngoại|bà\s+nội|ông\s+ngoại|ông\s+nội|người\s+giúp\s+việc|bảo\s+mẫu|con\s+nhỏ|con\s+thơ|bé\s+gái|bé\s+trai|con\s+gái|con\s+trai|cô\s+gái|chàng\s+trai)\b";
+            var ungroundedRoles = Regex.Matches(lowerScript, rolePattern)
+                .Select(m => m.Value)
+                .Distinct()
+                .Where(r => !Regex.IsMatch(lowerTheme, $@"\b{Regex.Escape(r)}\b"))
+                .ToList();
+            if (ungroundedRoles.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "ungrounded_role",
+                    $"Tự gán ghép vai trò/giới tính/gia đình ngoài chủ đề ({string.Join(", ", ungroundedRoles)}). Không tự suy diễn giới tính người nghe, làm mẹ/làm cha hay người thân nếu chủ đề không nêu.",
+                    IsHard: true));
+            }
+
+            // D.4 (c) (Lỗi cứng): Cấm bịa tháng/mùa/mốc lễ ngoài chủ đề (3a/3d: miễn từ có trong userTheme, họ từ cùng mùa với userTheme & cụm Tết khi theme có "tết")
+            var seasonPattern = @"\b(?:tháng\s+(?:giêng|chạp|một|hai|ba|tư|năm|sáu|bảy|tám|chín|mười(?:\s+(?:một|hai))?|\d{1,2})|đầu\s+năm|cuối\s+năm|đầu\s+mùa|cuối\s+mùa|đầu\s+(?:xuân|hạ|hè|thu|đông)|cuối\s+(?:xuân|hạ|hè|thu|đông)|ngày\s+xuân|mùa\s+(?:xuân|hạ|hè|thu|đông)|xuân)\b";
+            bool hasTetInTheme = Regex.IsMatch(lowerTheme, @"\btết\b");
+            var tetExemptSeasons = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "đầu năm", "cuối năm", "tháng chạp", "tháng giêng", "mùa xuân", "xuân", "đầu xuân", "ngày xuân"
+            };
+            var sameSeasonExempt = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (Regex.IsMatch(lowerTheme, @"\b(?:mùa\s+)?xuân\b"))
+            {
+                foreach (var s in new[] { "mùa xuân", "xuân", "đầu xuân", "cuối xuân", "ngày xuân", "đầu năm", "tháng giêng", "tháng hai", "tháng ba" }) sameSeasonExempt.Add(s);
+            }
+            if (Regex.IsMatch(lowerTheme, @"\b(?:mùa\s+)?(?:hạ|hè)\b"))
+            {
+                foreach (var s in new[] { "mùa hạ", "mùa hè", "đầu hạ", "đầu hè", "cuối hạ", "cuối hè" }) sameSeasonExempt.Add(s);
+            }
+            if (Regex.IsMatch(lowerTheme, @"\b(?:mùa\s+)?thu\b"))
+            {
+                foreach (var s in new[] { "mùa thu", "đầu thu", "cuối thu" }) sameSeasonExempt.Add(s);
+            }
+            if (Regex.IsMatch(lowerTheme, @"\b(?:mùa\s+)?đông\b"))
+            {
+                foreach (var s in new[] { "mùa đông", "đầu đông", "cuối đông", "cuối năm" }) sameSeasonExempt.Add(s);
+            }
+            var ungroundedSeasons = Regex.Matches(lowerScript, seasonPattern)
+                .Select(m => m.Value)
+                .Distinct()
+                .Where(s => !Regex.IsMatch(lowerTheme, $@"\b{Regex.Escape(s)}\b") &&
+                            !(hasTetInTheme && tetExemptSeasons.Contains(s)) &&
+                            !sameSeasonExempt.Contains(s))
+                .ToList();
+            if (ungroundedSeasons.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "ungrounded_season_time",
+                    $"Nêu tháng/mùa/thời điểm ngoài chủ đề ({string.Join(", ", ungroundedSeasons)}). Chỉ giữ đúng mốc thời gian trong chủ đề.",
+                    IsHard: false));
+            }
+
             var closingSampleSentences = sentences.Count >= 2
                 ? sentences.TakeLast(2)
                 : sentences;
             bool hasConcreteActionClose = false;
-            var structuralActionPattern = @"\b(?:hãy(?:\s+thử)?|thử|bạn\s+có\s+thể|đừng\s+ngại|hôm\s+nay|tối\s+nay|chiều\s+nay|sáng\s+nay|bây\s+giờ|ngay\s+lúc\s+này|ngay\s+hôm\s+nay)\b[\s,]*(?:\p{L}+[\s,]+){0,6}\b(?:pha|viết|ghi|nhắn|gọi|gửi|mở|đứng|đi|bước|dạo|tản|tưới|dọn|gấp|cất|nghe|hít|thở|nấu|tắt|đặt|uống|ra|chọn|đọc|nói|kể|chia|chuẩn|bật|sắp|mỉm|ngồi|dành|làm|mang|trao|chụp|vẽ|lưu|tìm|chạm|nhắm|dừng)\b";
+            var structuralActionPattern = @"\b(?:hãy(?:\s+thử)?|thử|bạn\s+hãy|bạn\s+có\s+thể|đừng\s+ngại|tối\s+nay|chiều\s+nay|sáng\s+nay|ngay\s+lúc\s+này|ngay\s+hôm\s+nay)\b[\s,]*(?:\p{L}+[\s,]+){0,6}\b(?:pha|viết|ghi|nhắn|gọi|gửi|mở|đứng|đi|bước|dạo|tản|tưới|dọn|gấp|cất|nghe|hít|thở|nấu|tắt|đặt|uống|ra|chọn|đọc|nói|kể|chia|chuẩn|bật|sắp|mỉm|ngồi|dành|làm|mang|trao|chụp|vẽ|lưu|tìm|chạm|nhắm|dừng|thưởng)\b";
 
             foreach (var cs in closingSampleSentences)
             {
@@ -1343,8 +2110,19 @@ public class RadioScriptService : IRadioScriptService
                     IsHard: false));
             }
 
-            // D.4.c (Lỗi mềm): Đoạn áp chót phải là đúng 1 câu chốt độc lập <= 20 từ
+            // 3e: Mật độ câu hỏi (log mềm khi > 3 câu hỏi/bài)
+            var questionCount = sentences.Count(s => s.TrimEnd().EndsWith('?'));
+            if (questionCount > 3)
+            {
+                violations.Add(new ScriptViolation(
+                    "question_density",
+                    $"Có {questionCount} câu hỏi trong bài (> 3 câu hỏi).",
+                    IsHard: false));
+            }
+
+            // D.3 / 3c (Lỗi mềm): Đoạn áp chót là đúng 1 câu chốt độc lập <= 20 từ nêu 1 ý (không mô tả cảnh, không mở bằng danh từ nơi chốn)
             bool hasStandaloneClosingLine = false;
+            string closingFailReason = "Đoạn áp chót ở chế độ chủ đề chưa phải đúng 1 câu chốt độc lập <= 20 từ.";
             if (paragraphs.Count >= 3)
             {
                 var penult = paragraphs[^2];
@@ -1352,14 +2130,37 @@ public class RadioScriptService : IRadioScriptService
                     .Select(s => s.Trim())
                     .Where(s => s.Length > 0)
                     .ToList();
-                var penultWords = TokenizeLowerWords(penult).Count;
-                hasStandaloneClosingLine = penultSentences.Count == 1 && penultWords > 0 && penultWords <= 20;
+                var penultTokens = TokenizeLowerWords(penult);
+                var penultLower = penult.ToLowerInvariant();
+                bool hasForbiddenLaSucManh = Regex.IsMatch(penultLower, @"\b(?:là|thành)\s+(?:một\s+)?(?:nguồn\s+)?sức\s+mạnh\b");
+                bool opensWithSceneNoun = Regex.IsMatch(penultLower, @"^(?:ở|tại|trên|dưới|bên|trong|ngoài|góc|quán|bến|phòng|sân|con\s+đường|lối\s+đi|hầm|trạm|siêu\s+thị|khu\s+chợ|gian\s+bếp)\b");
+                if (opensWithSceneNoun)
+                {
+                    violations.Add(new ScriptViolation(
+                        "closing_is_scene",
+                        $"Câu chốt đoạn áp chót mở bằng cụm chỉ cảnh/nơi chốn: \"{penult}\".",
+                        IsHard: false));
+                }
+
+                if (penultSentences.Count != 1 || penultTokens.Count == 0 || penultTokens.Count > 20)
+                {
+                    hasStandaloneClosingLine = false;
+                }
+                else if (hasForbiddenLaSucManh)
+                {
+                    hasStandaloneClosingLine = false;
+                    closingFailReason = "Câu chốt độc lập ở đoạn áp chót không được dùng công thức 'X là sức mạnh'.";
+                }
+                else
+                {
+                    hasStandaloneClosingLine = true;
+                }
             }
             if (!hasStandaloneClosingLine)
             {
                 violations.Add(new ScriptViolation(
                     "missing_closing_line",
-                    "Đoạn áp chót ở chế độ chủ đề chưa phải đúng 1 câu chốt độc lập <= 20 từ.",
+                    closingFailReason,
                     IsHard: false));
             }
         }
@@ -1445,7 +2246,11 @@ public class RadioScriptService : IRadioScriptService
             @"\bmình\s+(?:từng|đã|vẫn|đang)\s+(?:nhìn\s+)?thấy\s+bạn\b",
             @"\bmình\s+(?:nhìn\s+)?thấy\s+bạn\s+(?:đang|vẫn|ngồi|đứng|lặng|bần\s+thần|thẫn\s+thờ|cố\s+gắng|giấu)\b",
             @"\bmình\s+biết\s+bạn\s+(?:đang|vẫn|từng)\b",
-            @"\bbạn\s+(?:bần\s+thần|thẫn\s+thờ|gặm\s+nhấm|thu\s+mình|khóc\s+thầm|ngồi\s+im\s+hàng\s+giờ|lặng\s+lẽ\s+nhìn)\b"
+            @"\bbạn\s+(?:bần\s+thần|thẫn\s+thờ|gặm\s+nhấm|thu\s+mình|khóc\s+thầm|ngồi\s+im\s+hàng\s+giờ|lặng\s+lẽ\s+nhìn)\b",
+            @"\bbạn\s+(?:đang\s+)?(?:đứng|ngồi|bước|nằm|cầm|lặng|khóc|thức)\s+(?:ở|tại|trên|dưới|bên|trong|ngoài|giữa)\b",
+            @"\bbạn\s+(?:từng|đã|luôn|thường)\s+(?:đứng|ngồi|khóc|thức|gặm\s+nhấm|thu\s+mình|giấu)\b",
+            @"\bbạn\s+(?:cầm\s+quyết\s+định\s+thôi\s+việc|ngồi\s+chờ\s+đợi\s+một\s+cuộc\s+gọi\s+phỏng\s+vấn|gửi\s+(?:đi\s+)?hồ\s+sơ\s+xin\s+việc)\b",
+            @"\bkhoản\s+chi\s+tiêu\s+cứ\s+đến\s+hạn\b"
         };
 
         foreach (var sentence in sentences)
@@ -1616,14 +2421,36 @@ public class RadioScriptService : IRadioScriptService
         return Regex.Replace(text, @"\[ng[^\]]{1,8}\]", "[ngắt]", RegexOptions.IgnoreCase);
     }
 
-    // D.5: Câu bắt đầu bằng từ hỏi tu từ mà kết bằng dấu "." -> đổi thành "?"
+    // D.5 (3d): Chỉ chuyển "." thành "?" khi câu bắt đầu bằng mẫu nghi vấn và KHÔNG chứa "lo lắng|tự hỏi|băn khoăn|không biết" trước "liệu"
     public static string NormalizeRhetoricalQuestionMarks(string script)
     {
         if (string.IsNullOrWhiteSpace(script)) return string.Empty;
         return Regex.Replace(
             script,
-            @"(^|(?<=[\.\!\?…]\s+)|\r?\n)((?:Bạn\s+có|Liệu|Có\s+bao\s+giờ|Bạn\s+đã)\b[^\.\!\?\r\n]+)\.",
-            "$1$2?",
+            @"(^|(?<=[\.\!\?…]\s+)|\r?\n)([^\.\!\?\r\n]+)\.",
+            m =>
+            {
+                var prefix = m.Groups[1].Value;
+                var body = m.Groups[2].Value;
+                var lower = body.Trim().ToLowerInvariant();
+                if (string.IsNullOrWhiteSpace(lower) || lower.Contains("[ngắt", StringComparison.OrdinalIgnoreCase))
+                {
+                    return m.Value;
+                }
+
+                // Loại trừ câu khẳng định khả năng / quyền / phỏng đoán nhẹ hoặc câu tường thuật nhúng "lo lắng/tự hỏi/băn khoăn/không biết ... liệu"
+                if (Regex.IsMatch(lower, @"\b(?:bạn\s+có\s+(?:thể|quyền|lẽ)|có\s+lẽ)\b") ||
+                    Regex.IsMatch(lower, @"\b(?:lo\s+lắng|tự\s+hỏi|băn\s+khoăn|không\s+biết)\b[^\.\!\?\r\n]*\bliệu\b"))
+                {
+                    return m.Value;
+                }
+
+                bool startsWithQuestionPattern = Regex.IsMatch(
+                    lower,
+                    @"^(?:(?:nhưng|và|còn|thế\s+nhưng)\s+)?(?:bạn\s+có|liệu|có\s+phải|phải\s+chăng|sao|vì\s+sao)\b");
+
+                return startsWithQuestionPattern ? $"{prefix}{body}?" : m.Value;
+            },
             RegexOptions.Multiline);
     }
 
@@ -1761,41 +2588,352 @@ public class RadioScriptService : IRadioScriptService
         return trimmed;
     }
 
-    private static readonly string[] ThemeClosingActionPool =
+    private static readonly HashSet<string> ThemeKeywordStopwords = new(StringComparer.OrdinalIgnoreCase)
     {
-        "viết vài dòng xuống giấy rồi gấp gọn lại",
-        "nhắn hoặc gọi hỏi thăm một người thân quen",
-        "đi bộ chậm 10 phút ngoài trời",
-        "dọn gọn lại một góc bàn hoặc kệ đồ nhỏ",
-        "bật nghe trọn vẹn một bài hát hợp tâm trạng",
-        "nấu hoặc ăn một bữa cơm tử tế",
-        "ghi lại ba điều nhỏ đã làm tốt hôm nay",
-        "cất điện thoại và đi ngủ sớm hơn thường lệ",
-        "uống chậm một cốc nước ấm và giãn vai gáy",
-        "đọc vài trang sách nhẹ nhàng trước khi nghỉ"
+        "của", "và", "hay", "hoặc", "nhưng", "mà", "thì", "là", "có", "không", "cho", "với", "để", "về",
+        "từ", "đến", "tới", "ở", "tại", "một", "hai", "ba", "những", "các", "cái", "sự", "nỗi",
+        "vào", "trong", "ngoài", "trên", "dưới", "giữa", "sau", "trước", "thời", "gian", "dài",
+        "lại", "sang", "quay", "chuyển", "sống", "ăn", "mới", "cũ", "nhà", "khi", "lúc", "nhiều", "rất", "xa"
     };
 
-    private static readonly string[] ThemeSceneLocationPool =
+    public static (List<string> MandatoryProperTerms, List<string> AnchorPhrases) ExtractThemeAnchorKeywords(string theme)
     {
-        "gian bếp nhỏ lúc chuẩn bị bữa tối",
-        "trạm xe buýt cuối chiều",
-        "ghế đá dọc công viên",
-        "siêu thị giờ tan tầm",
-        "hành lang chung cư buổi tối",
-        "tiệm tạp hóa đầu ngõ",
-        "góc bàn làm việc cuối ngày",
-        "con hẻm nhỏ sau cơn mưa",
-        "cầu vượt đi bộ lúc lên đèn",
-        "quán cơm bình dân góc phố"
+        var mandatoryProper = new List<string>();
+        var anchors = new List<string>();
+        if (string.IsNullOrWhiteSpace(theme))
+        {
+            return (mandatoryProper, anchors);
+        }
+
+        var clauses = Regex.Split(theme, @"[,;]+|\bvà\b", RegexOptions.IgnoreCase);
+        bool isVeryFirstWord = true;
+        foreach (var rawClause in clauses)
+        {
+            var words = Regex.Matches(rawClause, @"[\p{L}\p{N}]+").Select(m => m.Value).ToList();
+            var run = new List<string>();
+            foreach (var w in words)
+            {
+                var lw = w.ToLowerInvariant();
+                if ((!isVeryFirstWord && char.IsUpper(w[0])) || string.Equals(lw, "tết", StringComparison.Ordinal))
+                {
+                    if (!mandatoryProper.Contains(lw, StringComparer.Ordinal))
+                    {
+                        mandatoryProper.Add(lw);
+                    }
+                }
+                isVeryFirstWord = false;
+
+                if (ThemeKeywordStopwords.Contains(lw))
+                {
+                    if (run.Count > 0)
+                    {
+                        FlushThemeRun(run, anchors);
+                        run.Clear();
+                    }
+                }
+                else
+                {
+                    run.Add(lw);
+                }
+            }
+            if (run.Count > 0)
+            {
+                FlushThemeRun(run, anchors);
+            }
+        }
+
+        return (mandatoryProper, anchors);
+
+        static void FlushThemeRun(List<string> run, List<string> anchors)
+        {
+            if (run.Count == 1)
+            {
+                var token = run[0];
+                if (token.Length >= 2 && !anchors.Contains(token, StringComparer.Ordinal))
+                {
+                    anchors.Add(token);
+                }
+                return;
+            }
+
+            // Tách run dài (ví dụ "mất việc", "gia đình ăn Tết một mình") thành cụm 2 từ ưu tiên ở ranh giới chẵn/trượt
+            for (int i = 0; i < run.Count - 1; i += 2)
+            {
+                var pair = $"{run[i]} {run[i + 1]}";
+                if (!anchors.Contains(pair, StringComparer.Ordinal))
+                {
+                    anchors.Add(pair);
+                }
+            }
+            if (run.Count % 2 == 1 && run.Count >= 3)
+            {
+                var tailPair = $"{run[^2]} {run[^1]}";
+                if (!anchors.Contains(tailPair, StringComparer.Ordinal))
+                {
+                    anchors.Add(tailPair);
+                }
+            }
+        }
+    }
+
+    public sealed record ThemeVarietySelection(
+        string ActionCategory,
+        string SceneLocation,
+        string OpeningStyle,
+        string TimeOfDay);
+
+    private static readonly Dictionary<string, string[]> ThemeClosingActionGroups = new(StringComparer.Ordinal)
+    {
+        ["breakup"] = new[]
+        {
+            "khuyến khích người nghe viết ra điều muốn giữ lại rồi gấp gọn trang giấy",
+            "nhắn nhẹ người nghe chọn một đoạn đường yên tĩnh để đi dạo thong thả một mình",
+            "gợi mở việc bật trọn vẹn một bản nhạc êm dịu thay cho khoảng lặng kéo dài",
+            "khuyên người nghe tự chuẩn bị một bữa cơm nóng hổi chỉn chu cho riêng mình",
+            "đề xuất gửi một tin nhắn thăm hỏi ngắn cho người bạn thân đã lâu chưa trò chuyện",
+            "gợi ý sắp xếp lại một góc bàn hoặc giá sách để không gian thêm thoáng đãng",
+            "nhắc người nghe cho bản thân nghỉ ngơi sớm và gác điện thoại sang một bên",
+            "khuyến khích đọc vài trang sách nhẹ nhàng trước giờ đi ngủ để tâm trí lắng xuống"
+        },
+        ["family_parenting"] = new[]
+        {
+            "nhắc người nghe gọi điện hoặc nhắn tin hỏi thăm một người thân thiết trong gia đình",
+            "gợi ý tự thưởng cho mình một bữa ăn nóng đủ chất và ăn chậm rãi không vội vàng",
+            "khuyến khích dành mười phút thả lỏng vai gáy cùng một cốc nước ấm vào cuối ngày",
+            "đề xuất ghi ngắn lại ba việc nhỏ bản thân đã xoay xở ổn thỏa trong ngày",
+            "nhắc người nghe cất điện thoại sớm hơn thường lệ để giữ giấc ngủ trọn vẹn",
+            "gợi mở việc thu dọn nhanh một góc nhỏ quanh nhà giúp đầu óc nhẹ nhõm hơn",
+            "khuyên người nghe bước ra khoảng thoáng ngoài trời hít khí trời mát vài phút",
+            "đề xuất mở một giai điệu quen ấm áp trong lúc hoàn tất vài việc lặt vặt cuối ngày"
+        },
+        ["work_transition"] = new[]
+        {
+            "gợi ý liệt kê nhanh một việc vừa sức cần giải quyết trước khi khép lại ngày hôm nay",
+            "khuyến khích người nghe rời khỏi màn hình một lúc để tản bộ ngắn ngoài trời",
+            "nhắc người nghe nấu hoặc chọn một bữa ăn đàng hoàng nhằm giữ sức cho chặng tới",
+            "đề xuất nhắn tin trao đổi ngắn với một người bạn đáng tin về điều đang trăn trở",
+            "gợi mở việc dọn phẳng lại góc làm việc hoặc túi xách cho sáng hôm sau đỡ rối",
+            "khuyên người nghe ghi chú ngắn vài điểm mình đã làm tốt suốt thời gian qua",
+            "nhắc bản thân tắt thông báo công việc sớm và ưu tiên ngủ đủ giấc tối nay",
+            "gợi ý chọn đọc vài trang truyện nhẹ hoặc nghe một tập radio thư giãn cuối ngày"
+        },
+        ["general"] = new[]
+        {
+            "khuyến khích dành vài phút viết vài dòng nhật ký ngắn cho ngày hôm nay",
+            "gợi ý kết nối với một người bạn cũ qua một lời hỏi thăm giản dị",
+            "nhắc người nghe đi bộ chậm một vòng quanh khu phố để đổi không khí",
+            "đề xuất sắp lại một ngăn bàn nhỏ để tạo cảm giác ngăn nắp nhẹ nhàng",
+            "khuyên người nghe lắng nghe một ca khúc yêu thích trọn vẹn không làm việc khác",
+            "gợi ý tự tay chuẩn bị một món ăn đơn giản nhưng ấm nóng cho bữa tối",
+            "nhắc ghi nhận ba khoảnh khắc bình dị mình đã hoàn thành tốt trong ngày",
+            "khuyến khích đặt điện thoại xa giường ngủ để khép lại một ngày thật êm ái"
+        }
     };
+
+    private static readonly Dictionary<string, string[]> ThemeSceneGroups = new(StringComparer.Ordinal)
+    {
+        ["breakup"] = new[]
+        {
+            "con đường rợp bóng cây xà cừ gió thổi nhẹ qua hàng cây",
+            "hiệu sách yên tĩnh góc phố thoang thoảng mùi giấy mới",
+            "bến phà vắng khách nhìn ra mặt nước sông phẳng lặng",
+            "dãy ghế gỗ trong phòng chờ sân ga rộng thênh thang",
+            "quán phở quen nghi ngút hơi ấm bên góc ngã tư",
+            "lối đi dạo lát gạch quanh công viên ven hồ thoáng mát",
+            "sân thượng lộng gió nhìn những dãy đèn phố phía xa",
+            "cây cầu bắc qua con kênh nhỏ phẳng lặng nước chảy"
+        },
+        ["family_parenting"] = new[]
+        {
+            "gian bếp ấm ánh đèn vàng bên nồi canh đang sôi nhẹ",
+            "chiếc bàn ăn tròn giản dị đặt đôi đũa và bát cơm nóng",
+            "góc ban công nhỏ có vài chậu cây xanh mới vừa tưới nước",
+            "khoảng sân trước nhà sạch sẽ dưới bóng mát rặng cau",
+            "phòng khách nhỏ gọn gàng với chiếc đồng hồ treo tường cũ",
+            "lối đi chung trong khu tập thể tỏa mùi cơm chiều quen thuộc",
+            "kệ sách gỗ đặt những khung ảnh gia đình chụp nhiều năm trước",
+            "khu chợ dân sinh đầu xóm rộn ràng tiếng mời chào thân quen"
+        },
+        ["work_transition"] = new[]
+        {
+            "sảnh tòa nhà văn phòng rộng rãi với nhịp bước chân qua lại",
+            "hầm gửi xe chung cư gọn gàng hàng lối giữa tiếng còi nhẹ",
+            "toa tàu điện trên cao lướt ngang qua những dãy mái nhà",
+            "góc bàn ăn đơn sơ đặt cạnh tủ lạnh trong căn hộ đi thuê",
+            "siêu thị mở muộn sáng đèn với những kệ hàng ngay ngắn",
+            "trạm chờ xe buýt thoáng gió nhìn dòng xe xuôi ngược",
+            "gian phòng trọ yên ả với ánh đèn bàn dịu nhẹ trên tường",
+            "quán cơm bình dân góc phố tấp nập giờ nghỉ giữa ngày"
+        },
+        ["general"] = new[]
+        {
+            "góc đọc sách yên ả dưới ánh đèn vàng dịu mắt",
+            "quán nước mía vỉa hè nép dưới tán lá bàng xanh mát",
+            "vườn cây ăn trái hiền hòa vùng ngoại ô lặng tiếng còi",
+            "bãi cát ven biển phẳng lặng nghe nhịp sóng vỗ đều đặn",
+            "phòng thu radio nhỏ gọn ấm áp với chiếc micro quen thuộc",
+            "con đê lộng gió nhìn xuống thửa ruộng trải dài tít tắp",
+            "xưởng gốm thủ công thoảng mùi đất nung bình dị",
+            "thư viện quận rộng lớn yên ắng tiếng lật trang giấy mỏng"
+        }
+    };
+
+    private static readonly string[] ThemeOpeningStylePool =
+    {
+        "vào đề trực diện từ một cảnh sinh hoạt đời thường yên tĩnh",
+        "mở đầu bằng một câu hỏi gợi mở ngắn hướng thẳng tới người nghe",
+        "mở bài bằng một con số hoặc mốc thời gian nhỏ có thật gắn với chủ đề",
+        "nhắc tới một câu nói ngắn tự nhiên của một người quen hoặc đồng nghiệp",
+        "đi từ một chi tiết âm thanh hoặc cảm giác vật lý nhỏ quanh đời sống",
+        "bắt đầu từ suy ngẫm chân thành của người dẫn khi đứng tại phòng thu"
+    };
+
+    private static readonly string[] ThemeTimeOfDayPool =
+    {
+        "buổi sáng sớm",
+        "giữa trưa yên ắng",
+        "cuối giờ chiều",
+        "buổi tối muộn",
+        "khoảnh khắc hiện tại (không gắn sáng nay hay chiều nay)"
+    };
+
+    public static string ResolveThemeGroup(string? resolvedTheme)
+    {
+        if (string.IsNullOrWhiteSpace(resolvedTheme)) return "general";
+        var t = resolvedTheme.ToLowerInvariant();
+        if (Regex.IsMatch(t, @"\b(?:chia\s+tay|buông\s+tay|rời\s+xa|người\s+cũ|nhớ|cô\s+đơn|tan\s+vỡ)\b"))
+            return "breakup";
+        if (Regex.IsMatch(t, @"\b(?:con|chăm\s+con|gia\s+đình|tết|quê|xa\s+nhà|mẹ|bố|cha)\b"))
+            return "family_parenting";
+        if (Regex.IsMatch(t, @"\b(?:việc|công\s+sở|thành\s+phố|một\s+mình|bắt\s+đầu|mất\s+việc|chuyển\s+sang|đi\s+làm)\b"))
+            return "work_transition";
+        return "general";
+    }
+
+    private static readonly (string Kind, string Action)[] GlobalClosingActionPool =
+    {
+        // dọn dẹp (4)
+        ("dọn dẹp", "gợi ý sắp xếp lại một góc bàn hoặc giá sách để không gian thêm thoáng đãng"),
+        ("dọn dẹp", "gợi mở việc thu dọn nhanh một góc nhỏ quanh nhà giúp đầu óc nhẹ nhõm hơn"),
+        ("dọn dẹp", "gợi mở việc dọn phẳng lại góc làm việc hoặc túi xách cho sáng hôm sau đỡ rối"),
+        ("dọn dẹp", "đề xuất sắp lại một ngăn bàn nhỏ để tạo cảm giác ngăn nắp nhẹ nhàng"),
+        // liên lạc (4)
+        ("liên lạc", "đề xuất gửi một tin nhắn thăm hỏi ngắn cho người bạn thân đã lâu chưa trò chuyện"),
+        ("liên lạc", "nhắc người nghe gọi điện hoặc nhắn tin hỏi thăm một người thân thiết trong gia đình"),
+        ("liên lạc", "đề xuất nhắn tin trao đổi ngắn với một người bạn đáng tin về điều đang trăn trở"),
+        ("liên lạc", "gợi ý kết nối với một người bạn cũ qua một lời hỏi thăm giản dị"),
+        // vận động (4)
+        ("vận động", "nhắn nhẹ người nghe chọn một đoạn đường yên tĩnh để đi dạo thong thả một mình"),
+        ("vận động", "khuyên người nghe bước ra khoảng thoáng ngoài trời hít khí trời mát vài phút"),
+        ("vận động", "khuyến khích người nghe rời khỏi màn hình một lúc để tản bộ ngắn ngoài trời"),
+        ("vận động", "nhắc người nghe đi bộ chậm một vòng quanh khu phố để đổi không khí"),
+        // ăn uống (4)
+        ("ăn uống", "khuyên người nghe tự chuẩn bị một bữa cơm nóng hổi chỉn chu cho riêng mình"),
+        ("ăn uống", "gợi ý tự thưởng cho mình một bữa ăn nóng đủ chất và ăn chậm rãi không vội vàng"),
+        ("ăn uống", "nhắc người nghe nấu hoặc chọn một bữa ăn đàng hoàng nhằm giữ sức cho chặng tới"),
+        ("ăn uống", "gợi ý tự tay chuẩn bị một món ăn đơn giản nhưng ấm nóng cho bữa tối"),
+        // ghi chép (5)
+        ("ghi chép", "khuyến khích người nghe viết ra điều muốn giữ lại rồi gấp gọn trang giấy"),
+        ("ghi chép", "đề xuất ghi ngắn lại ba việc nhỏ bản thân đã xoay xở ổn thỏa trong ngày"),
+        ("ghi chép", "gợi ý liệt kê nhanh một việc vừa sức cần giải quyết trước khi khép lại ngày hôm nay"),
+        ("ghi chép", "khuyên người nghe ghi chú ngắn vài điểm mình đã làm tốt suốt thời gian qua"),
+        ("ghi chép", "khuyến khích dành vài phút viết vài dòng nhật ký ngắn cho ngày hôm nay"),
+        ("ghi chép", "nhắc ghi nhận ba khoảnh khắc bình dị mình đã hoàn thành tốt trong ngày"),
+        // giải trí (5)
+        ("giải trí", "gợi mở việc bật trọn vẹn một bản nhạc êm dịu thay cho khoảng lặng kéo dài"),
+        ("giải trí", "khuyến khích đọc vài trang sách nhẹ nhàng trước giờ đi ngủ để tâm trí lắng xuống"),
+        ("giải trí", "đề xuất mở một giai điệu quen ấm áp trong lúc hoàn tất vài việc lặt vặt cuối ngày"),
+        ("giải trí", "gợi ý chọn đọc vài trang truyện nhẹ hoặc nghe một tập radio thư giãn cuối ngày"),
+        ("giải trí", "khuyên người nghe lắng nghe một ca khúc yêu thích trọn vẹn không làm việc khác"),
+        // nghỉ ngơi (5)
+        ("nghỉ ngơi", "nhắc người nghe cho bản thân nghỉ ngơi sớm và gác điện thoại sang một bên"),
+        ("nghỉ ngơi", "khuyến khích dành mười phút thả lỏng vai gáy cùng một cốc nước ấm vào cuối ngày"),
+        ("nghỉ ngơi", "nhắc người nghe cất điện thoại sớm hơn thường lệ để giữ giấc ngủ trọn vẹn"),
+        ("nghỉ ngơi", "nhắc bản thân tắt thông báo công việc sớm và ưu tiên ngủ đủ giấc tối nay"),
+        ("nghỉ ngơi", "khuyến khích đặt điện thoại xa giường ngủ để khép lại một ngày thật êm ái"),
+    };
+
+    private static readonly object _varietyLock = new();
+    private static readonly Queue<string> _recentActions = new();
+    private static readonly Queue<string> _recentActionKinds = new();
+    private static readonly Queue<string> _recentScenes = new();
+    private static readonly Queue<string> _recentTimeOfDays = new();
+    private static string? _lastActionKind;
+
+    public static void ResetVarietyHistoryForTest()
+    {
+        lock (_varietyLock)
+        {
+            _recentActions.Clear();
+            _recentActionKinds.Clear();
+            _recentScenes.Clear();
+            _recentTimeOfDays.Clear();
+            _lastActionKind = null;
+        }
+    }
+
+    public static string GetActionKind(string action)
+        => GlobalClosingActionPool.FirstOrDefault(x => x.Action == action).Kind ?? "unknown";
 
     public static (string ActionCategory, string[] SceneLocations) PickThemePromptVariety(int seed)
     {
+        var sel = PickThemePromptVariety(seed, null);
+        return (sel.ActionCategory, new[] { sel.SceneLocation });
+    }
+
+    public static ThemeVarietySelection PickThemePromptVariety(int seed, string? resolvedTheme)
+    {
         var rng = new Random(seed);
-        var action = ThemeClosingActionPool[rng.Next(ThemeClosingActionPool.Length)];
-        var firstIdx = rng.Next(ThemeSceneLocationPool.Length);
-        var secondIdx = (firstIdx + 1 + rng.Next(ThemeSceneLocationPool.Length - 1)) % ThemeSceneLocationPool.Length;
-        return (action, new[] { ThemeSceneLocationPool[firstIdx], ThemeSceneLocationPool[secondIdx] });
+        var grp = ResolveThemeGroup(resolvedTheme);
+        var groupScenes = ThemeSceneGroups.TryGetValue(grp, out var gp) ? gp : ThemeSceneGroups["general"];
+
+        string action;
+        string kind;
+        string scene;
+        string tod;
+        lock (_varietyLock)
+        {
+            bool cleanupUsedInWindow = _recentActionKinds.Contains("dọn dẹp");
+            var candidates = GlobalClosingActionPool
+                .Where(x => !_recentActions.Contains(x.Action)
+                         && !string.Equals(x.Kind, _lastActionKind, StringComparison.Ordinal)
+                         && !(cleanupUsedInWindow && x.Kind == "dọn dẹp"))
+                .ToArray();
+            if (candidates.Length == 0)
+            {
+                candidates = GlobalClosingActionPool
+                    .Where(x => !string.Equals(x.Kind, _lastActionKind, StringComparison.Ordinal))
+                    .ToArray();
+            }
+            var chosen = candidates[rng.Next(candidates.Length)];
+            action = chosen.Action;
+            kind = chosen.Kind;
+
+            var sceneCandidates = groupScenes.Where(s => !_recentScenes.Contains(s)).ToArray();
+            if (sceneCandidates.Length == 0) sceneCandidates = groupScenes;
+            scene = sceneCandidates[rng.Next(sceneCandidates.Length)];
+
+            var todCandidates = ThemeTimeOfDayPool
+                .Where(t => t.StartsWith("khoảnh khắc", StringComparison.Ordinal) || _recentTimeOfDays.Count(r => r == t) < 2)
+                .ToArray();
+            if (todCandidates.Length == 0) todCandidates = ThemeTimeOfDayPool;
+            tod = todCandidates[rng.Next(todCandidates.Length)];
+
+            _recentActions.Enqueue(action);
+            if (_recentActions.Count > 10) _recentActions.Dequeue();
+            _recentActionKinds.Enqueue(kind);
+            if (_recentActionKinds.Count > 10) _recentActionKinds.Dequeue();
+            _lastActionKind = kind;
+
+            _recentScenes.Enqueue(scene);
+            if (_recentScenes.Count > 10) _recentScenes.Dequeue();
+
+            _recentTimeOfDays.Enqueue(tod);
+            if (_recentTimeOfDays.Count > 10) _recentTimeOfDays.Dequeue();
+        }
+
+        var opening = ThemeOpeningStylePool[rng.Next(ThemeOpeningStylePool.Length)];
+        return new ThemeVarietySelection(action, scene, opening, tod);
     }
 
     public static string BuildForceThemePromptNote(string? resolvedTheme)
@@ -1806,7 +2944,9 @@ public class RadioScriptService : IRadioScriptService
         bool isCustomUserTheme = true,
         string? targetLengthDesc = null,
         string? closingActionCategory = null,
-        IReadOnlyList<string>? sceneLocations = null)
+        IReadOnlyList<string>? sceneLocations = null,
+        string? openingStyle = null,
+        string? timeOfDay = null)
     {
         var rawTopic = resolvedTheme ?? string.Empty;
         string delimiterBlock;
@@ -1835,12 +2975,24 @@ public class RadioScriptService : IRadioScriptService
                 """;
         }
 
+        var (mandatoryTerms, anchorTerms) = ExtractThemeAnchorKeywords(rawTopic);
+        var keywordHint = mandatoryTerms.Concat(anchorTerms).Distinct().Take(5).ToList();
+        var requiredKwLine = keywordHint.Count > 0
+            ? $"BẮT BUỘC nhắc tự nhiên các từ khóa chủ đề ({string.Join(", ", keywordHint)}) ngay trong thân bài và câu chốt."
+            : string.Empty;
+
         var actionInstruction = string.IsNullOrWhiteSpace(closingActionCategory)
-            ? "gợi ý 1 hành động cụ thể nhỏ bé làm được ngay hôm nay"
-            : $"gợi ý đúng hành động thuộc nhóm: \"{closingActionCategory}\"";
-        var sceneInstruction = sceneLocations is { Count: >= 2 }
-            ? $"dùng bối cảnh gợi ý ({sceneLocations[0]}; {sceneLocations[1]})"
-            : "dùng ít nhất 1 cảnh sinh hoạt đời thường cụ thể";
+            ? "gợi ý 1 hành động cụ thể nhỏ bé làm được ngay hôm nay bằng văn phong tự nhiên của người dẫn"
+            : $"chọn đúng hướng hành động {BuildNonCopyableCue(closingActionCategory, isAction: true)} — diễn đạt bằng câu chữ hoàn toàn mới gắn với cảnh vừa kể, TUYỆT ĐỐI KHÔNG chép nguyên cụm từ khóa";
+        var sceneInstruction = sceneLocations is { Count: >= 1 }
+            ? $"chọn DUY NHẤT 1 bối cảnh {BuildNonCopyableCue(sceneLocations[0], isAction: false)} cho cả mở bài và thân bài — miêu tả tự nhiên bằng lời mới"
+            : "dùng 1 cảnh sinh hoạt đời thường cụ thể thống nhất từ đầu tới thân bài";
+        var openingInstruction = string.IsNullOrWhiteSpace(openingStyle)
+            ? string.Empty
+            : $"Kiểu mở bài: {openingStyle}. ";
+        var timeInstruction = string.IsNullOrWhiteSpace(timeOfDay)
+            ? "giữ 1 mốc thời gian nhất quán"
+            : $"Mốc thời gian DUY NHẤT cả bài: \"{timeOfDay}\" — TUYỆT ĐỐI CẤM dùng \"Sáng nay\" hay \"Chiều nay\" nếu không khớp mốc này";
         var lengthHint = string.IsNullOrWhiteSpace(targetLengthDesc)
             ? "bám đúng độ dài Length đã chọn"
             : $"đạt đúng dung lượng ({targetLengthDesc})";
@@ -1848,12 +3000,328 @@ public class RadioScriptService : IRadioScriptService
         return "\n" + delimiterBlock + $"""
 
             - QUY TẮC CHỦ ĐỀ CHUNG:
-              a) Kết 2 phần bắt buộc: đoạn ÁP CHÓT là ĐÚNG 1 câu chốt độc lập <= 20 từ đứng riêng một đoạn; đoạn CUỐI là 1–2 câu {actionInstruction} (tránh "cách duy nhất"/"món quà cuối cùng").
-              b) Đại từ (LỖI CỨNG): "mình" chỉ dành cho người dẫn, người nghe là "bạn". Không gắn "mình" sau danh từ sở hữu người nghe khi "bạn" là chủ ngữ ("lòng/tim/phòng/nhà/đời/tay/vai/mắt + mình"); tránh lặp >= 2 "bạn" trong cùng 1 câu (dùng "chính bạn"/"bản thân"). Mọi chữ "ấy/đó/này" phải có danh từ đi trước ngay câu liền trước.
-              c) Đa dạng bối cảnh & cấm sáo: {sceneInstruction}. Ngoài mở và kết, thân bài có >= 3 câu nói trực tiếp với "bạn". CẤM dùng mô-típ sáo ("cửa sổ", "ngăn tủ", "áo khoác", "tách/ly/bình trà", "cánh hoa rơi", "thềm", "hít thở sâu"), sáo ngữ ("giông bão", "đồng hoang", "cơn mưa", "ánh nắng ban mai"), và dùng tối đa 1 lần ("chông chênh", "mênh mông", "chênh vênh", "hành trình", "tấm chân tình").
-              d) Trung thực mốc thời gian & nhân vật: KHÔNG nêu tháng/ngày/Tết/"đầu năm"/"cuối mùa" trừ khi chủ đề nêu; giữ 1 mốc thời gian nhất quán. KHÔNG tự giả định giới tính, tuổi con, người trông trẻ hay nghề nghiệp ngoài chủ đề; CẤM dùng "quẩn quanh"/"nhốt"/"giam" cho giai đoạn chăm con.
-              e) Giọng đọc tự nhiên, tránh văn hành chính ("minh chứng cho", "nội tâm", "dung hòa", "tất yếu", "hiện hữu"); {lengthHint}.
+              a) Kết 2 phần bắt buộc: đoạn ÁP CHÓT là ĐÚNG 1 câu chốt độc lập <= 20 từ nêu 1 ý suy ngẫm (KHÔNG mô tả cảnh, KHÔNG mở đầu bằng danh từ chỉ nơi chốn), TUYỆT ĐỐI CẤM viết công thức "X là chiếc vé thông hành/cầu nối/chìa khóa/điểm tựa/cánh cửa/ngọn lửa/hành trang/sức mạnh"; đoạn CUỐI là lời mời hành động cụ thể ("Hãy...", "Bạn có thể...", "Tối nay...") gồm 1–2 câu {actionInstruction} (không viết câu mô tả thụ động hay "cách duy nhất"/"món quà cuối cùng").
+              b) Đại từ (LỖI CỨNG): "mình" chỉ dành cho người dẫn, người nghe là "bạn". Không gắn "mình" sau danh từ sở hữu người nghe khi "bạn" là chủ ngữ ("lòng/tim/phòng/nhà/đời/tay/vai/mắt + mình"); tránh lặp >= 2 "bạn" trong cùng 1 câu (dùng "chính bạn"; hạn chế "bản thân" <= 2 lần/bài; CẤM "lòng bản thân"/"đôi tay bản thân"/"tim bản thân"). Mọi chữ "ấy/đó/này" phải có danh từ đi trước ngay câu liền trước.
+              c) Đa dạng bối cảnh, câu hỏi & mở bài: {openingInstruction}{sceneInstruction}. Bối cảnh là góc quan sát của người dẫn (host), TUYỆT ĐỐI KHÔNG viết kiểu tiểu thuyết ngôi hai (tối đa 3 câu khẳng định "Bạn nhìn/ngồi/cầm/tự tay...") và KHÔNG bịa chi tiết sự kiện cụ thể ngoài chủ đề (như "quyết định thôi việc", "hồ sơ xin việc", "khoản chi tiêu"). Tối đa 3 câu hỏi cả bài, không đặt 2 câu hỏi liền nhau. Ngoài mở và kết, thân bài có >= 3 câu nói trực tiếp với "bạn". {requiredKwLine}
+              d) Cấm sáo ngữ & khuôn lặp (LỖI CỨNG nếu lặp > 1 lần: "chông chênh", "chênh vênh", "kiêu hãnh", "điểm tựa", "ngọn lửa", "hành trình", "sức mạnh nội tâm", "mọi thứ rồi sẽ", "kiên nhẫn/kiên trì/kiên định...sức mạnh", "chưa bao giờ...dễ dàng/là thử thách", "tự nhủ bản thân phải mạnh mẽ", "mình hiểu cảm giác", "mình tin rằng"); tránh lặp > 1 lần ("ghế đá", "cầu vượt", "hành lang chung cư", "tiệm tạp hóa", "con hẻm") và CẤM mô-típ ("cửa sổ", "ngăn tủ", "áo khoác", "tách/ly/bình trà", "cánh hoa rơi", "thềm", "hít thở sâu", "giông bão", "đồng hoang", "cơn mưa", "ánh nắng ban mai"). CẤM lời hứa tương lai vô căn cứ ("đang chờ đón bạn", "sẽ ổn định", "chắc chắn sẽ", "rồi bạn sẽ thấy", "sẽ sớm quay về", "sẽ dần ổn", "sẽ tự tìm lại", "rồi sẽ").
+              e) Trung thực mốc thời gian & nhân vật (LỖI CỨNG): {timeInstruction}. KHÔNG nêu tháng/ngày/mùa/"đầu năm"/"cuối mùa" trừ khi chủ đề nêu. KHÔNG tự giả định giới tính hay vai trò gia đình ("làm mẹ", "mẹ", "bố", "vợ", "chồng", "ông bà", "người giúp việc", "con nhỏ") ngoài chủ đề; CẤM dùng "quẩn quanh"/"nhốt"/"giam".
+              f) Giọng đọc tự nhiên, tránh văn hành chính ("minh chứng cho", "nội tâm", "dung hòa", "tất yếu", "hiện hữu"); {lengthHint}.
             """;
+    }
+
+    private static string BuildNonCopyableCue(string label, bool isAction)
+    {
+        var skip = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "khuyến", "khích", "người", "nghe", "gợi", "mở", "ý", "đề", "xuất", "nhắc", "khuyên",
+            "nhắn", "nhẹ", "bản", "thân", "cho", "một", "vài", "những", "về", "với", "của", "trong",
+            "trên", "dưới", "giữa", "bên", "lúc", "khi", "để", "rồi", "và", "hay", "hoặc", "việc"
+        };
+        var cues = TokenizeLowerWords(label)
+            .Where(w => w.Length >= 2 && !skip.Contains(w))
+            .Distinct()
+            .Take(4)
+            .ToList();
+        var code = (isAction ? "ACT_" : "SCN_") + Math.Abs(label.GetHashCode(StringComparison.Ordinal) % 1000).ToString("D3");
+        var cueList = cues.Count > 0 ? string.Join(" / ", cues) : label;
+        return $"{code} (từ khóa ý: {cueList})";
+    }
+
+    // E.2 (pre-retry): Sửa tất định trước khi gọi retry LLM (câu > 30 từ, lỗi chữ tiếng Việt, câu lọt uncertain)
+    internal static string ApplyPreRetryDeterministicFixes(
+        string script,
+        LyricsAnalysis analysis,
+        string targetLanguage,
+        IReadOnlyList<ScriptViolation> initialHard,
+        out int fixCount)
+    {
+        fixCount = 0;
+        if (string.IsNullOrWhiteSpace(script) || initialHard.Count == 0) return script;
+        var working = script;
+
+        if (initialHard.Any(v => v.Category == "uncertain_leak"))
+        {
+            var leaked = FindLeakedUncertainPhrases(Regex.Replace(working, @"\[ngắt\]", " ", RegexOptions.IgnoreCase), analysis);
+            if (leaked.Count > 0)
+            {
+                working = RemoveSentencesWithPhrases(working, leaked, out int removedCnt);
+                fixCount += removedCnt;
+            }
+        }
+
+        if (initialHard.Any(v => v.Category == "typo") && IsVietnameseLanguage(targetLanguage))
+        {
+            working = VietnameseSyllableValidator.ApplyLocalTypoFixesOrRemoveBrokenSentences(working, out int locFixes, out int remBroken);
+            fixCount += locFixes + remBroken;
+        }
+
+        if (initialHard.Any(v => v.Category == "fragment_sentence") && IsVietnameseLanguage(targetLanguage))
+        {
+            working = FixFragmentPeriodMergeDeterministic(working, out int fragFixes);
+            fixCount += fragFixes;
+        }
+
+        if (initialHard.Any(v => v.Category == "adjacent_duplicate_word") && IsVietnameseLanguage(targetLanguage))
+        {
+            working = FixAdjacentDuplicateWordsDeterministic(working, out int dupFixes);
+            fixCount += dupFixes;
+        }
+
+        if (initialHard.Any(v => v.Category == "long_sentence"))
+        {
+            working = SplitLongSentencesDeterministic(working, out int splitCnt);
+            fixCount += splitCnt;
+        }
+
+        if (initialHard.Any(v => v.Category == "minh_reflexive_with_ban") && IsVietnameseLanguage(targetLanguage))
+        {
+            working = FixMinhReflexiveWithBanDeterministic(working, out int minhFixes);
+            fixCount += minhFixes;
+        }
+
+        if (initialHard.Any(v => v.Category == "pronoun") && IsVietnameseLanguage(targetLanguage))
+        {
+            working = FixForbiddenPronounDeterministic(working, out int pronFixes);
+            fixCount += pronFixes;
+        }
+
+        return working;
+    }
+
+    // 3d: Thay "chúng ta" / "chúng mình" / "ta" bằng "hai người" hoặc "mình" tùy ngữ cảnh trước khi quyết định retry
+    public static string FixForbiddenPronounDeterministic(string script, out int fixCount)
+    {
+        fixCount = 0;
+        if (string.IsNullOrWhiteSpace(script)) return script;
+
+        int localFixes = 0;
+        var working = script;
+
+        // 3b: "(ai|người|nhiều người|bất kỳ ai|mỗi người) trong chúng ta/chúng mình" -> bỏ cụm "trong chúng ta/chúng mình"
+        working = Regex.Replace(
+            working,
+            @"\b(ai|người|nhiều\s+người|bất\s+kỳ\s+ai|mỗi\s+người)\s+trong\s+(?:chúng\s+ta|chúng\s+mình)\b",
+            m =>
+            {
+                localFixes++;
+                return m.Groups[1].Value;
+            },
+            RegexOptions.IgnoreCase);
+
+        // Ngữ cảnh cặp đôi (của/giữa/với/cho chúng ta/chúng mình, hoặc chúng ta từng/đã từng/bên nhau/xa nhau) -> "hai người"
+        working = Regex.Replace(
+            working,
+            @"(?<=\b(?:của|giữa|với|cho|bên)\s+)(?:chúng\s+ta|chúng\s+mình)\b",
+            m =>
+            {
+                localFixes++;
+                return char.IsUpper(m.Value[0]) ? "Hai người" : "hai người";
+            },
+            RegexOptions.IgnoreCase);
+
+        working = Regex.Replace(
+            working,
+            @"\b(?:chúng\s+ta|chúng\s+mình)\b(?=\s+(?:từng|đã\s+từng|bên\s+nhau|chia\s+tay|buông\s+tay|xa\s+nhau|yêu\s+nhau|đồng\s+hành))",
+            m =>
+            {
+                localFixes++;
+                return char.IsUpper(m.Value[0]) ? "Hai người" : "hai người";
+            },
+            RegexOptions.IgnoreCase);
+
+        // Ngữ cảnh tự sự / chung còn lại -> "mình"
+        working = Regex.Replace(
+            working,
+            @"\b(?:chúng\s+ta|chúng\s+mình)\b|(?<!\bngười\s+)\bta\b",
+            m =>
+            {
+                localFixes++;
+                return char.IsUpper(m.Value[0]) ? "Mình" : "mình";
+            },
+            RegexOptions.IgnoreCase);
+
+        fixCount = localFixes;
+        return working;
+    }
+
+    // D.7 (a) + E.3: Sửa tất định hậu retry (tách câu > 30 từ, xóa câu lọt uncertain, sửa minh_reflexive_with_ban)
+    internal static string ApplyPostRetryDeterministicFixes(
+        string script,
+        LyricsAnalysis analysis,
+        string targetLanguage,
+        IReadOnlyList<ScriptViolation> remainingHard,
+        out int fixCount)
+    {
+        fixCount = 0;
+        if (string.IsNullOrWhiteSpace(script) || remainingHard.Count == 0)
+        {
+            return script;
+        }
+
+        var working = ApplyPreRetryDeterministicFixes(script, analysis, targetLanguage, remainingHard, out fixCount);
+
+        if (remainingHard.Any(v => v.Category == "minh_reflexive_with_ban") && IsVietnameseLanguage(targetLanguage))
+        {
+            working = FixMinhReflexiveWithBanDeterministic(working, out int minhFixes);
+            fixCount += minhFixes;
+        }
+
+        return working;
+    }
+
+    // E.3: Thay "mình" sau danh từ sở hữu người nghe bằng "bản thân"/"chính bạn" trong câu có "bạn" chủ ngữ
+    public static string FixMinhReflexiveWithBanDeterministic(string script, out int fixCount)
+    {
+        fixCount = 0;
+        if (string.IsNullOrWhiteSpace(script)) return script;
+
+        var paragraphs = Regex.Split(script, @"\r?\n\s*\r?\n");
+        var outParas = new List<string>();
+        int localFixes = 0;
+        foreach (var para in paragraphs)
+        {
+            var parts = Regex.Split(para.Trim(), @"(?<=[\.\!\?])\s+");
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var sent = parts[i];
+                var sLower = sent.ToLowerInvariant();
+                if (!Regex.IsMatch(sLower, @"(?<!\b(?:của|cho|với|bên|cạnh|cùng|về|vì|tới|đến)\s+)\bbạn\b"))
+                {
+                    continue;
+                }
+                if (Regex.IsMatch(sLower, @"\bbạn\s+(?:tự\s+hỏi|nghĩ|thấy|lo|sợ|tự\s+nhủ)\b[^\.\!\?]*\bliệu\s+mình\b"))
+                {
+                    continue;
+                }
+
+                parts[i] = Regex.Replace(
+                    sent,
+                    @"\b(lòng|tim|trái\s+tim|tâm(?:\s+hồn)?|phòng|nhà|cuộc\s+sống|đời|tay|vai|mắt)(\s+(?:của|riêng))?\s+mình\b",
+                    m =>
+                    {
+                        localFixes++;
+                        var noun = m.Groups[1].Value;
+                        var prep = m.Groups[2].Value;
+                        bool isInnerNoun = Regex.IsMatch(noun, @"^(?:lòng|tim|trái\s+tim|tâm(?:\s+hồn)?)$", RegexOptions.IgnoreCase);
+                        if (string.IsNullOrEmpty(prep) && isInnerNoun)
+                            return noun;
+                        return $"{noun}{prep} bạn";
+                    },
+                    RegexOptions.IgnoreCase);
+            }
+            outParas.Add(string.Join(" ", parts));
+        }
+        fixCount = localFixes;
+        return string.Join("\n\n", outParas);
+    }
+
+    private static string RemoveSentencesWithPhrases(string script, List<string> leakedPhrases, out int removedCount)
+    {
+        removedCount = 0;
+        var normLeaked = leakedPhrases
+            .Select(p => Regex.Replace(p.ToLowerInvariant(), @"[\p{P}\p{S}]+", " ").Trim())
+            .Where(p => p.Length >= 2)
+            .ToList();
+        if (normLeaked.Count == 0) return script;
+
+        var paragraphs = Regex.Split(script, @"\r?\n\s*\r?\n");
+        var outParas = new List<string>();
+        foreach (var para in paragraphs)
+        {
+            var sents = Regex.Split(para.Trim(), @"(?<=[\.\!\?])\s+")
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList();
+            var kept = new List<string>();
+            foreach (var s in sents)
+            {
+                var normS = Regex.Replace(Regex.Replace(s, @"\[ngắt\]", " ", RegexOptions.IgnoreCase).ToLowerInvariant(), @"[\p{P}\p{S}]+", " ");
+                normS = Regex.Replace(normS, @"\s+", " ").Trim();
+                bool containsLeak = normLeaked.Any(lp => Regex.IsMatch(normS, $@"\b{Regex.Escape(lp)}\b"));
+                if (containsLeak)
+                {
+                    removedCount++;
+                }
+                else
+                {
+                    kept.Add(s);
+                }
+            }
+            if (kept.Count > 0)
+            {
+                outParas.Add(string.Join(" ", kept));
+            }
+        }
+        return outParas.Count > 0 ? string.Join("\n\n", outParas) : script;
+    }
+
+    private static string SplitLongSentencesDeterministic(string script, out int splitCount)
+    {
+        splitCount = 0;
+        var paragraphs = Regex.Split(script, @"\r?\n\s*\r?\n");
+        var outParas = new List<string>();
+
+        foreach (var para in paragraphs)
+        {
+            var sents = Regex.Split(para.Trim(), @"(?<=[\.\!\?])\s+")
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .ToList();
+            var rewritten = new List<string>();
+            foreach (var s in sents)
+            {
+                var wc = Regex.Matches(Regex.Replace(s, @"\[ngắt\]", " ", RegexOptions.IgnoreCase), @"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*").Count;
+                if (wc > 30 && TrySplitSentenceAtBoundary(s, out var splitTwo))
+                {
+                    rewritten.Add(splitTwo);
+                    splitCount++;
+                }
+                else
+                {
+                    rewritten.Add(s);
+                }
+            }
+            outParas.Add(string.Join(" ", rewritten));
+        }
+
+        return string.Join("\n\n", outParas);
+
+        static bool TrySplitSentenceAtBoundary(string sentence, out string combined)
+        {
+            combined = sentence;
+            var mid = sentence.Length / 2;
+            var candidates = new List<(int Index, int SepLen)>();
+            foreach (Match m in Regex.Matches(sentence, @",\s+(?:nhưng|và|vì|nên|để|rồi|khiến|mà|hay)\s+|,\s+|;\s+|\s+—\s+"))
+            {
+                var sep = Regex.Match(sentence[m.Index..], @"^(?:,\s*|;\s*|\s*—\s*)");
+                candidates.Add((m.Index, sep.Success ? sep.Length : 1));
+            }
+            if (candidates.Count == 0)
+            {
+                foreach (Match m in Regex.Matches(sentence, @"\s+(?:nhưng|và|để|vì|khiến)\s+"))
+                {
+                    candidates.Add((m.Index, 1));
+                }
+            }
+            if (candidates.Count == 0) return false;
+
+            foreach (var (bestIdx, sepLen) in candidates.OrderBy(c => Math.Abs(c.Index - mid)))
+            {
+                var left = sentence[..bestIdx].TrimEnd(',', ';', '—', ' ');
+                var right = sentence[(bestIdx + sepLen)..].TrimStart();
+                int lw = Regex.Matches(left, @"[\p{L}\p{N}]+").Count;
+                int rw = Regex.Matches(right, @"[\p{L}\p{N}]+").Count;
+                if (lw < 6 || rw < 6) continue;
+                if (lw < 12 && Regex.IsMatch(left, @"^(?:Khi|Nếu|Dù|Dẫu|Để|Rằng)\b", RegexOptions.IgnoreCase)) continue;
+
+                right = Regex.Replace(right, @"^(?:và|nhưng|rồi)\s+", string.Empty, RegexOptions.IgnoreCase).TrimStart();
+                if (right.Length == 0) continue;
+                if (rw < 12 && Regex.IsMatch(right, @"^(?:Khi|Nếu|Dù|Dẫu|Để|Rằng)\b", RegexOptions.IgnoreCase)) continue;
+
+                right = char.ToUpper(right[0]) + right[1..];
+                combined = $"{left}. {right}";
+                return true;
+            }
+            return false;
+        }
     }
 
     private static List<string> TokenizeLowerWords(string text)
@@ -1936,5 +3404,225 @@ public class RadioScriptService : IRadioScriptService
             Contradictions = source.Contradictions ?? new List<LyricsContradiction>(),
             InspirationAngle = IsNoDataPlaceholder(source.InspirationAngle) ? fallbackTopic : source.InspirationAngle
         };
+    }
+
+    private static readonly HashSet<string> ValidVietnameseReduplications = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "nhẹ", "xa", "từ", "chậm", "khẽ", "mãi", "đều", "nho", "xinh", "lâu", "đôi", "ngay",
+        "từng", "ngày", "đêm", "người", "nhà", "nơi", "lúc", "dần", "thêm", "hơn", "riêng",
+        "chung", "sâu", "cao", "thật", "rõ", "lần", "đời", "nhỏ", "to", "dài", "ngắn", "bên"
+    };
+
+    private static readonly HashSet<string> HangingClauseEndings = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "và", "nhưng", "hoặc", "nếu", "của", "cho", "với", "để", "mà", "như", "những", "các", "tuy", "dù", "bởi", "từ"
+    };
+
+    private static readonly Regex FragmentSubordStartRegex = new(
+        @"^(?:bởi\s+vì|vì|tuy\s+nhiên|tuy|dù|mà|nhưng|nếu|khi|trong\s+khi|sau\s+khi)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static readonly Regex FragmentVerbMarkerRegex = new(
+        @"\b(?:là|có|được|bị|sẽ|đã|đang|vẫn|cứ|hãy|nên|cần|muốn|thấy|nghe|nghĩ|nhớ|quên|biết|hiểu|tin|chọn|giữ|buông|bước|đi|ngồi|đứng|nhìn|lắng|ngủ|thở|chờ|mang|tìm|trao|gửi|làm|chạm|cảm|tự\s+hỏi|nhận\s+ra|chùn|chùng|trôi|qua|tới|đến|về|mở|khép|tắt|bật|viết|dọn|xếp|ấm|lạnh|yên|buồn|vui|lạ|quen|kết\s+thúc|bắt\s+đầu|xảy\s+ra|diễn\s+ra|trở\s+nên|trở\s+thành|thay\s+đổi|tiếp\s+tục|dừng\s+lại)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static bool IsExpandedFragmentSentence(string sentence, int sWords)
+    {
+        if (string.IsNullOrWhiteSpace(sentence) || sWords == 0) return false;
+        var trimmed = sentence.Trim();
+        bool isQuestion = trimmed.EndsWith('?');
+        if (isQuestion && sWords >= 4) return false;
+        if (sWords < 6 && !Regex.IsMatch(trimmed, @"^(?:chào\s+bạn|xin\s+chào)\b", RegexOptions.IgnoreCase))
+            return true;
+
+        var clean = Regex.Replace(trimmed, @"[.!?,;:""'()\[\]]", " ").Trim();
+        var words = clean.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0) return false;
+
+        if (HangingClauseEndings.Contains(words[^1])) return true;
+        if (Regex.IsMatch(trimmed, @"^(?:Giúp|Mang\s+lại|Cho\s+phép|Tạo\s+nên|Khiến|Làm\s+cho|Mà|Nên|Để)\b", RegexOptions.IgnoreCase) && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—'))
+            return true;
+        if (FragmentSubordStartRegex.IsMatch(clean) && words.Length < 10 && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—'))
+            return true;
+        if (!isQuestion && words.Length <= 8 && !FragmentVerbMarkerRegex.IsMatch(clean))
+            return true;
+
+        return false;
+    }
+
+    public static string FixFragmentPeriodMergeDeterministic(string script, out int fixCount)
+    {
+        fixCount = 0;
+        if (string.IsNullOrWhiteSpace(script)) return script;
+        int count = 0;
+        var result = Regex.Replace(
+            script,
+            @"\.\s+(Giúp|Mang\s+lại|Cho\s+phép|Tạo\s+nên|Khiến|Làm\s+cho|Mà|Nên|Để)\b",
+            m =>
+            {
+                count++;
+                return ", " + m.Groups[1].Value.ToLowerInvariant();
+            });
+        fixCount = count;
+        return result;
+    }
+
+    public static readonly (string Key, string Pattern)[] RepetitiveTemplatePatterns =
+    {
+        ("chưa_bao_giờ_dễ_dàng", @"\bchưa\s+bao\s+giờ\b[^\.\!\?]{0,35}\b(?:dễ\s+dàng|là\s+(?:một\s+)?thử\s+thách)\b"),
+        ("tự_nhủ_mạnh_mẽ", @"\btự\s+nhủ\b[^\.\!\?]{0,25}\b(?:phải\s+)?mạnh\s+mẽ\b"),
+        ("mình_hiểu_cảm_giác", @"\bmình\s+hiểu\s+(?:cảm\s+giác|rằng|sự)\b"),
+        ("mình_tin_rằng", @"\bmình\s+tin\s+(?:rằng)?\b"),
+    };
+
+    private static readonly Regex NovelSecondPersonVerbRegex = new(
+        @"^(?:[\p{L}\s,]{0,20}\b)?bạn\s+(?:đang\s+|vẫn\s+|liền\s+|chợt\s+|bỗng\s+|cũng\s+)?(?:nhìn|ngồi|đứng|bước|đi|nằm|cầm|tự\s+tay|thở|khóc|cười|nghe|lặng|lật|gấp|thu\s+dọn|mở|đóng|chờ|chọn|viết|pha|uống)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static List<string> CountNovelSecondPersonSentences(IEnumerable<string> sentences)
+    {
+        var hits = new List<string>();
+        foreach (var s in sentences)
+        {
+            var trimmed = s.Trim();
+            if (trimmed.EndsWith('?')) continue;
+            var lower = trimmed.ToLowerInvariant();
+            if (Regex.IsMatch(lower, @"^(?:nếu|có\s+lẽ|liệu|biết\s+đâu|khi\s+bạn|có\s+khi)\b")) continue;
+            if (Regex.IsMatch(lower, @"\b(?:có\s+lẽ|có\s+thể|nếu)\b")) continue;
+            if (NovelSecondPersonVerbRegex.IsMatch(lower))
+                hits.Add(trimmed);
+        }
+        return hits;
+    }
+
+    public static List<string> FindAdjacentDuplicateWords(string scriptNoTags)
+    {
+        if (string.IsNullOrWhiteSpace(scriptNoTags)) return new List<string>();
+        var hits = new List<string>();
+        foreach (Match m in Regex.Matches(scriptNoTags, @"\b([\p{L}]{2,})\s+\1\b", RegexOptions.IgnoreCase))
+        {
+            var w = m.Groups[1].Value;
+            if (ValidVietnameseReduplications.Contains(w)) continue;
+            hits.Add(m.Value);
+        }
+        return hits.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    public static string FixAdjacentDuplicateWordsDeterministic(string script, out int fixCount)
+    {
+        fixCount = 0;
+        if (string.IsNullOrWhiteSpace(script)) return script;
+        int count = 0;
+        var result = Regex.Replace(
+            script,
+            @"\b([\p{L}]{2,})\s+\1\b",
+            m =>
+            {
+                var w = m.Groups[1].Value;
+                if (ValidVietnameseReduplications.Contains(w)) return m.Value;
+                count++;
+                return w;
+            },
+            RegexOptions.IgnoreCase);
+        fixCount = count;
+        return result;
+    }
+
+    private static readonly Lazy<(HashSet<string> Phrases, HashSet<string> Syllables)> Viet74KDict = new(() =>
+    {
+        var phrases = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var syllables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var candidates = new[]
+        {
+            Path.Combine(AppContext.BaseDirectory, "tools", "calibration", "Viet74K.txt"),
+            Path.Combine(Directory.GetCurrentDirectory(), "tools", "calibration", "Viet74K.txt"),
+            @"c:\Users\PC\VibeScript.Api\tools\calibration\Viet74K.txt"
+        };
+        var dictPath = candidates.FirstOrDefault(File.Exists);
+        if (dictPath == null) return (phrases, syllables);
+        foreach (var line in File.ReadLines(dictPath, System.Text.Encoding.UTF8))
+        {
+            var t = line.Trim().ToLowerInvariant();
+            if (t.Length == 0) continue;
+            phrases.Add(t);
+            foreach (var tok in t.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries))
+                syllables.Add(tok);
+        }
+        return (phrases, syllables);
+    });
+
+    private static readonly HashSet<string> AllowedLoanwords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "email", "radio", "micro", "podcast", "stress", "deadline", "laptop", "wifi", "cafe", "tivi", "karaoke"
+    };
+
+    public static List<string> FindUnusualVietnameseWordsSoft(string scriptNoTags)
+    {
+        var (_, syllables) = Viet74KDict.Value;
+        if (syllables.Count == 0 || string.IsNullOrWhiteSpace(scriptNoTags)) return new List<string>();
+        var hits = new List<string>();
+        foreach (Match m in Regex.Matches(scriptNoTags.ToLowerInvariant(), @"\p{L}+"))
+        {
+            var tok = m.Value;
+            if (tok.Length <= 1 || AllowedLoanwords.Contains(tok)) continue;
+            if (!syllables.Contains(tok)) hits.Add(tok);
+        }
+        return hits.Distinct(StringComparer.OrdinalIgnoreCase).Take(10).ToList();
+    }
+
+    public static List<string> FindRepeatedBody4Grams(string scriptNoTags)
+    {
+        if (string.IsNullOrWhiteSpace(scriptNoTags)) return new List<string>();
+        var paras = Regex.Split(scriptNoTags.Trim(), @"\r?\n\s*\r?\n")
+            .Where(p => !string.IsNullOrWhiteSpace(p))
+            .ToArray();
+        var bodyText = paras.Length > 2 ? string.Join(" ", paras[..^2]) : scriptNoTags;
+        var bodyTokens = TokenizeLowerWords(bodyText);
+        var allTokens = TokenizeLowerWords(scriptNoTags);
+
+        // 3f: Chỉ áp cho cụm >= 5 từ để tránh bắt nhầm cụm tự nhiên 4 từ ("bạn có đang tự"...)
+        var bodyCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i <= bodyTokens.Count - 5; i++)
+        {
+            var g = $"{bodyTokens[i]} {bodyTokens[i + 1]} {bodyTokens[i + 2]} {bodyTokens[i + 3]} {bodyTokens[i + 4]}";
+            bodyCounts[g] = bodyCounts.GetValueOrDefault(g) + 1;
+        }
+        var totalCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int i = 0; i <= allTokens.Count - 5; i++)
+        {
+            var g = $"{allTokens[i]} {allTokens[i + 1]} {allTokens[i + 2]} {allTokens[i + 3]} {allTokens[i + 4]}";
+            totalCounts[g] = totalCounts.GetValueOrDefault(g) + 1;
+        }
+
+        // Lặp >= 2 lần trong thân bài hoặc >= 3 lần cả bài (miễn 1 lần trùng ở đoạn kết)
+        return totalCounts
+            .Where(kv => bodyCounts.GetValueOrDefault(kv.Key) >= 2 || kv.Value >= 3)
+            .Select(kv => $"\"{kv.Key}\" ({kv.Value}x)")
+            .ToList();
+    }
+
+    private static readonly Dictionary<string, string[]> ThemeAnchorSynonyms = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["chăm con"] = new[] { "nuôi con", "con nhỏ", "việc nhà", "chăm sóc con" },
+        ["đi làm"] = new[] { "công sở", "công việc", "đi làm lại", "trở lại làm việc" },
+        ["quay lại"] = new[] { "trở lại", "bước lại" },
+        ["mất việc"] = new[] { "thất nghiệp", "nghỉ việc", "rời công việc", "mất đi công việc" },
+        ["xa gia đình"] = new[] { "xa nhà", "xa quê", "một mình", "đơn độc" },
+        ["gia đình"] = new[] { "người thân", "nhà", "bữa cơm nhà" },
+        ["tết"] = new[] { "giao thừa", "tất niên", "năm mới", "cuối năm" },
+        ["thành phố"] = new[] { "đô thị", "nơi xa lạ", "phố thị", "chốn đông người" },
+        ["chia tay"] = new[] { "buông tay", "rời xa", "khép lại", "chia ly" },
+        ["nỗi nhớ"] = new[] { "nhớ nhung", "hoài niệm", "nhớ về" },
+        ["chấp nhận"] = new[] { "đối diện", "buông xuống", "thừa nhận" },
+    };
+
+    private static bool MatchesAnchorOrSynonym(string lowerScript, string anchorPhrase)
+    {
+        if (Regex.IsMatch(lowerScript, $@"\b{Regex.Escape(anchorPhrase)}\b")) return true;
+        if (ThemeAnchorSynonyms.TryGetValue(anchorPhrase, out var syns))
+        {
+            return syns.Any(s => Regex.IsMatch(lowerScript, $@"\b{Regex.Escape(s)}\b"));
+        }
+        return false;
     }
 }

@@ -1,0 +1,102 @@
+﻿[
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 1,
+    "DraftWords": 279,
+    "FinalWords": 262,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "2BE6E4E3D066C3711B1E9EF13C539F09FF46CEB4713182A18A8F29EE01724826",
+    "Script": "Chiều nay giữa góc phố quen thuộc, mình tình cờ nghe được một bản nhạc cũ. Những giai điệu chậm rãi vang lên gợi nhắc về những ngã rẽ trong một mối quan hệ. Liệu bạn có từng suy ngẫm về cách hai người từng bước xích lại gần nhau?\n\nCó những khoảnh khắc ban đầu hai người tưởng như vừa mới quen biết nhau. Mọi cảm xúc trở nên vẹn nguyên và lòng chẳng hề đổi thay dẫu qua bao thử thách. Những khoảng lặng giữa cuộc sống đôi khi khiến ai đó nhận ra tầm quan trọng của người kia.\n\nCả hai cùng sẻ chia bao buồn vui để thấy rằng mọi giông bão đều có thể vượt qua. Bàn tay đan chặt vào nhau trên đoạn đường dài chính là minh chứng cho sự gắn bó.\n\nNhưng cuộc sống đôi lúc lại mang đến những ngã rẽ bất ngờ và đầy thử thách. Khi những lời hứa hẹn ngày cũ dần tan vỡ, cảm giác hụt hẫng bắt đầu bao trùm. Nỗi nhớ thương dâng lên khiến người ở lại chìm trong những đêm dài thao thức.\n\nDù hành trình ấy không trọn vẹn như mong đợi, sự kiên trì trong tâm trí vẫn ở lại. Khoảng thời gian chờ đợi ấy mang theo sức mạnh của một chân tình từng trao trọn vẹn.\n\nMình tin rằng mỗi câu chuyện qua đi đều để lại những giá trị rất riêng trong tim. Hy vọng bạn tìm thấy sự tĩnh lặng cần thiết khi nhìn lại những trang ngày cũ."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 2,
+    "DraftWords": 355,
+    "FinalWords": 355,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "49361912593D465B78A8BE9855E4108C42E6EE1238AAB0F1AF2894E5684D5A32",
+    "Script": "Giữa dòng đời vội vã chiều nay, mình chợt nghe một giai điệu quen thuộc vang lên trong quán nhỏ. Tiếng nhạc dịu dàng như vô tình chạm vào những ngóc ngách sâu kín nhất trong tâm hồn bạn. Liệu bạn có từng nghĩ về một người mà bản thân luôn muốn quay về cạnh bên không?\n\nCó những chặng đường mà hai người từng tin rằng mọi khoảng cách đều có thể vượt qua dễ dàng. Khi ánh mắt chạm nhau, mọi hiểu lầm hay giận hờn đều tan biến trong sự thấu hiểu. Thời gian trôi qua chậm hơn để mỗi người nhận ra nửa kia quan trọng đến nhường nào. Tình cảm cứ thế đong đầy qua nụ cười và ánh nhìn rất đỗi chân thành.\n\nMỗi khi khó khăn xuất hiện, hai người lại cùng nhau sẻ chia để đi qua giông bão. Những thử thách tưởng chừng lớn lao hóa ra chỉ là thước đo cho sự gắn kết bền chặt. Bàn tay siết chặt bàn tay trên đoạn đường dài chứng minh cho sự đồng điệu của hai trái tim. Bất cứ buồn phiền nào cũng không thể làm phai mờ đi sự ấm áp ấy.\n\nThế nhưng cuộc sống đôi khi lại rẽ sang một hướng hoàn toàn bất ngờ và đầy trắc trở. Những hứa hẹn ngày xưa giờ hóa thành mảnh vỡ của sự xa cách và hụt hẫng. Người ở lại đối mặt với khoảng trống mênh mông và nỗi nhớ thương dâng tràn. Đêm dài trôi qua trong sự chờ đợi mòn mỏi mà bóng hình người cũ mãi chẳng tìm về.\n\nDù hành trình ấy khép lại bằng sự dang dở, những gì đã trao đi vẫn giữ nguyên vẹn giá trị ban đầu. Sự kiên trì đợi chờ ấy là minh chứng cho một tấm chân tình sâu sắc chưa từng phai nhạt. Mình hy vọng bạn sẽ luôn tìm thấy sự dịu êm trong những kỷ niệm đẹp đẽ từng có. Chúc cho trái tim bạn dù đi qua tổn thương vẫn giữ lại trọn vẹn sự chân thành ngày nào."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 3,
+    "DraftWords": 458,
+    "FinalWords": 439,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "D11F01F976DF5BF385511B0A2BA29EEBDBB4FFE8E7BAF0E400AE27AEF8198734",
+    "Script": "Chiều nay ngồi lặng ngắm những nhịp xe qua phố, mình chợt nghĩ về những ngã rẽ trong các mối quan hệ. Giữa dòng đời tấp nập, đôi khi con người ta vô tình buông tay nhau chỉ vì một thoáng giận hờn không tên. Liệu bạn có từng tự hỏi điều gì giữ chân hai người ở lại sau bao bão giông cuộc đời?\n\nBan đầu, mọi thứ thường bắt đầu bằng sự gắn bó nhẹ nhàng và tự nhiên như chưa từng có khoảng cách. Dù có những phút thầm trách không lời, thời gian chậm lại đủ để họ nhận ra tầm quan trọng của đối phương. Tình yêu đong đầy nhờ sự chân tình và mong muốn xích lại gần nhau hơn mỗi ngày.\n\nHọ cùng nhau đi qua những thử thách để chứng minh sự vững vàng của một mối liên kết sâu sắc. Buồn phiền hay áp lực ngoài kia chẳng thể làm đôi tim phai nhạt khi bàn tay vẫn nắm chặt. Những giông bão cuộc đời đôi khi chỉ là cách để hai người thấu hiểu rằng họ cần nhau đến nhường nào. Sự kiên định ấy từng mang lại niềm tin mạnh mẽ rằng tình cảm sẽ vượt qua mọi giới hạn.\n\nThế nhưng, hành trình tình yêu đôi khi không đi đến cái kết trọn vẹn như mong đợi ban đầu. Khi những lời hứa ngày cũ phai nhạt, người ở lại đối mặt với khoảng trống và nỗi buồn sâu thẳm. Sự thay đổi đột ngột từ phía bên kia khiến từng nhịp đập trở nên hụt hẫng và chông chênh. Dù vậy, những kỷ niệm đẹp từng có vẫn neo lại trong tâm trí người đang chịu đựng tổn thương.\n\nKhoảng thời gian sau đó chìm vào sự chờ đợi lặng lẽ và nỗi nhớ thương kéo dài không dứt. Người ở lại vẫn giữ nguyên tấm chân tình ngày nào dẫu biết rằng hy vọng đã vỡ nát từ lâu. Sự kiên trì ấy không mang lại sự đoàn tụ nhưng là minh chứng cho một tình cảm từng rất chân thành. Chờ đợi đôi khi không phải vì hy vọng xa vời mà vì lòng người chưa thể buông bỏ ngày cũ.\n\nMỗi câu chuyện khép lại đều để lại những mảnh vỡ và khoảng lặng khó tả trong lòng người chứng kiến. Mình tin rằng sự chờ đợi ấy dẫu đượm buồn vẫn giữ lại trọn vẹn giá trị của những điều từng đẹp đẽ. Mong rằng bạn sẽ luôn tìm thấy sự dịu dàng khi nhìn lại những trang kỷ niệm đã qua."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 4,
+    "DraftWords": 379,
+    "FinalWords": 379,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "677A2F156A45BBBEC8B2B180144FBBF1D8AC0B4C330812F3E184AEC88AD75E6A",
+    "Script": "Chiều nay khi ngồi lặng ngắm những nhành cây qua khung cửa, mình bỗng nghĩ về những chặng đường mà hai người từng san sẻ cùng nhau. Đôi khi, mình tự hỏi điều gì giữ chân người ta ở lại sau bao nhiêu giông bão cuộc đời. Liệu bạn có bao giờ tìm thấy hình bóng chính mình trong những câu chuyện dở dang như thế?\n\nHọ đã từng bước qua biết bao mùa thương với niềm tin mãnh liệt rằng mọi thử thách chỉ làm tâm hồn thêm gắn kết. Những lúc giông bão ùa tới, bàn tay vẫn siết chặt lấy bàn tay để cùng nhau vượt qua mọi ngã rẽ. Từng nhịp đập thổn thức trong lồng ngực chính là minh chứng rõ ràng nhất cho sự thấu hiểu chân thành.\n\nChẳng có con đường nào chỉ toàn hoa hồng mà không vướng những gai nhọn của sự bất đồng thầm lặng. Có những khoảng thời gian sự im lặng kéo dài khiến người trong cuộc nhận ra giá trị thực sự của đối phương. Tình yêu đôi khi lớn lên từ chính những phút giây giận hờn và sự bao dung sâu sắc.\n\nNhưng cuộc đời vốn chứa đựng nhiều bất ngờ chẳng thể lường trước được ở phía cuối con đường. Khi những rạn nứt xuất hiện, niềm tin từng vun đắp bỗng chốc hóa thành những mảnh vỡ âm thầm. Người ở lại phải đối mặt với thực tại phũ phàng khi lời hứa xưa cũ đã phai mờ theo gió.\n\nDù vậy, nỗi nhớ thương và sự chờ đợi vẫn ở lại sâu thẳm trong tâm trí của người kiên trì bám trụ. Khoảng thời gian đằng đẵng trôi qua không làm phai mờ đi hình bóng của người từng thương nhớ. Sự chờ đợi ấy mang theo sức mạnh nội tâm lớn lao của một tấm chân tình đã trao đi trọn vẹn.\n\nMỗi câu chuyện qua đi đều để lại những dư âm sâu lắng trong lòng người lắng nghe từ xa. Mình hy vọng bạn sẽ luôn tìm thấy sự an ủi dịu dàng trong những kỷ niệm đẹp đẽ ấy. Mong rằng bạn giữ được sự ấm áp trong tim dù ngoài kia có bao nhiêu đổi thay."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 5,
+    "DraftWords": 342,
+    "FinalWords": 323,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "0BF51F0674F3DA6E07A9EE44C8B41B4121474FA7333698AFA0973B061DB4A032",
+    "Script": "Chiều nay giữa góc phố quen, mình tình cờ nghe được một giai điệu cũ. Những âm thanh ấy vô tình gợi nhắc về một chặng đường tình yêu nhiều thăng trầm. Liệu bạn có nhận ra nhịp đập quen thuộc của những câu chuyện hai người từng trải qua?\n\nBước đầu tiên của tình yêu luôn mang màu sắc gắn bó và ngọt ngào. Cảm giác như chỉ cần ở bên nhau là mọi giông bão ngoài kia đều dừng lại sau cánh cửa.\n\nNhưng rồi chặng đường nào cũng có những thử thách và khoảng lặng bất ngờ xuất hiện. Có những buổi chiều giận hờn không một ai cất lời để xoa dịu đối phương. Thời gian trôi chậm lại từng giây khiến mỗi người nhận ra tầm quan trọng của nửa kia.\n\nMọi khó khăn hóa ra chỉ là cách thử thách sự kiên định của hai trái tim. Khi biết đặt hết chân tình vào nhau, họ lại cùng nhau đi qua bao giông bão. Những cái nắm tay thật chặt minh chứng cho một đoạn đường dài đã sẻ chia.\n\nDù vậy, không phải hành trình nào cũng giữ được trọn vẹn sự ngọt ngào ban đầu. Vài khoảng cách và sự chia xa bắt đầu len lỏi vào không gian của họ. Cảm giác vỡ nát xuất hiện khi những lời hứa xưa cũ chẳng thể giữ chân người ở lại.\n\nPhần cuối của câu chuyện để lại những ngày tháng mỏi mòn trong nỗi nhớ thương. Một người vẫn ở lại phía sau kiên nhẫn đợi chờ những điều đã xa xôi. Sự chờ đợi ấy chứa đựng một tấm chân tình trọn vẹn dẫu biết rằng chẳng dễ dàng gì.\n\nMình ngồi đây ngẫm lại và thấy thương làm sao sự bền bỉ trong tình yêu. Mong rằng bạn cũng tìm thấy sự thấu hiểu cho những trăn trở sâu kín nhất trong lòng."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 6,
+    "DraftWords": 309,
+    "FinalWords": 292,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "4BEE7736F81DA84B92DE4F247D396870E74B3E4AF6797831125D7AAC56500C4A",
+    "Script": "Chiều nay nhìn qua ô cửa sổ, mình thấy những vạt nắng cuối ngày đang dần tắt lịm. Chắc hẳn bạn cũng từng trải qua những buổi chiều lòng chùng xuống khi nghĩ về một người. Mình muốn kể bạn nghe câu chuyện về một hành trình tình cảm nhiều ngã rẽ.\n\nHai người từng có những ngày tháng gắn bó tựa như thuở ban đầu mới quen. Mọi giận hờn thầm lặng hay khoảng cách thời gian chỉ làm rõ hơn sự cần nhau.\n\nHọ cùng nhau đi qua bao giông bão để chứng minh lòng chân thành. Mọi thử thách chỉ càng làm hai trái tim xích lại gần hơn nữa trên cùng một con đường. Niềm tin vào ngày mai vững vàng đến mức chẳng điều gì có thể làm phai mờ.\n\nThế nhưng dòng đời vốn nhiều bất ngờ và chẳng chịu đứng yên một chỗ. Khi những biến cố ùa đến, con đường quen thuộc bỗng hóa thành những ngã rẽ xa xôi. Người ở lại đối mặt với khoảng trống thênh thang và sự đổi thay không báo trước.\n\nGiờ đây, sự chờ đợi hóa thành nỗi nhung nhớ kéo dài đằng đẵng mỗi ngày. Lời hứa ngày xưa nay vỡ nát theo những cơn gió lạnh lùng qua phố vắng. Dù hy vọng ban đầu đã phai nhạt, sự kiên trì hướng về phía người cũ vẫn nguyên vẹn.\n\nMình tin rằng mỗi lần hướng về ngày cũ đều để lại trong tim một dấu ấn riêng. Sự mong ngóng bền bỉ ấy chính là minh chứng cho một chân tình từng trọn vẹn trao đi. Bạn có thấy những đợi chờ thầm lặng ấy đôi khi mang một sức mạnh thật dịu dàng không?"
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 7,
+    "DraftWords": 311,
+    "FinalWords": 311,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "40DC1FABB66D585B35F1C8365F4B76EFD7A71B8767AFAB17C80CA2FA98952975",
+    "Script": "Chiều nay khi ngồi lặng ngắm phố phường, mình chợt nghĩ về những ngã rẽ trong các mối quan hệ. Có những con đường tưởng chừng sẽ đưa hai người đi đến tận cùng thương nhớ. Liệu bạn có từng tự hỏi vì sao sự gắn bó đôi khi lại mang theo nhiều thử thách đến thế?\n\nThuở ban đầu, tình yêu thường mang đến cảm giác quen thuộc như thể hai người vừa mới gặp đã hiểu thấu lòng nhau. Dù có những phút giận hờn không tiếng nói, khoảng thời gian xa cách lại khiến họ nhận ra đối phương quan trọng nhường nào. Đôi mắt và nụ cười lúc ấy chứa đựng biết bao sự đong đầy không cần diễn đạt bằng lời.\n\nQua bao nhiêu thử thách và giông bão, bàn tay vẫn nắm chặt để cùng nhau sẻ chia mọi buồn vui trên đoạn đường dài. Trái tim từng hướng về nhau với tất cả sự chân thành, tin rằng không gì có thể làm phai mờ nhịp đập ấy. Những tháng ngày đồng hành biến mọi khó khăn thành bài học về sự thấu hiểu sâu sắc.\n\nNhưng cuộc đời đôi khi mang lại những ngã rẽ bất ngờ khi người ra đi mà không một lời hẹn trước. Ở lại phía sau là nỗi nhớ thương dằng dặc và những tháng ngày đong đầy chờ đợi trong vô vọng. Lời hứa ngày cũ giờ đây vỡ nát, để lại người ở lại đối diện với sự trống vắng vô cùng.\n\nDù thực tại có phũ phàng đến đâu, sự kiên trì trong chờ đợi vẫn là một minh chứng cho tấm chân tình đã trao đi trọn vẹn. Nỗi buồn ấy không dễ phai mờ, nhưng cách người ta hoài niệm lại cho thấy tình cảm từng đẹp đẽ và sâu sắc nhường nào."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 8,
+    "DraftWords": 375,
+    "FinalWords": 375,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "7191F949904760D81A11F995394EBD778DABB1BA1209EA3626B5DC516D1CD723",
+    "Script": "Chiều nay ngồi nhìn qua khung cửa sổ vắng, mình bỗng nghĩ về những ngã rẽ trong một mối quan hệ. Có những con đường tưởng chừng thuộc về nhau mãi mãi nhưng lại rẽ sang hai hướng khác biệt. Liệu bạn có từng tự hỏi điều gì giữ chân con người ở lại với những ngày cũ?\n\nKhi hai người tìm thấy nhau giữa dòng đời, cảm giác như mọi khoảng cách đều được xóa nhòa. Họ bước đi trên cùng một nhịp đập, tựa như chưa từng có sự xa cách nào tồn tại trước đó. Lòng chẳng hề đổi thay dẫu thời gian có trôi qua từng giây chậm rãi.\n\nNhững giận hờn thầm trách xuất hiện như một phần tự nhiên của sự gắn bó sâu sắc. Khoảng thời gian lặng im ấy đủ để mỗi người nhận ra tầm quan trọng của người kia trong cuộc đời mình. Tình yêu cứ thế đong đầy qua ánh mắt và nụ cười không thể thay thế.\n\nMọi khó khăn ngoài kia chỉ là thử thách để hai trái tim thêm phần thấu hiểu. Bàn tay nắm chặt qua bao tháng ngày chính là minh chứng cho một chặng đường đã đi qua. Dẫu giông bão lớn đến đâu, họ vẫn luôn chọn cách sát lại gần nhau hơn.\n\nNhưng câu chuyện không phải lúc nào cũng trọn vẹn theo mong ước ban đầu của người trong cuộc. Có những lúc sự thay đổi diễn ra âm thầm và để lại phía sau bao tiếc nuối khôn nguôi. Những lời hứa hẹn ngày trước giờ chỉ còn là hoài niệm vỡ nát giữa không gian trống trải.\n\nNỗi nhớ thương bắt đầu ngự trị trong những tháng ngày chờ đợi mỏi mòn không có hồi kết. Dù biết phía trước là sự chia ly đầy đau đớn, người ở lại vẫn chọn cách hoài niệm. Sự kiên trì ấy chứa đựng một tấm chân tình sâu sắc đã trọn vẹn trao đi.\n\nMình tin rằng mọi cảm xúc đi qua cuộc đời bạn đều mang theo một giá trị riêng biệt. Dù đoạn kết có để lại nỗi buồn, sự chờ đợi ấy vẫn là minh chứng cho một tình cảm chân thật."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 9,
+    "DraftWords": 340,
+    "FinalWords": 340,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "6FB4993BD9BDB1617BFD5250B2A269F6DE95E6C06EC17C0F24FA0F9E672018B9",
+    "Script": "Có những buổi chiều ngồi lặng nhìn bóng nắng trôi qua khung cửa, mình hay nghĩ về cách hai người chọn bước đi bên nhau. Dường như tình yêu luôn chứa đựng những ngã rẽ bất ngờ mà không ai đoán trước được. Liệu bạn có từng tự hỏi điều gì giữ chân người ta ở lại giữa chốn đông người?\n\nThuở ban đầu thường bắt đầu bằng cảm giác muốn quay về bên nhau như chưa từng có khoảng cách. Hai người nhận ra nhịp đập của trái tim mình vẫn hướng về một phía quen thuộc. Mọi giận hờn thầm lặng qua đi để nhường chỗ cho sự thấu hiểu chân thành. Thời gian dẫu trôi chậm lại vẫn đủ sức gắn kết hai tâm hồn thêm gần gũi.\n\nRồi thử thách xuất hiện như một lẽ tự nhiên trong mỗi câu chuyện gắn bó. Những lúc giông bão ùa tới lại là thước đo cho sự kiên định của đôi bên. Bàn tay nắm chặt qua bao ngày tháng chứng minh sức mạnh của lòng tin. Người trong cuộc học cách sẻ chia buồn vui để vượt qua mọi áp lực thường nhật.\n\nThế nhưng nhịp điệu của yêu thương đôi khi lại chùng xuống ở những trang cuối hành trình. Những lời hứa hẹn ngày cũ bỗng hóa thành mảnh vỡ của sự xa cách. Người ở lại đối mặt với nỗi nhớ thương dài đằng đẵng qua từng đêm vắng. Sự chờ đợi không tên cứ thế bủa vây lấy tâm trí người chưa từng muốn rời xa.\n\nDẫu cho kết cục không trọn vẹn như mong đợi ban đầu, đoạn đường đã qua vẫn có giá trị riêng của nó. Sự kiên trì bám trụ vào hy vọng chính là minh chứng cho một tấm chân tình đã trao đi trọn vẹn. Hy vọng bạn tìm thấy sự bình thản trong tâm hồn khi nhìn lại những chân tình từng có. Chúc bạn luôn giữ lại cho mình những hoài niệm dịu êm nhất."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Run": 10,
+    "DraftWords": 352,
+    "FinalWords": 352,
+    "Retries": 0,
+    "Calls": 2,
+    "Sha256": "BA3E682E525809010BE59A6A6DF71007DCEF17C717E4D411B2AE7208955C34BA",
+    "Script": "Chiều nay khi ngồi lặng ngắm những nhành cây ngoài cửa sổ, mình lại nghĩ về những ngã rẽ trong một mối quan hệ. Giữa bao nhiêu lựa chọn trên đời, việc hai con người quyết định bước chung đường chưa bao giờ là điều dễ dàng. Liệu bạn có nhận ra những nhịp đập thổn thức khi hai người tìm thấy nhau giữa bộn bề?\n\nThời gian có cách riêng để thử thách sự bền chặt của mỗi cặp đôi qua những khoảnh khắc lặng thầm. Khi những giận hờn không cần lời nói cất lên, từng khoảng lặng lại nhắc nhở họ về sức nặng của tình cảm dành cho nhau. Những thử thách tưởng chừng lớn lao hóa ra chỉ là thước đo để đo lường mức độ chân thành. \n\nHọ cùng nhau đi qua những ngày tháng sẻ chia buồn vui mà không hề nhạt nhòa đi ánh nhìn thuở ban đầu. Bàn tay nắm chặt qua bao giông bão chính là minh chứng rõ ràng cho sự gắn kết sâu sắc. Có những thời điểm tình yêu đong đầy trong nụ cười và ánh mắt khiến mọi khó khăn đều lùi lại phía sau. \n\nNhưng cuộc đời đôi khi mang lại những khúc quanh bất ngờ chẳng thể lường trước được. Người ở lại phải đối mặt với sự vỡ nát khi những lời hứa xưa không còn trọn vẹn như thuở nào. Nỗi nhớ thương cứ thế kéo dài theo từng ngày tháng vắng bóng người thương. \n\nDù hiện tại chỉ còn lại sự chờ đợi mỏi mòn trong hoài niệm, tấm chân tình đã trao đi vẫn giữ nguyên giá trị trọn vẹn. Sự kiên trì bám trụ ấy không phải là một sự bế tắc, mà là minh chứng cho một tình cảm sâu đậm đã từng hiện hữu. \n\nHy vọng rằng khi nghe câu chuyện này, bạn sẽ tìm thấy sự đồng cảm cho những khoảnh khắc dang dở trong đời. Mong rằng bạn luôn giữ được sự an yên trong tâm hồn dẫu phải đối mặt với những đổi thay bất ngờ."
+  }
+]
