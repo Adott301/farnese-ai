@@ -97,8 +97,16 @@ public class LyricsAnalysisService : ILyricsAnalysisService
     private readonly Kernel _kernel;
     private readonly IPromptService _promptService;
     private readonly ILogger<LyricsAnalysisService> _logger;
+    private sealed class InFlightLockEntry
+    {
+        public readonly SemaphoreSlim Semaphore = new(1, 1);
+        public int RefCount;
+    }
+
     private static readonly MemoryCache Step1Cache = new(new MemoryCacheOptions { SizeLimit = 500 });
-    private static readonly ConcurrentDictionary<string, SemaphoreSlim> Step1InFlightLocks = new();
+    private static readonly ConcurrentDictionary<string, InFlightLockEntry> Step1InFlightLocks = new();
+    private static readonly object Step1InFlightLocksGate = new();
+    internal static int Step1InFlightLockCount => Step1InFlightLocks.Count;
     private static readonly TimeSpan Step1CacheTtl = TimeSpan.FromHours(24);
 
     public int LastTypoRetryCount { get; private set; }
@@ -242,7 +250,8 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         LastTokenSource = "estimated";
 
         var cacheKey = ComputeStep1CacheKey(preparedRawLyrics, systemPrompt, modelId, resolvedSourceType, resolvedTitle);
-        SemaphoreSlim? keyLock = null;
+        InFlightLockEntry? lockEntry = null;
+        bool lockAcquired = false;
         if (!bypassCache)
         {
             if (Step1Cache.TryGetValue(cacheKey, out LyricsAnalysis? cached) && cached != null)
@@ -252,8 +261,13 @@ public class LyricsAnalysisService : ILyricsAnalysisService
                 return CloneAnalysis(cached);
             }
 
-            keyLock = Step1InFlightLocks.GetOrAdd(cacheKey, _ => new SemaphoreSlim(1, 1));
-            await keyLock.WaitAsync(cancellationToken);
+            lock (Step1InFlightLocksGate)
+            {
+                lockEntry = Step1InFlightLocks.GetOrAdd(cacheKey, _ => new InFlightLockEntry());
+                lockEntry.RefCount++;
+            }
+            await lockEntry.Semaphore.WaitAsync(cancellationToken);
+            lockAcquired = true;
         }
 
         try
@@ -405,7 +419,22 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         }
         finally
         {
-            keyLock?.Release();
+            if (lockEntry != null)
+            {
+                if (lockAcquired)
+                {
+                    lockEntry.Semaphore.Release();
+                }
+                lock (Step1InFlightLocksGate)
+                {
+                    lockEntry.RefCount--;
+                    if (lockEntry.RefCount <= 0)
+                    {
+                        Step1InFlightLocks.TryRemove(cacheKey, out _);
+                        lockEntry.Semaphore.Dispose();
+                    }
+                }
+            }
         }
     }
 

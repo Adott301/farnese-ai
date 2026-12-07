@@ -5568,8 +5568,95 @@ else if (mode is "round2-abde" or "round2-noise-c" or "round2-g" or "offline-a34
         }
         var (wLo, wHi) = Wilson95_7(retries7, 10);
         await File.WriteAllTextAsync(@"c:\Users\PC\VibeScript.Api\tools\calibration\round7_3e_gemini-3.5-flash-lite.json", JsonSerializer.Serialize(saved7, new JsonSerializerOptions { WriteIndented = true }), Encoding.UTF8);
-        Console.WriteLine($"3E_SUMMARY|model={selectedModelId}|retry={retries7}/10 ({retries7 * 10.0:F1}%)|wilson95=[{wLo:P1}, {wHi:P1}]|pubHard={pubHard7}/10|avgCalls={calls7.Average():F2}|distinctKinds={kinds7.Distinct().Count()}|distinctScenes={scenes7.Distinct().Count()}|cleanupCount={kinds7.Count(k => k == "dọn dẹp")}|draftWordsRange={draftWordsList.Min()}-{draftWordsList.Max()}|finalWordsRange={finalWordsList.Min()}-{finalWordsList.Max()}");
+        Console.WriteLine($"3E_SUMMARY|model={selectedModelId}|retry={retries7}/10 ({retries7 * 10.0:F1}%)|wilson95=[{wLo:P1}, {wHi:P1}]|pubHard={pubHard7}/10|avgCalls={calls7.Average():F2}|distinctKinds={kinds7.Distinct().Count()}|distinctScenes={scenes7.Distinct().Count()}|cleanupCount={kinds7.Count(k => k == "dọn dẹp")}|draftWordsRange={draftWordsList.Min()}-{draftWordsList.Max()}|finalWordsRange={finalWordsList.Max()}");
     }
+}
+else if (mode == "round16-audit")
+{
+    Console.WriteLine($"=== ROUND 16 AUDIT (1c, 1d, 2a-2e on 120 Theme scripts) ===");
+    var calDir16 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+
+    // 1c & 1d on R15 theme10
+    var r15Json = JsonDocument.Parse(File.ReadAllText(Path.Combine(calDir16, "round15_theme10_gemini-3.5-flash-lite.json")));
+    foreach (var el in r15Json.RootElement.EnumerateArray())
+    {
+        var lbl = el.GetProperty("Label").GetString() ?? "";
+        var theme = el.GetProperty("Theme").GetString() ?? "";
+        var script = el.GetProperty("Script").GetString() ?? "";
+        var pubHard = el.GetProperty("PubHard").GetBoolean();
+        var dummyAn = new LyricsAnalysis { Status = "ok", Language = "Vietnamese", DataReliability = "low" };
+
+        var vBefore = RadioScriptService.InspectPodcastScriptViolations(script, dummyAn, "Vietnamese", 470, "Warm", forceThemeOnly: true, resolvedTheme: theme);
+        var hardCats = vBefore.Where(v => v.IsHard).Select(v => $"{v.Category}:{v.Message}").ToList();
+
+        var parasBefore = Regex.Split(script.Trim(), @"\r?\n\s*\r?\n").Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+        var closingAction = parasBefore.Length > 0 ? parasBefore[^1] : "";
+        var cleaned = RadioScriptService.EnforceCleanClosingLineAndSingleAction(script, theme);
+        cleaned = RadioScriptService.ApplyFixedSafeClosingAction(cleaned, closingAction);
+        var parasAfter = Regex.Split(cleaned.Trim(), @"\r?\n\s*\r?\n").Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+
+        int wBefore = LyricsAnalysisService.CountWords(Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+        int wAfter = LyricsAnalysisService.CountWords(Regex.Replace(cleaned, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+        Console.WriteLine($"1CD_R15|{lbl}|pubHard={pubHard}|wBefore={wBefore}|wAfter={wAfter}|parasBefore={parasBefore.Length}|parasAfter={parasAfter.Length}|hard={string.Join(" || ", hardCats)}");
+        Console.WriteLine($"   BEFORE_TAIL: {string.Join(" / ", parasBefore.TakeLast(4))}");
+        Console.WriteLine($"   AFTER_TAIL : {string.Join(" / ", parasAfter.TakeLast(3))}");
+    }
+
+    // 2a unit check: PickThemePromptVariety number opening never repeats last 3 and never uses 31
+    RadioScriptService.ResetVarietyHistoryForTest();
+    var numOpenings = new List<string>();
+    for (int s = 1; s <= 150 && numOpenings.Count < 10; s++)
+    {
+        var v = RadioScriptService.PickThemePromptVariety(s, "mất việc và bắt đầu lại");
+        if (v.OpeningStyle.Contains("con số", StringComparison.Ordinal))
+        {
+            numOpenings.Add(v.OpeningStyle);
+        }
+    }
+    Console.WriteLine($"2A_NUM_OPENINGS|count={numOpenings.Count}|has31={numOpenings.Any(x => x.Contains("31") || x.Contains("ba mươi mốt"))}|samples={string.Join(" || ", numOpenings.Take(5))}");
+
+    // 2a-2e audit on 120 Theme scripts
+    var themeFiles120 = new[]
+    {
+        "round3_d7_gemini-3.5-flash-lite.json",
+        "round4_d8_gemini-3.5-flash-lite.json",
+        "round5_e5_gemini-3.5-flash-lite.json",
+        "round6_theme10_gemini-3.5-flash-lite.json",
+        "round7_3e_gemini-3.5-flash-lite.json",
+        "round8_theme10_gemini-3.5-flash-lite.json",
+        "round9_theme10_gemini-3.5-flash-lite.json",
+        "round10_theme10_gemini-3.5-flash-lite.json",
+        "round12_theme10_gemini-3.5-flash-lite.json",
+        "round13_theme10_gemini-3.5-flash-lite.json",
+        "round14_theme10_gemini-3.5-flash-lite.json",
+        "round15_theme10_gemini-3.5-flash-lite.json"
+    };
+    int total120 = 0, cnt2aDate = 0, cnt2bBodyCliche = 0, cnt2cFrag = 0, cnt2dSpy = 0, cnt2eFabSoft = 0;
+    foreach (var tf in themeFiles120)
+    {
+        var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(calDir16, tf)));
+        foreach (var el in doc.RootElement.EnumerateArray())
+        {
+            total120++;
+            var lbl = el.TryGetProperty("Label", out var lp16) ? lp16.GetString() : (el.TryGetProperty("label", out var lp16_2) ? lp16_2.GetString() : $"item{total120}");
+            var theme = el.TryGetProperty("Theme", out var tp16) ? tp16.GetString() : (el.TryGetProperty("theme", out var tp16_2) ? tp16_2.GetString() : "");
+            var script = el.TryGetProperty("Script", out var sp16) ? sp16.GetString() : (el.TryGetProperty("script", out var sp16_2) ? sp16_2.GetString() : "");
+            var note = el.TryGetProperty("SupportNote", out var np16) && np16.ValueKind == JsonValueKind.String ? np16.GetString() : null;
+            if (!string.IsNullOrWhiteSpace(note) && script != null && script.EndsWith(note, StringComparison.Ordinal))
+                script = script[..^note.Length].TrimEnd();
+            var dummyAn = new LyricsAnalysis { Status = "ok", Language = "Vietnamese", DataReliability = "low" };
+            var vs = RadioScriptService.InspectPodcastScriptViolations(script ?? "", dummyAn, "Vietnamese", 470, "Warm", forceThemeOnly: true, resolvedTheme: theme);
+            foreach (var v in vs)
+            {
+                if (v.Category == "implausible_calendar_date") { cnt2aDate++; Console.WriteLine($"HIT_2A_DATE|{tf}|{lbl}|{v.Message}"); }
+                if (v.Category == "cliche_body_tail_soft") { cnt2bBodyCliche++; Console.WriteLine($"HIT_2B_CLICHE|{tf}|{lbl}|{v.Message}"); }
+                if (v.Category == "fragment_sentence") { cnt2cFrag++; Console.WriteLine($"HIT_2C_FRAG|{tf}|{lbl}|{v.Message}"); }
+                if (v.Category == "host_spying_listener_soft") { cnt2dSpy++; Console.WriteLine($"HIT_2D_SPY|{tf}|{lbl}|{v.Message}"); }
+                if (v.Category == "fabricated_listener_soft") { cnt2eFabSoft++; Console.WriteLine($"HIT_2E_FABSOFT|{tf}|{lbl}|{v.Message}"); }
+            }
+        }
+    }
+    Console.WriteLine($"AUDIT_120_SUMMARY|total={total120}|2a_date={cnt2aDate}|2b_body_cliche={cnt2bBodyCliche}|2c_frag={cnt2cFrag}|2d_spy={cnt2dSpy}|2e_fab_soft={cnt2eFabSoft}");
 }
 else if (mode == "round15-4bpg")
 {
@@ -5910,6 +5997,52 @@ else if (mode == "round15-5b")
     var pCi = Wilson95_15(pooled60, 60);
     Console.WriteLine($"R15_5B_SUMMARY|model={selectedModelId}|runs=10|retries={gRet}/10 ({gRet / 10.0:P0}, 95%CI [{gCi.Lo:P1},{gCi.Hi:P1}])|pubHard={gPub}/10|totalCalls=21_or_{gCalls}|questionEndings={qEndCnt}/10 (target<=4)|quoteOpens={quoteOpenCnt}/10|saved={gPath}");
     Console.WriteLine($"R15_5B_POOLED_60|model={selectedModelId}|retries={pooled60}/60 ({pooled60 / 60.0:P1}, 95%CI [{pCi.Lo:P1},{pCi.Hi:P1}])");
+}
+else if (mode == "round16-3b")
+{
+    var k16 = scope.ServiceProvider.GetRequiredService<Kernel>();
+    var ps16 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex16 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    var an16 = scope.ServiceProvider.GetRequiredService<ILyricsAnalysisService>();
+    var db16 = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var rl16 = scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptService>>();
+    var uid16 = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    var calDir16 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+
+    Console.WriteLine($"=== ROUND 16 (3B): GOLDEN x10 LIVE (model={selectedModelId}) ===");
+    int gRet = 0, gPub = 0, gCalls = 0, over30Cnt = 0, inventedCnt = 0;
+    var gSaved = new List<object>();
+    for (int i = 1; i <= 10; i++)
+    {
+        var svc = new RadioScriptService(k16, ps16, ex16, an16, new FakeTrackingCreditService(500), db16, rl16);
+        var res = await svc.GenerateRadioScriptPipelineAsync(new GenerateRadioScriptRequest
+        {
+            SongLyrics = sampleLyrics, Mood = "Melancholic", Length = "Medium", Style = "Acoustic Folk", OutputLanguage = "Vietnamese", HostTone = "Warm"
+        }, uid16, 5);
+        var script = res.Script ?? "";
+        var noTags = Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase);
+        int dw = LyricsAnalysisService.CountWords(Regex.Replace(svc.LastRawModelOutput ?? "", @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+        int fw = LyricsAnalysisService.CountWords(noTags);
+        int calls = svc.LastStep1Calls + svc.LastStep2Calls;
+        if (svc.LastValidatorRetryCount > 0) gRet++;
+        if (svc.LastPublishedWithHardErrors) gPub++;
+        gCalls += calls;
+
+        var sents = Regex.Split(noTags, @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        bool hasOver30 = sents.Any(s => Regex.Matches(s, @"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*").Count > 30);
+        if (hasOver30) over30Cnt++;
+        var vs = RadioScriptService.InspectPodcastScriptViolations(script, new LyricsAnalysis { Status = "ok", Language = "Vietnamese", CleanedLyrics = sampleLyrics }, "Vietnamese", 470, "Melancholic", forceThemeOnly: false);
+        bool hasInvented = vs.Any(v => v.Category == "invented_character");
+        if (hasInvented) inventedCnt++;
+
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(script))).ToLowerInvariant();
+        Console.WriteLine($"R16_3B|model={selectedModelId}|run={i}|draft={dw}|final={fw}|retries={svc.LastValidatorRetryCount}|calls={calls}|pubHard={svc.LastPublishedWithHardErrors}|over30={hasOver30}|invented={hasInvented}|sha256={sha}");
+        gSaved.Add(new { Model = selectedModelId, Run = i, DraftWords = dw, FinalWords = fw, Retries = svc.LastValidatorRetryCount, Calls = calls, PubHard = svc.LastPublishedWithHardErrors, HasOver30Words = hasOver30, HasInventedSceneOrChar = hasInvented, Sha256 = sha, Script = script });
+        await Task.Delay(1500);
+    }
+    var gPath = Path.Combine(calDir16, $"round16_golden10_{Regex.Replace(selectedModelId, @"[^A-Za-z0-9._-]", "_")}.json");
+    await File.WriteAllTextAsync(gPath, JsonSerializer.Serialize(gSaved, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Encoding.UTF8);
+    Console.WriteLine($"R16_3B_SUMMARY|model={selectedModelId}|runs=10|retries={gRet}/10|pubHard={gPub}/10|totalCalls={gCalls}|over30Words={over30Cnt}/10|inventedSceneOrChar={inventedCnt}/10|saved={gPath}");
 }
 else if (mode == "round14-audit")
 {

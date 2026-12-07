@@ -96,10 +96,22 @@ var geminiApiKey = builder.Configuration["Gemini:ApiKey"]
     ?? builder.Configuration["GoogleAI:ApiKey"]
     ?? throw new InvalidOperationException("Thiếu Gemini API Key");
 var geminiModelId = builder.Configuration["Gemini:ModelId"]
-    ?? builder.Configuration["GoogleAI:ModelId"]
-    ?? "gemini-2.5-flash";
+    ?? builder.Configuration["GoogleAI:ModelId"];
+if (string.IsNullOrWhiteSpace(geminiModelId) && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "Thiếu cấu hình Gemini:ModelId (hoặc GoogleAI:ModelId). Không thể khởi động ngoài môi trường Development.");
+}
 var step1ModelId = builder.Configuration["Gemini:Step1ModelId"] ?? geminiModelId;
 var step2ModelId = builder.Configuration["Gemini:Step2ModelId"] ?? geminiModelId;
+if (string.IsNullOrWhiteSpace(geminiModelId)
+    && (string.IsNullOrWhiteSpace(step1ModelId) || string.IsNullOrWhiteSpace(step2ModelId)))
+{
+    throw new InvalidOperationException("Thiếu cấu hình Gemini:ModelId (hoặc GoogleAI:ModelId).");
+}
+geminiModelId ??= step1ModelId!;
+step1ModelId ??= geminiModelId;
+step2ModelId ??= geminiModelId;
 
 var kernelBuilder = builder.Services.AddKernel();
 kernelBuilder.AddGoogleAIGeminiChatCompletion(
