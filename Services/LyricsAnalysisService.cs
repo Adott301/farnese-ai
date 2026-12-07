@@ -444,9 +444,14 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         GeminiPromptExecutionSettings executionSettings,
         CancellationToken cancellationToken)
     {
-        const int maxTransientAttempts = 3;
+        const int max503Attempts = 3;
+        const int max429Retries = 2; // 429: tối đa 2 lần thử lại (5s rồi 15s, hoặc theo Retry-After)
+        const int maxTimeoutRetries = 1; // timeout: 1 lần thử lại
+        int retries429 = 0;
+        int retries503 = 0;
+        int retriesTimeout = 0;
 
-        for (int attempt = 1; attempt <= maxTransientAttempts; attempt++)
+        while (true)
         {
             try
             {
@@ -495,21 +500,34 @@ public class LyricsAnalysisService : ILyricsAnalysisService
             }
             catch (HttpOperationException httpEx)
             {
-                var isTransient = httpEx.StatusCode == HttpStatusCode.ServiceUnavailable
-                               || httpEx.StatusCode == HttpStatusCode.TooManyRequests;
-
                 if (httpEx.StatusCode == HttpStatusCode.TooManyRequests)
                 {
                     LogRateLimitHeadersIfAny(_logger, httpEx, LastModelIdUsed ?? "unknown", "LyricsAnalysis");
+                    if (retries429 < max429Retries)
+                    {
+                        retries429++;
+                        var retryAfterSec = ExtractRetryAfterSeconds(httpEx);
+                        var delayMs = retryAfterSec.HasValue
+                            ? retryAfterSec.Value * 1000
+                            : (retries429 == 1 ? 5000 : 15000);
+                        _logger.LogWarning(
+                            httpEx,
+                            "Gemini 429 ở bước LyricsAnalysis, thử lại lần {Retry}/{MaxRetries} sau {DelaySec} giây.",
+                            retries429, max429Retries, delayMs / 1000.0);
+                        await Task.Delay(delayMs, cancellationToken);
+                        continue;
+                    }
                 }
-
-                if (isTransient && attempt < maxTransientAttempts)
+                else if (httpEx.StatusCode == HttpStatusCode.ServiceUnavailable && retries503 + 1 < max503Attempts)
                 {
+                    retries503++;
+                    var retryAfterSec = ExtractRetryAfterSeconds(httpEx);
+                    var delayMs = retryAfterSec.HasValue ? retryAfterSec.Value * 1000 : 2000;
                     _logger.LogWarning(
                         httpEx,
-                        "Gemini quá tải ở bước LyricsAnalysis (Status: {StatusCode}), thử lại lần {Attempt}/{MaxAttempts} sau 2 giây.",
-                        httpEx.StatusCode, attempt + 1, maxTransientAttempts);
-                    await Task.Delay(2000, cancellationToken);
+                        "Gemini quá tải ở bước LyricsAnalysis (Status: {StatusCode}), thử lại lần {Attempt}/{MaxAttempts} sau {DelaySec} giây.",
+                        httpEx.StatusCode, retries503 + 1, max503Attempts, delayMs / 1000.0);
+                    await Task.Delay(delayMs, cancellationToken);
                     continue;
                 }
 
@@ -519,9 +537,19 @@ public class LyricsAnalysisService : ILyricsAnalysisService
                     httpEx.StatusCode);
                 throw;
             }
+            catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                if (retriesTimeout < maxTimeoutRetries)
+                {
+                    retriesTimeout++;
+                    _logger.LogWarning(ex, "Gemini timeout ở bước LyricsAnalysis, thử lại lần {Retry}/{MaxRetries}.", retriesTimeout, maxTimeoutRetries);
+                    await Task.Delay(2000, cancellationToken);
+                    continue;
+                }
+                _logger.LogError(ex, "Gemini timeout ở bước LyricsAnalysis sau {Retries} lần thử lại.", retriesTimeout);
+                throw;
+            }
         }
-
-        throw new InvalidOperationException("Không thể kết nối AI phân tích lời bài hát sau nhiều lần thử.");
     }
 
     internal static LyricsAnalysis ParseAnalysisJson(string rawResponse)
@@ -1617,6 +1645,46 @@ public class LyricsAnalysisService : ILyricsAnalysisService
         var lower = line.Trim().ToLowerInvariant();
         return Regex.IsMatch(lower,
             @"\b(?:tài\s+trợ|hân\s+hạnh|đăng\s+ký\s+kênh|link\s+bên\s+dưới|liên\s+hệ\s+quảng\s+cáo|trợ\s+chương\s+trình\s+này)\b");
+    }
+
+    public static int? ExtractRetryAfterSeconds(Microsoft.SemanticKernel.HttpOperationException httpEx)
+    {
+        static int? ParseVal(string? raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return null;
+            raw = raw.Trim();
+            if (int.TryParse(raw, out int secs) && secs > 0)
+                return Math.Clamp(secs, 1, 60);
+            if (DateTimeOffset.TryParse(raw, out var dt))
+            {
+                var diff = (int)Math.Ceiling((dt - DateTimeOffset.UtcNow).TotalSeconds);
+                if (diff > 0) return Math.Clamp(diff, 1, 60);
+            }
+            return null;
+        }
+
+        if (httpEx.Data.Contains("ResponseHeaders") && httpEx.Data["ResponseHeaders"] is IEnumerable<KeyValuePair<string, IEnumerable<string>>> hdrs)
+        {
+            foreach (var h in hdrs)
+            {
+                if (h.Key.Equals("Retry-After", StringComparison.OrdinalIgnoreCase))
+                    return ParseVal(h.Value.FirstOrDefault());
+            }
+        }
+        foreach (System.Collections.DictionaryEntry entry in httpEx.Data)
+        {
+            if (string.Equals(entry.Key?.ToString(), "Retry-After", StringComparison.OrdinalIgnoreCase))
+                return ParseVal(entry.Value?.ToString());
+        }
+        if (httpEx.InnerException?.Data != null)
+        {
+            foreach (System.Collections.DictionaryEntry entry in httpEx.InnerException.Data)
+            {
+                if (string.Equals(entry.Key?.ToString(), "Retry-After", StringComparison.OrdinalIgnoreCase))
+                    return ParseVal(entry.Value?.ToString());
+            }
+        }
+        return null;
     }
 
     public static void LogRateLimitHeadersIfAny(ILogger logger, Microsoft.SemanticKernel.HttpOperationException httpEx, string modelId, string stage)

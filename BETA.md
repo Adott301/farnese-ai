@@ -1,4 +1,4 @@
-# VibeScript Pipeline — Ghi chú phát hành Beta (`pipeline-v1-rc1`)
+# VibeScript Pipeline — Ghi chú phát hành Beta (`pipeline-v1-rc2`)
 
 ## 1. Cấu hình đang chạy
 - **Model mặc định:** `Gemini:ModelId = gemini-3.5-flash-lite` (bắt buộc khai báo ngoài `Development`, không còn fallback `gemini-2.5-flash`).
@@ -15,10 +15,10 @@
 
 ## 2. Giới hạn đã biết (từ các vòng kiểm thử 15–19)
 1. **Chưa chạy A/B model trả phí:** Vẫn đang dùng key hiện tại nên chưa có số liệu đối chiếu model mạnh hơn cùng họ trên tier trả phí.
-2. **Chi tiết ngoài lyrics & độ dài ở chế độ thường:** Model đôi khi thêm chi tiết bối cảnh nhẹ ngoài lời (ví dụ *cửa sổ*, *ánh đèn*, *bàn làm việc*). Chế độ thường không ép `min_words` cứng nên một số bài ngắn hơn `300` từ (`250–295` từ) vẫn được phát hành.
+2. **Chi tiết ngoài lyrics & độ dài ở chế độ thường:** Model đôi khi thêm chi tiết bối cảnh nhẹ ngoài lời (ví dụ *cửa sổ*, *ánh đèn*, *bàn làm việc*). Chế độ thường không ép `min_words` cứng; sau khi nâng mục tiêu độ dài `Medium` ở vòng 20 (`355–405` từ, `19–22` câu), median 15 bài thường tiếng Việt đạt `371.0` từ và tỷ lệ `< 300` từ giảm từ `6/15 (40.0%)` xuống `1/15 (6.7%)` (`280` từ).
 3. **Từ đồng âm / lỗi ngữ cảnh tiếng Việt:** `VietnameseSyllableValidator` chỉ kiểm âm tiết hợp lệ nên không bắt các lỗi ghép từ hợp âm tiết như *"miệt mòi"*, *"Khoảng khắc"*, *"âm ím"*; lượt kiểm bằng LLM (`round18-1d`) mới ở mức đo thử, chưa bật.
-4. **Chế độ chủ đề chưa sẵn sàng phát hành rộng:** Tỷ lệ retry trên `gemini-3.5-flash-lite` vẫn cao (`7/10` ở `round18-2b`), nên tiếp tục tắt trong beta.
-5. **Hiển thị lỗi 429/timeout/5xx từ Gemini:** Khi hết lượt thử lại (`3` lần ở Step 1, `5` lần ở Step 2), `RadioScriptController` trả HTTP `429`/`503`/`500` dạng chuỗi thuần (không có `code` JSON) nên frontend hiển thị thông báo lỗi chung (`apiError`). Hệ thống **không trừ credit** và **không ghi hàng `RADIO_GEN`** vào `UserActivities`.
+4. **Chế độ chủ đề chưa sẵn sàng phát hành rộng:** Tỷ lệ retry trên `gemini-3.5-flash-lite` vẫn cao (`7/10` ở `round18-2b`), nên tiếp tục tắt trong beta (giao diện cũng chưa hiển thị `SupportNote`).
+5. **Hiển thị lỗi 429/timeout/5xx từ Gemini:** Khi hết lượt thử lại (`429`: tối đa 2 lần thử lại `5s → 15s` hoặc theo `Retry-After`; `timeout`: 1 lần thử lại; `503`: `3` lần ở Step 1, `5` lần ở Step 2), `RadioScriptController` trả JSON `{ code: "AI_BUSY" | "AI_TIMEOUT", message }` kèm HTTP `503` (header `Retry-After`) hoặc `504` (không lộ chuỗi lỗi Gemini hay stack trace). Frontend hiển thị thông báo thân thiện (`"Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."`) và gọi `refreshCredits()`. Hệ thống **không trừ credit** và **không ghi hàng `RADIO_GEN`** vào `UserActivities`.
 
 ## 3. Cách tắt khẩn cấp bằng cấu hình
 - **Đổi model Step 1 / Step 2 độc lập:** đặt biến môi trường `Gemini__Step1ModelId` hoặc `Gemini__Step2ModelId` (hoặc `Gemini__ModelId`).

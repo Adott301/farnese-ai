@@ -97,15 +97,33 @@ public class RadioScriptController : ControllerBase
         }
         catch (Microsoft.SemanticKernel.HttpOperationException httpEx)
         {
-            _logger.LogError(httpEx, "Lỗi HTTP từ SemanticKernel khi tạo radio script (StatusCode={StatusCode}): {ResponseContent}",
-                httpEx.StatusCode, httpEx.ResponseContent);
-            return StatusCode((int)(httpEx.StatusCode ?? System.Net.HttpStatusCode.InternalServerError),
-                $"Lỗi từ Gemini AI ({httpEx.StatusCode}): {httpEx.ResponseContent ?? httpEx.Message}");
+            _logger.LogError(httpEx, "Lỗi HTTP từ SemanticKernel khi tạo radio script (StatusCode={StatusCode})",
+                httpEx.StatusCode);
+            var retryAfterSec = LyricsAnalysisService.ExtractRetryAfterSeconds(httpEx) ?? 15;
+            Response.Headers["Retry-After"] = retryAfterSec.ToString();
+            return StatusCode(503, new
+            {
+                code = "AI_BUSY",
+                message = "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."
+            });
+        }
+        catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested))
+        {
+            _logger.LogError(ex, "Timeout khi tạo radio script");
+            return StatusCode(504, new
+            {
+                code = "AI_TIMEOUT",
+                message = "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."
+            });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi chi tiết khi tạo radio script: {Message}", ex.Message);
-            return StatusCode(500, $"Đã có lỗi xảy ra khi tạo kịch bản radio: {ex.Message}");
+            _logger.LogError(ex, "Lỗi nội bộ khi tạo radio script");
+            return StatusCode(500, new
+            {
+                code = "AI_BUSY",
+                message = "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."
+            });
         }
     }
 }

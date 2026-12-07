@@ -496,6 +496,17 @@ export default function RadioScriptPage() {
                     return;
                 }
 
+                if (
+                    errJson?.code === 'AI_BUSY' ||
+                    errJson?.code === 'AI_TIMEOUT' ||
+                    response.status === 503 ||
+                    response.status === 504
+                ) {
+                    setRadioError(tRadio('aiBusyError'));
+                    refreshCredits();
+                    return;
+                }
+
                 if (response.status === 422 || response.status === 400) {
                     refreshCredits();
                 }

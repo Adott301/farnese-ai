@@ -193,7 +193,8 @@
     "submitThemeBtn": "Tạo kịch bản",
     "generatingThemeBtn": "Đang tạo...",
     "charCountTitle": "Số ký tự kịch bản hiện tại",
-    "regenerateFreeBtn": "Sinh lại miễn phí"
+    "regenerateFreeBtn": "Sinh lại miễn phí",
+    "aiBusyError": "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."
   },
   "RadioWarnings": {
     "THEME_ONLY_NOTICE": "Bài viết theo chủ đề bạn nhập, không dựa trên lời bài hát.",

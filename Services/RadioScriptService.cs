@@ -64,7 +64,7 @@ public class RadioScriptService : IRadioScriptService
     private static readonly Dictionary<string, string> DurationDescriptions = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Short"] = "TỐI ĐA 150 từ (mục tiêu 130-150 từ, ~1 phút đọc)",
-        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 330-385 từ, viết 1 đoạn mở 3 câu + 4 đoạn thân bài mỗi đoạn 3-4 câu + 1 đoạn kết = tổng 17-21 câu, tối thiểu 300 từ)",
+        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 355-405 từ, viết 1 đoạn mở 3 câu + 4 đoạn thân bài mỗi đoạn 4 câu + 1 đoạn kết = tổng 19-22 câu, tối thiểu 300 từ)",
         ["Long"] = "TỐI ĐA 750 từ (mục tiêu 650-750 từ, ~5 phút đọc)",
     };
 
@@ -982,10 +982,17 @@ public class RadioScriptService : IRadioScriptService
         GeminiPromptExecutionSettings executionSettings,
         CancellationToken cancellationToken)
     {
-        const int maxAttempts = 5;
+        const int max503Attempts = 5;
+        const int max429Retries = 2; // 429: tối đa 2 lần thử lại (5s rồi 15s, hoặc theo Retry-After)
+        const int maxTimeoutRetries = 1; // timeout: 1 lần thử lại
+        int retries429 = 0;
+        int retries503 = 0;
+        int retriesTimeout = 0;
+        int attempt = 0;
 
-        for (int attempt = 1; attempt <= maxAttempts; attempt++)
+        while (true)
         {
+            attempt++;
             try
             {
                 LastStep2Calls++;
@@ -1033,37 +1040,62 @@ public class RadioScriptService : IRadioScriptService
             }
             catch (HttpOperationException httpEx)
             {
-                var isTransient = httpEx.StatusCode == HttpStatusCode.ServiceUnavailable
-                               || httpEx.StatusCode == HttpStatusCode.TooManyRequests;
+                var step2Model = chatService.Attributes.TryGetValue("ModelId", out var mObj) && mObj != null
+                    ? (mObj.ToString() ?? "unknown")
+                    : "unknown";
 
                 if (httpEx.StatusCode == HttpStatusCode.TooManyRequests)
                 {
-                    var step2Model = chatService.Attributes.TryGetValue("ModelId", out var mObj) && mObj != null
-                        ? (mObj.ToString() ?? "unknown")
-                        : "unknown";
                     LyricsAnalysisService.LogRateLimitHeadersIfAny(_logger, httpEx, step2Model, "RadioPodcast");
+                    if (retries429 < max429Retries)
+                    {
+                        retries429++;
+                        var retryAfterSec = LyricsAnalysisService.ExtractRetryAfterSeconds(httpEx);
+                        var delayMs = retryAfterSec.HasValue
+                            ? retryAfterSec.Value * 1000
+                            : (retries429 == 1 ? 5000 : 15000);
+                        _logger.LogWarning(
+                            httpEx,
+                            "Gemini 429 ở bước RadioPodcast, thử lại lần {Retry}/{MaxRetries} sau {DelaySec} giây.",
+                            retries429, max429Retries, delayMs / 1000.0);
+                        await Task.Delay(delayMs, cancellationToken);
+                        continue;
+                    }
                 }
-
-                if (isTransient && attempt < maxAttempts)
+                else if (httpEx.StatusCode == HttpStatusCode.ServiceUnavailable && retries503 + 1 < max503Attempts)
                 {
-                    var delayMs = Math.Min(16000, attempt * 4000);
+                    retries503++;
+                    var retryAfterSec = LyricsAnalysisService.ExtractRetryAfterSeconds(httpEx);
+                    var delayMs = retryAfterSec.HasValue
+                        ? retryAfterSec.Value * 1000
+                        : Math.Min(16000, retries503 * 4000);
                     _logger.LogWarning(
                         httpEx,
-                        "Gemini đang quá tải ở bước RadioPodcast (Status: {StatusCode}), thử lại lần {Attempt}/{MaxAttempts} sau {DelaySec} giây.",
-                        httpEx.StatusCode, attempt + 1, maxAttempts, delayMs / 1000);
+                        "Gemini quá tải ở bước RadioPodcast (Status: {StatusCode}), thử lại lần {Attempt}/{MaxAttempts} sau {DelaySec} giây.",
+                        httpEx.StatusCode, retries503 + 1, max503Attempts, delayMs / 1000.0);
                     await Task.Delay(delayMs, cancellationToken);
                     continue;
                 }
 
                 _logger.LogError(
                     httpEx,
-                    "Lỗi SemanticKernel HttpOperationException trong RadioScriptService sau {Attempt}/{MaxAttempts} lần thử (StatusCode={StatusCode}): {ResponseContent}",
-                    attempt, maxAttempts, httpEx.StatusCode, httpEx.ResponseContent);
+                    "Lỗi SemanticKernel HttpOperationException trong RadioScriptService sau {Attempt} lần thử (StatusCode={StatusCode})",
+                    attempt, httpEx.StatusCode);
+                throw;
+            }
+            catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !cancellationToken.IsCancellationRequested))
+            {
+                if (retriesTimeout < maxTimeoutRetries)
+                {
+                    retriesTimeout++;
+                    _logger.LogWarning(ex, "Gemini timeout ở bước RadioPodcast, thử lại lần {Retry}/{MaxRetries}.", retriesTimeout, maxTimeoutRetries);
+                    await Task.Delay(2000, cancellationToken);
+                    continue;
+                }
+                _logger.LogError(ex, "Gemini timeout ở bước RadioPodcast sau {Retries} lần thử lại.", retriesTimeout);
                 throw;
             }
         }
-
-        throw new InvalidOperationException("Không thể tạo kịch bản radio sau khi đã thử lại tối đa.");
     }
 
     public static async Task<(bool Allowed, string Reason)> TryClaimFreeRegenerateAsync(
@@ -2243,7 +2275,7 @@ public class RadioScriptService : IRadioScriptService
 
             // D.4 (b) (Lỗi cứng): Cấm suy diễn vai trò/giới tính/gia đình không có trong chủ đề
             var lowerTheme = effectiveTheme.ToLowerInvariant();
-            var rolePattern = @"\b(?:làm\s+mẹ|mẹ|làm\s+cha|bố|cha|vợ|chồng|ông\s+bà|bà\s+ngoại|bà\s+nội|ông\s+ngoại|ông\s+nội|người\s+giúp\s+việc|bảo\s+mẫu|con\s+nhỏ|con\s+thơ|bé\s+gái|bé\s+trai|con\s+gái|con\s+trai|cô\s+gái|chàng\s+trai)\b";
+            var rolePattern = @"\b(?:làm\s+mẹ|mẹ|làm\s+cha|bố|cha|vợ|(?<!\bchất\s+)chồng(?!\s+(?:chất|chéo|lên)\b)|ông\s+bà|bà\s+ngoại|bà\s+nội|ông\s+ngoại|ông\s+nội|người\s+giúp\s+việc|bảo\s+mẫu|con\s+nhỏ|con\s+thơ|bé\s+gái|bé\s+trai|con\s+gái|con\s+trai|cô\s+gái|chàng\s+trai)\b";
             var ungroundedRoles = Regex.Matches(lowerScript, rolePattern)
                 .Select(m => m.Value)
                 .Distinct()
