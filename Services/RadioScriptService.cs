@@ -64,7 +64,7 @@ public class RadioScriptService : IRadioScriptService
     private static readonly Dictionary<string, string> DurationDescriptions = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Short"] = "TỐI ĐA 150 từ (mục tiêu 130-150 từ, ~1 phút đọc)",
-        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 370-420 từ, viết 1 đoạn mở 3 câu + 4 đoạn thân bài mỗi đoạn 4-5 câu + 1 đoạn kết = tổng 21-25 câu, tối thiểu 300 từ)",
+        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 330-385 từ, viết 1 đoạn mở 3 câu + 4 đoạn thân bài mỗi đoạn 3-4 câu + 1 đoạn kết = tổng 17-21 câu, tối thiểu 300 từ)",
         ["Long"] = "TỐI ĐA 750 từ (mục tiêu 650-750 từ, ~5 phút đọc)",
     };
 
@@ -1686,19 +1686,6 @@ public class RadioScriptService : IRadioScriptService
 
         if (isVietnamese && paragraphs.Count > 0)
         {
-            // Kiểm tra thiếu "mình" ở mở bài hoặc lời kết (lỗi mềm để quan sát/ghi log)
-            var hasMinhOpen = Regex.IsMatch(paragraphs[0], @"\bmình\b", RegexOptions.IgnoreCase);
-            var hasMinhClose = paragraphs.Count >= 2
-                ? Regex.IsMatch(paragraphs[^1], @"\bmình\b", RegexOptions.IgnoreCase)
-                : hasMinhOpen;
-            if (!hasMinhOpen || !hasMinhClose)
-            {
-                violations.Add(new ScriptViolation(
-                    "missing_minh_open_close",
-                    $"Thiếu đại từ 'mình' ở {(hasMinhOpen ? "lời kết" : (hasMinhClose ? "mở bài" : "mở bài và lời kết"))}.",
-                    IsHard: false));
-            }
-
             // A.2 (Lỗi mềm — chỉ log, không retry): Đoạn nói về cảm xúc cuối (chờ đợi) không vượt khoảng 35% độ dài bài (ngưỡng kiểm 38%)
             var waitingRatio = ComputeWaitingSectionRatio(paragraphs, analysis);
             if (waitingRatio > 0.38)
@@ -2020,7 +2007,7 @@ public class RadioScriptService : IRadioScriptService
 
             // 2b (Vòng 13 - Lỗi mềm): Mở đầu bằng trích dẫn câu nói đồng nghiệp / người quen
             var firstParaOpenLower = (Regex.Split(scriptNoTags.Trim(), @"\r?\n\s*\r?\n").FirstOrDefault() ?? string.Empty).Trim().ToLowerInvariant();
-            if (Regex.IsMatch(firstParaOpenLower, @"\b(?:đồng\s+nghiệp|người\s+quen)\s+(?:ngồi\s+cạnh\s+|bên\s+cạnh\s+)?vừa\s+(?:bảo|nói|thở\s+dài|nhắc)\b"))
+            if (Regex.IsMatch(firstParaOpenLower, @"\b(?:đồng\s+nghiệp|người\s+quen|bạn\s+cũ)(?:\s+(?:cũ|ngồi\s+cạnh(?:\s+bàn(?:\s+mình)?)?|bên\s+cạnh))?\s+(?:vừa|từng|mới)\s+(?:bảo|nói|nhắn|kể|thở\s+dài|nhắc|hỏi)\b"))
             {
                 violations.Add(new ScriptViolation(
                     "opening_colleague_quote",
@@ -2038,8 +2025,8 @@ public class RadioScriptService : IRadioScriptService
                     IsHard: true));
             }
 
-            // 2f (Lỗi cứng): Cấm lời hứa tương lai vô căn cứ (mở rộng 3f + 4d + Vòng 13 2a)
-            var promiseMatches = Regex.Matches(lowerScript, @"\b(?:(?:đang\s+chờ|chờ\s+đón|đang\s+đợi)\s+(?:bạn|sự\s+trở\s+lại)|(?:đồng\s+nghiệp|mọi\s+người)[^\.\!\?]{0,35}(?:chào\s+đón|đón)\s+sự\s+trở\s+lại|chào\s+đón\s+sự\s+trở\s+lại|thường\s+sẽ\s+mở\s+ra|sẽ\s+ổn\s+định|chắc\s+chắn\s+sẽ|rồi\s+bạn\s+sẽ\s+thấy|sẽ\s+sớm\s+quay\s+về|sẽ\s+dần\s+ổn|sẽ\s+tự\s+tìm\s+lại|rồi\s+sẽ|sẽ\s+lại\s+\p{L}+[^\.\!\?]{0,45}\bvới\b[^\.\!\?]{0,20}\bmới)\b")
+            // 2f (Lỗi cứng): Cấm lời hứa tương lai vô căn cứ (mở rộng 3f + 4d + Vòng 13 2a + Vòng 18 3a)
+            var promiseMatches = Regex.Matches(lowerScript, @"\b(?:(?:đang\s+chờ|chờ\s+đón|đang\s+đợi)\s+(?:bạn|sự\s+trở\s+lại)|đang\s+chờ\s+đón|(?:đồng\s+nghiệp|mọi\s+người)[^\.\!\?]{0,35}(?:chào\s+đón|đón)\s+sự\s+trở\s+lại|chào\s+đón\s+sự\s+trở\s+lại|thường\s+sẽ\s+mở\s+ra|sẽ\s+ổn\s+định|chắc\s+chắn\s+sẽ|rồi\s+bạn\s+sẽ\s+thấy|sẽ\s+sớm\s+quay\s+về|sẽ\s+dần\s+ổn|sẽ\s+tự\s+tìm\s+lại|rồi\s+sẽ|sẽ\s+lại\s+\p{L}+[^\.\!\?]{0,45}\bvới\b[^\.\!\?]{0,20}\bmới)\b")
                 .Select(m => m.Value)
                 .Distinct()
                 .ToList();
@@ -2072,7 +2059,7 @@ public class RadioScriptService : IRadioScriptService
                     .TakeLast(3)
                     .Select(s => s.ToLowerInvariant())
                     .ToList();
-                var bodyClichePattern = clicheTemplatePattern + @"|\bnuôi\s+dưỡng\s+(?:một\s+)?nội\s+lực\s+vững\s+vàng\b|\bmang\s+đến\s+những\s+cơ\s+hội\s+ẩn\s+giấu\b";
+                var bodyClichePattern = clicheTemplatePattern + @"|\bnuôi\s+dưỡng\s+(?:một\s+)?nội\s+lực\s+vững\s+vàng\b|\bmang\s+đến\s+những\s+cơ\s+hội\s+ẩn\s+giấu\b|\b(?:chính\s+)?là\s+(?:điều\s+cần\s+thiết|cách\s+tốt)\s+nhất\b";
                 if (bodyTail3.Any(s => Regex.IsMatch(s, bodyClichePattern)))
                 {
                     violations.Add(new ScriptViolation(
@@ -2428,6 +2415,21 @@ public class RadioScriptService : IRadioScriptService
                     IsHard: false));
             }
 
+            // 1c (Vòng 18 - Lỗi mềm): Lời khuyên mệnh lệnh ngoài lyrics ở phần kết chế độ thường
+            var normalParas = Regex.Split(scriptNoTags.Trim(), @"\r?\n\s*\r?\n").Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+            var normalTail = string.Join(" ", normalParas.TakeLast(2));
+            var normalTailSents = Regex.Split(normalTail, @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+            var adviceHits = normalTailSents
+                .Where(s => Regex.IsMatch(s.ToLowerInvariant(), @"\b(?:hãy|bạn\s+hãy|đã\s+đến\s+lúc\s+bạn\s+cần)\b"))
+                .ToList();
+            if (adviceHits.Count > 0)
+            {
+                violations.Add(new ScriptViolation(
+                    "normal_closing_advice_soft",
+                    $"Phần kết chế độ thường có {adviceHits.Count} câu mệnh lệnh/lời khuyên ({string.Join("; ", adviceHits)}).",
+                    IsHard: false));
+            }
+
             // 3d (Vòng 15 - Lỗi mềm): Golden mở đầu bằng lời kể của người ngoài lyrics
             if (Regex.IsMatch(firstPara.ToLowerInvariant(), @"\b(?:có\s+người|ai\s+đó|một\s+người\s+bạn)\s+(?:từng\s+)?(?:bảo|nói|kể)\b"))
             {
@@ -2720,7 +2722,7 @@ public class RadioScriptService : IRadioScriptService
 
                 bool startsWithQuestionPattern = Regex.IsMatch(
                     lower,
-                    @"^(?:(?:nhưng|và|còn|thế\s+nhưng)\s+)?(?:bạn\s+có|liệu|có\s+phải|phải\s+chăng|sao|vì\s+sao)\b");
+                    @"^(?:(?:[^,\.\!\?]{2,40},\s+)|(?:(?:nhưng|và|còn|thế\s+nhưng)\s+))?(?:bạn\s+có|liệu|có\s+phải|phải\s+chăng|sao|vì\s+sao)\b");
 
                 return startsWithQuestionPattern ? $"{prefix}{body}?" : m.Value;
             },
@@ -3154,7 +3156,7 @@ public class RadioScriptService : IRadioScriptService
         ("newcity", "nghỉ ngơi", "Trước khi ngủ, bạn hãy mở cửa sổ đón gió tối một lát rồi kéo rèm nghỉ ngơi sớm."),
         ("newcity", "ăn uống", "Chọn cho mình một bữa tối nóng hổi thật chỉn chu trước khi khép lại ngày hôm nay."),
         ("newcity", "ghi chép", "Tối nay hãy viết ba điều nhỏ bạn đã tự xoay xở ổn thỏa trong tuần đầu ở nơi mới."),
-        ("newcity", "ăn uống", "Trước khi ngủ, bạn hãy pha một tách trà thảo mộc ấm không caffeine và nghe nhạc nhẹ."),
+        ("newcity", "ăn uống", "Trước khi ngủ, bạn hãy pha một tách trà thảo mộc ấm dịu nhẹ và nghe nhạc êm."),
         ("newcity", "nghỉ ngơi", "Dành vài phút uống một ly nước sạch và thả lỏng vai gáy ngay góc bàn quen."),
         // jobloss (8)
         ("jobloss", "nghỉ ngơi", "Tối nay hãy cất điện thoại sớm hơn ba mươi phút để đầu óc được nghỉ ngơi trọn vẹn."),
@@ -3627,7 +3629,7 @@ public class RadioScriptService : IRadioScriptService
             : $"Kiểu mở bài: {openingStyle}. ";
         var timeInstruction = string.IsNullOrWhiteSpace(timeOfDay)
             ? "giữ 1 mốc thời gian nhất quán"
-            : $"Mốc thời gian DUY NHẤT cả bài: \"{timeOfDay}\" — TUYỆT ĐỐI CẤM dùng \"Sáng nay\" hay \"Chiều nay\" nếu không khớp mốc này";
+            : $"Mạch thời gian thống nhất thuộc khung {timeOfDay} — diễn đạt tự nhiên, không lặp lại nguyên cụm mốc thời gian nhiều lần và TUYỆT ĐỐI CẤM dùng \"Sáng nay\" hay \"Chiều nay\" nếu không khớp khung này";
         var actionOpeningHint = string.IsNullOrWhiteSpace(closingActionOpening)
             ? "\"Hãy...\", \"Bạn có thể...\", \"Tối nay...\""
             : $"bắt đầu đúng bằng mẫu \"{closingActionOpening}\"";
@@ -4068,7 +4070,7 @@ public class RadioScriptService : IRadioScriptService
     };
 
     private static readonly Regex FragmentSubordStartRegex = new(
-        @"^(?:bởi\s+vì|vì|tuy\s+nhiên|tuy|dù|mà|nhưng|nếu|khi|trong\s+khi|sau\s+khi)\b",
+        @"^(?:bởi\s+vì|vì|tuy\s+nhiên|tuy|dù|dẫu|mặc\s+dù|giá\s+như|rồi\s+một\s+ngày(?:\s+nào\s+đó)?|mà|nhưng|nếu|khi|trong\s+khi|sau\s+khi)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex FragmentVerbMarkerRegex = new(
@@ -4103,8 +4105,16 @@ public class RadioScriptService : IRadioScriptService
                 return true;
             }
         }
-        if (FragmentSubordStartRegex.IsMatch(clean) && words.Length < 10 && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—'))
-            return true;
+        if (FragmentSubordStartRegex.IsMatch(clean) && !isQuestion && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—'))
+        {
+            if (words.Length < 10) return true;
+            if (words.Length <= 22
+                && Regex.IsMatch(clean, @"^(?:khi|nếu|dù|dẫu|mặc\s+dù|giá\s+như|rồi\s+một\s+ngày)\b", RegexOptions.IgnoreCase)
+                && !Regex.IsMatch(clean, @"\b(?:thì|vẫn|nhưng|đều|cũng|bỗng|chợt)\b", RegexOptions.IgnoreCase))
+            {
+                return true;
+            }
+        }
         if (!isQuestion && FragmentPrepositionStartRegex.IsMatch(clean) && words.Length <= 12 && !trimmed.Contains(',') && !trimmed.Contains(';') && !trimmed.Contains('—') && !FragmentVerbMarkerRegex.IsMatch(clean))
             return true;
         if (!isQuestion && words.Length <= 8 && !FragmentVerbMarkerRegex.IsMatch(clean))
@@ -4140,6 +4150,32 @@ public class RadioScriptService : IRadioScriptService
                 {
                     count++;
                     return m.Groups[1].Value + frag + ", " + m.Groups[3].Value.ToLowerInvariant();
+                }
+                return m.Value;
+            });
+
+        // 1a (Vòng 18): Gộp mệnh đề phụ thuộc (Khi/Nếu/Dù/Mặc dù/Giá như/Rồi một ngày) vào câu liền sau nếu câu sau bắt đầu bằng chủ ngữ
+        result = Regex.Replace(
+            result,
+            @"(^|\r?\n\s*\r?\n|\.\s+)((?:Khi|Nếu|Dù|Dẫu|Mặc\s+dù|Giá\s+như|Rồi\s+một\s+ngày(?:\s+nào\s+đó)?)\s+[^.!?\r\n]{5,140})\.\s+(\p{Lu}[^.!?\r\n]{3,160}[\.\!\?])",
+            m =>
+            {
+                var frag = m.Groups[2].Value.Trim();
+                var next = m.Groups[3].Value.Trim();
+                var cleanFrag = Regex.Replace(frag, @"[.!?,;:""'()\[\]]", " ").Trim();
+                var fragWords = cleanFrag.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                var nextWords = Regex.Matches(next, @"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*").Count;
+                bool hasSubjectStart = Regex.IsMatch(
+                    next,
+                    @"^(?:Bạn|Mình|Họ|Ai\s+đó|Người\s+ta|Chúng|Hai\s+người|Trái\s+tim|Nỗi|Tình|Cuộc|Cảm\s+giác|Khoảnh\s+khắc|Những|Mọi|Lòng|Sự|Đó|Đây|Thế\s+nhưng|Nhưng)\b");
+                if (!frag.Contains(',') && !frag.Contains(';') && !frag.Contains('—')
+                    && fragWords <= 22
+                    && !Regex.IsMatch(cleanFrag, @"\b(?:thì|vẫn|nhưng|đều|cũng|bỗng|chợt)\b", RegexOptions.IgnoreCase)
+                    && hasSubjectStart
+                    && fragWords + nextWords <= 30)
+                {
+                    count++;
+                    return m.Groups[1].Value + frag + ", " + char.ToLowerInvariant(next[0]) + next[1..];
                 }
                 return m.Value;
             });
@@ -4221,6 +4257,7 @@ public class RadioScriptService : IRadioScriptService
                 return w;
             },
             RegexOptions.IgnoreCase);
+
         fixCount = count;
         return result;
     }
