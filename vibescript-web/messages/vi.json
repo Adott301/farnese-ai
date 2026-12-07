@@ -41,7 +41,9 @@
     "outputPlaceholder": "Kịch bản radio của bạn sẽ hiện ở đây, đầy đủ cue dừng và nhấn nhá...",
     "unreliableLyricsFallback": "Lời bài hát nhận dạng chưa đủ tin cậy. Hãy kiểm tra/sửa lời hoặc dán lời đúng rồi thử lại.",
     "noCreditDeductedNotice": "Bạn chưa bị trừ credit.",
-    "missingThemeAlert": "Vui lòng nhập chủ đề chung trước khi tạo kịch bản."
+    "missingThemeAlert": "Vui lòng nhập chủ đề chung trước khi tạo kịch bản.",
+    "aiBusyError": "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút.",
+    "internalError": "Đã có lỗi hệ thống. Vui lòng thử lại sau."
   },
   "Sidebar": {
     "create": "Tạo mới",
@@ -194,7 +196,7 @@
     "generatingThemeBtn": "Đang tạo...",
     "charCountTitle": "Số ký tự kịch bản hiện tại",
     "regenerateFreeBtn": "Sinh lại miễn phí",
-    "aiBusyError": "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."
+    "supportNoteLabel": "Lưu ý hỗ trợ"
   },
   "RadioWarnings": {
     "THEME_ONLY_NOTICE": "Bài viết theo chủ đề bạn nhập, không dựa trên lời bài hát.",

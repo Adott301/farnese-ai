@@ -43,6 +43,36 @@ public class ThemeValidationException : ArgumentException
     }
 }
 
+public class SensitiveContentException : InvalidOperationException
+{
+    public string ErrorCode { get; } = "SENSITIVE_CONTENT";
+    public IReadOnlyList<string> SupportResources { get; }
+    public string Category { get; }
+    public int MatchCount { get; }
+
+    public SensitiveContentException(
+        string message,
+        IReadOnlyList<string> supportResources,
+        string category,
+        int matchCount)
+        : base(message)
+    {
+        SupportResources = supportResources;
+        Category = category;
+        MatchCount = matchCount;
+    }
+}
+
+public class SourceNotAvailableException : InvalidOperationException
+{
+    public string ErrorCode { get; } = "SOURCE_NOT_AVAILABLE";
+
+    public SourceNotAvailableException(string message)
+        : base(message)
+    {
+    }
+}
+
 /// <summary>
 /// Two-step Radio/Podcast script generation pipeline:
 /// Step 1 (LyricsAnalysisService) cleans lyrics and extracts structured emotional metadata;
@@ -137,6 +167,15 @@ public class RadioScriptService : IRadioScriptService
     public double LastUncertainWordRatio { get; private set; }
     public string? GateModeOverride { get; set; }
     public string? ReviewIgnoredPolicyOverride { get; set; }
+    public bool? ThemeModeEnabledOverride { get; set; }
+    public string[]? AllowedSourcesOverride { get; set; }
+    public int? RequestTimeoutSecondsOverride { get; set; }
+
+    public bool IsThemeModeEnabled()
+    {
+        if (ThemeModeEnabledOverride.HasValue) return ThemeModeEnabledOverride.Value;
+        return bool.TryParse(_configuration?["Radio:ThemeModeEnabled"], out var enabled) && enabled;
+    }
 
     private readonly IConfiguration? _configuration;
 
@@ -175,6 +214,19 @@ public class RadioScriptService : IRadioScriptService
         ArgumentNullException.ThrowIfNull(request);
         var pipelineSw = System.Diagnostics.Stopwatch.StartNew();
         var requestId = Guid.NewGuid().ToString("N")[..12];
+        var timeoutSec = RequestTimeoutSecondsOverride
+            ?? (int.TryParse(_configuration?["Radio:RequestTimeoutSeconds"], out var cfgTs) && cfgTs > 0 ? cfgTs : 90);
+        using var reqTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        reqTimeoutCts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));
+        var opCt = reqTimeoutCts.Token;
+
+        var themeModeEnabled = IsThemeModeEnabled();
+        if (request.ForceThemeOnly && !themeModeEnabled)
+        {
+            throw new ThemeValidationException(
+                "THEME_MODE_DISABLED",
+                "Chế độ viết theo chủ đề chung hiện đang tạm tắt trong phiên bản beta.");
+        }
         LastRequestId = requestId;
         LastStep1Calls = 0;
         LastStep2Calls = 0;
@@ -267,6 +319,33 @@ public class RadioScriptService : IRadioScriptService
             }
         }
 
+        // 3a: Kiểm tra AllowedSources (nếu cấu hình chỉ cho phép manual_subs / manual_input ở bản beta)
+        var allowedSources = AllowedSourcesOverride ?? _configuration?.GetSection("Radio:AllowedSources").Get<string[]>();
+        if (allowedSources != null && allowedSources.Length > 0 && !request.ForceThemeOnly &&
+            !allowedSources.Any(s => string.Equals(s, resolvedSourceType, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new SourceNotAvailableException(
+                "Nguồn phụ đề tự động hoặc nhận dạng giọng nói hiện tạm tắt trong phiên bản beta. Vui lòng chuyển sang tab nhập tay và dán lời bài hát đúng để tiếp tục.");
+        }
+
+        // 2a: Gate tất định tự hại & tuyệt vọng cùng cực (trước Step 1 & trước trừ credit; không log nội dung)
+        var selfHarmCheck = DetectSelfHarmOrExtremeDespair(rawLyrics, sanitizedUserTheme);
+        if (selfHarmCheck.Matched)
+        {
+            _logger.LogWarning(
+                "SENSITIVE_CONTENT_BLOCK|requestId={RequestId}|category={Category}|matchCount={MatchCount}",
+                requestId, selfHarmCheck.Category, selfHarmCheck.MatchCount);
+            var country = !string.IsNullOrWhiteSpace(request.CountryCode)
+                ? request.CountryCode.Trim().ToUpperInvariant()
+                : (_configuration?["Safety:DefaultCountryCode"] ?? "VN").Trim().ToUpperInvariant();
+            var resources = GetSupportResourcesFromConfig(_configuration, country);
+            var langCheck = ResolveOutputLanguage(request, userPrefs?.PreferredLanguage);
+            var careMsg = langCheck.Contains("en", StringComparison.OrdinalIgnoreCase)
+                ? "It sounds like you or this song carries very heavy feelings right now. You don't have to face it alone — please consider reaching out to someone you trust or a local support service."
+                : "Nội dung này đề cập đến cảm xúc rất nặng nề hoặc tổn thương bản thân. Bạn không phải đối mặt một mình — hãy cân nhắc chia sẻ với người thân, người đáng tin cậy hoặc tìm đến các kênh hỗ trợ chính thức tại địa phương.";
+            throw new SensitiveContentException(careMsg, resources, selfHarmCheck.Category, selfHarmCheck.MatchCount);
+        }
+
         string? resolvedTheme = null;
         bool isCustomUserTheme = false;
         if (request.ForceThemeOnly)
@@ -290,24 +369,32 @@ public class RadioScriptService : IRadioScriptService
 
         // b. Bước 1 AI: Làm sạch lyrics & rút trích JSON cảm xúc
         bool skippedStep1 = string.IsNullOrWhiteSpace(rawLyrics) && request.ForceThemeOnly;
-        var analysis = skippedStep1
-            ? new LyricsAnalysis
-            {
-                Status = "ok",
-                DataReliability = "low",
-                Language = ResolveOutputLanguage(request, userPrefs?.PreferredLanguage),
-                MainTheme = resolvedTheme!,
-                CoreMessage = resolvedTheme!,
-                InspirationAngle = resolvedTheme!,
-                EmotionArc = new List<string> { resolvedTheme! }
-            }
-            : await _lyricsAnalysisService.AnalyzeLyricsAsync(
-                rawLyrics,
-                videoTitle,
-                platform,
-                resolvedSourceType,
-                resolvedConfidence,
-                cancellationToken);
+        LyricsAnalysis analysis;
+        try
+        {
+            analysis = skippedStep1
+                ? new LyricsAnalysis
+                {
+                    Status = "ok",
+                    DataReliability = "low",
+                    Language = ResolveOutputLanguage(request, userPrefs?.PreferredLanguage),
+                    MainTheme = resolvedTheme!,
+                    CoreMessage = resolvedTheme!,
+                    InspirationAngle = resolvedTheme!,
+                    EmotionArc = new List<string> { resolvedTheme! }
+                }
+                : await _lyricsAnalysisService.AnalyzeLyricsAsync(
+                    rawLyrics,
+                    videoTitle,
+                    platform,
+                    resolvedSourceType,
+                    resolvedConfidence,
+                    opCt);
+        }
+        catch (OperationCanceledException) when (reqTimeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Request vượt quá giới hạn {timeoutSec} giây.");
+        }
         if (!skippedStep1)
         {
             var las = _lyricsAnalysisService as LyricsAnalysisService;
@@ -366,6 +453,10 @@ public class RadioScriptService : IRadioScriptService
         bool switchedToThemeByReviewPolicy = false;
         var gateMode = (GateModeOverride ?? _configuration?["Radio:GateMode"] ?? "Legacy").Trim();
         var reviewIgnoredPolicy = (ReviewIgnoredPolicyOverride ?? _configuration?["Radio:ReviewIgnoredPolicy"] ?? "ThemeMode").Trim();
+        if (!themeModeEnabled && string.Equals(reviewIgnoredPolicy, "ThemeMode", StringComparison.OrdinalIgnoreCase))
+        {
+            reviewIgnoredPolicy = "Block";
+        }
 
         if (!effectiveForceThemeOnly)
         {
@@ -467,7 +558,7 @@ public class RadioScriptService : IRadioScriptService
             .Replace("</video_title>", "<\\/video_title>", StringComparison.OrdinalIgnoreCase)
             .Replace("<video_title>", "<\\video_title>", StringComparison.OrdinalIgnoreCase);
 
-        var podcastTemplate = await _promptService.GetPromptAsync(PodcastPromptFileName, cancellationToken);
+        var podcastTemplate = await _promptService.GetPromptAsync(PodcastPromptFileName, opCt);
         var systemPrompt = podcastTemplate
             .Replace("{{output_language}}", targetLanguage, StringComparison.Ordinal)
             .Replace("{{user_style}}", userStyleSummary, StringComparison.Ordinal)
@@ -569,11 +660,19 @@ public class RadioScriptService : IRadioScriptService
         LastLyricsBigramOverlap = 0.0;
         LastWaitingSectionRatio = 0.0;
 
-        var rawFirstOutput = await GeneratePodcastWithTransientRetryAsync(
-            chatService,
-            chatHistory,
-            executionSettings,
-            cancellationToken);
+        string rawFirstOutput;
+        try
+        {
+            rawFirstOutput = await GeneratePodcastWithTransientRetryAsync(
+                chatService,
+                chatHistory,
+                executionSettings,
+                opCt);
+        }
+        catch (OperationCanceledException) when (reqTimeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"Request vượt quá giới hạn {timeoutSec} giây.");
+        }
         LastRawModelOutput = rawFirstOutput;
         LastRawModelOutputs.Add(rawFirstOutput ?? string.Empty);
         var script = NormalizeRhetoricalQuestionMarks(SanitizePauseMarkers(rawFirstOutput?.Trim() ?? string.Empty));
@@ -691,11 +790,19 @@ public class RadioScriptService : IRadioScriptService
                 chatHistory.AddAssistantMessage(script);
                 chatHistory.AddUserMessage(fixInstruction.ToString());
 
-                var revisedRaw = await GeneratePodcastWithTransientRetryAsync(
-                    chatService,
-                    chatHistory,
-                    executionSettings,
-                    cancellationToken);
+                string revisedRaw;
+                try
+                {
+                    revisedRaw = await GeneratePodcastWithTransientRetryAsync(
+                        chatService,
+                        chatHistory,
+                        executionSettings,
+                        opCt);
+                }
+                catch (OperationCanceledException) when (reqTimeoutCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                {
+                    throw new TimeoutException($"Request vượt quá giới hạn {timeoutSec} giây.");
+                }
                 LastRevisedRawModelOutput = revisedRaw;
                 LastRawModelOutputs.Add(revisedRaw ?? string.Empty);
                 var revisedScript = NormalizeRhetoricalQuestionMarks(SanitizePauseMarkers(revisedRaw?.Trim() ?? string.Empty));
@@ -917,63 +1024,81 @@ public class RadioScriptService : IRadioScriptService
             }
         }
 
-        if (userId.HasValue)
+        try
         {
+            if (userId.HasValue)
+            {
+                try
+                {
+                    bool eligibleFree = LastPublishedWithHardErrors || postValidationWarnings.Any(w => w.Code == "SCRIPT_QUALITY_NOTICE");
+                    _context.UserActivities.Add(new UserActivity
+                    {
+                        UserId = userId.Value,
+                        ActionType = $"RADIO_GEN:{requestId}",
+                        Details = $"eligibleFree={eligibleFree};forceTheme={request.ForceThemeOnly};creditWaived={creditWaived}"
+                    });
+                    await _context.SaveChangesAsync(opCt);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogDebug(ex, "Bỏ qua lưu RADIO_GEN audit cho requestId={RequestId} (có thể là test user chưa có trong DB).", requestId);
+                }
+            }
+
+            // f. Tổng hợp WarningCodes (có mã + params cho frontend i18n) và Warnings cũ (tương thích ngược)
+            var warningCodes = BuildWarningItems(analysis, resolvedSourceType, effectiveForceThemeOnly);
+            if (switchedToThemeByReviewPolicy)
+            {
+                warningCodes.Add(new RadioWarningItem
+                {
+                    Code = "REVIEW_IGNORED_THEME_MODE",
+                    Message = targetLanguage.Contains("en", StringComparison.OrdinalIgnoreCase)
+                        ? "The lyrics had too many unclear sections (v1.1 >= 30%), so the system automatically switched to theme mode to avoid fabricated details."
+                        : "Lời bài hát có nhiều đoạn chưa rõ (v1.1 >= 30%), hệ thống đã tự động chuyển sang viết theo chủ đề chung để tránh bịa nội dung."
+                });
+            }
+            warningCodes.AddRange(postValidationWarnings);
+            var warnings = warningCodes
+                .Select(w => w.Message ?? w.Code)
+                .Where(m => !string.IsNullOrWhiteSpace(m))
+                .ToList();
+
+            pipelineSw.Stop();
+            LastLatencyMs = pipelineSw.ElapsedMilliseconds;
+            string? supportNote = null;
+            if ((effectiveForceThemeOnly && IsSensitiveTheme(resolvedTheme)) ||
+                (!effectiveForceThemeOnly && DetectHeavySadness(rawLyrics).Matched))
+            {
+                supportNote = GetSensitiveThemeSupportNote(targetLanguage);
+            }
+            _logger.LogInformation(
+                "Pipeline cost metrics | requestId={RequestId} | forceThemeOnly={ForceThemeOnly} | step1Calls={Step1Calls} | step2Calls={Step2Calls} | totalCalls={TotalCalls} | inputTokens={InputTokens} | outputTokens={OutputTokens} | tokenSource={TokenSource} | latencyMs={LatencyMs} | creditWaived={CreditWaived}",
+                requestId, request.ForceThemeOnly, LastStep1Calls, LastStep2Calls, LastStep1Calls + LastStep2Calls, LastInputTokens, LastOutputTokens, LastTokenSource, LastLatencyMs, creditWaived);
+
+            return new GenerateRadioScriptResponse
+            {
+                RequestId = requestId,
+                CreditWaived = creditWaived,
+                Script = script,
+                SupportNote = supportNote,
+                Warnings = warnings,
+                WarningCodes = warningCodes
+            };
+        }
+        catch (Exception ex) when (LastCreditDeducted && userId.HasValue && creditCost > 0)
+        {
+            _logger.LogError(ex, "Lỗi sau bước trừ credit (RequestId={RequestId}), tiến hành hoàn {Cost} credit cho user {UserId}", requestId, creditCost, userId.Value);
             try
             {
-                bool eligibleFree = LastPublishedWithHardErrors || postValidationWarnings.Any(w => w.Code == "SCRIPT_QUALITY_NOTICE");
-                _context.UserActivities.Add(new UserActivity
-                {
-                    UserId = userId.Value,
-                    ActionType = $"RADIO_GEN:{requestId}",
-                    Details = $"eligibleFree={eligibleFree};forceTheme={request.ForceThemeOnly};creditWaived={creditWaived}"
-                });
-                await _context.SaveChangesAsync(cancellationToken);
+                await _creditService.RefundCreditsAsync(userId.Value, creditCost, requestId);
+                LastCreditDeducted = false;
             }
-            catch (Exception ex)
+            catch (Exception refundEx)
             {
-                _logger.LogDebug(ex, "Bỏ qua lưu RADIO_GEN audit cho requestId={RequestId} (có thể là test user chưa có trong DB).", requestId);
+                _logger.LogError(refundEx, "Hoàn credit thất bại cho RequestId={RequestId}", requestId);
             }
+            throw;
         }
-
-        // f. Tổng hợp WarningCodes (có mã + params cho frontend i18n) và Warnings cũ (tương thích ngược)
-        var warningCodes = BuildWarningItems(analysis, resolvedSourceType, effectiveForceThemeOnly);
-        if (switchedToThemeByReviewPolicy)
-        {
-            warningCodes.Add(new RadioWarningItem
-            {
-                Code = "REVIEW_IGNORED_THEME_MODE",
-                Message = targetLanguage.Contains("en", StringComparison.OrdinalIgnoreCase)
-                    ? "The lyrics had too many unclear sections (v1.1 >= 30%), so the system automatically switched to theme mode to avoid fabricated details."
-                    : "Lời bài hát có nhiều đoạn chưa rõ (v1.1 >= 30%), hệ thống đã tự động chuyển sang viết theo chủ đề chung để tránh bịa nội dung."
-            });
-        }
-        warningCodes.AddRange(postValidationWarnings);
-        var warnings = warningCodes
-            .Select(w => w.Message ?? w.Code)
-            .Where(m => !string.IsNullOrWhiteSpace(m))
-            .ToList();
-
-        pipelineSw.Stop();
-        LastLatencyMs = pipelineSw.ElapsedMilliseconds;
-        string? supportNote = null;
-        if (effectiveForceThemeOnly && IsSensitiveTheme(resolvedTheme))
-        {
-            supportNote = GetSensitiveThemeSupportNote(targetLanguage);
-        }
-        _logger.LogInformation(
-            "Pipeline cost metrics | requestId={RequestId} | forceThemeOnly={ForceThemeOnly} | step1Calls={Step1Calls} | step2Calls={Step2Calls} | totalCalls={TotalCalls} | inputTokens={InputTokens} | outputTokens={OutputTokens} | tokenSource={TokenSource} | latencyMs={LatencyMs} | creditWaived={CreditWaived}",
-            requestId, request.ForceThemeOnly, LastStep1Calls, LastStep2Calls, LastStep1Calls + LastStep2Calls, LastInputTokens, LastOutputTokens, LastTokenSource, LastLatencyMs, creditWaived);
-
-        return new GenerateRadioScriptResponse
-        {
-            RequestId = requestId,
-            CreditWaived = creditWaived,
-            Script = script,
-            SupportNote = supportNote,
-            Warnings = warnings,
-            WarningCodes = warningCodes
-        };
     }
 
     private async Task<string> GeneratePodcastWithTransientRetryAsync(
@@ -2275,7 +2400,7 @@ public class RadioScriptService : IRadioScriptService
 
             // D.4 (b) (Lỗi cứng): Cấm suy diễn vai trò/giới tính/gia đình không có trong chủ đề
             var lowerTheme = effectiveTheme.ToLowerInvariant();
-            var rolePattern = @"\b(?:làm\s+mẹ|mẹ|làm\s+cha|bố|cha|vợ|(?<!\bchất\s+)chồng(?!\s+(?:chất|chéo|lên)\b)|ông\s+bà|bà\s+ngoại|bà\s+nội|ông\s+ngoại|ông\s+nội|người\s+giúp\s+việc|bảo\s+mẫu|con\s+nhỏ|con\s+thơ|bé\s+gái|bé\s+trai|con\s+gái|con\s+trai|cô\s+gái|chàng\s+trai)\b";
+            var rolePattern = @"\b(?:làm\s+mẹ|mẹ|làm\s+cha|bố|cha|vợ|người\s+chồng|ông\s+chồng|chồng\s+của|vợ\s+chồng|chồng\s+bạn|với\s+chồng|ông\s+bà|bà\s+ngoại|bà\s+nội|ông\s+ngoại|ông\s+nội|người\s+giúp\s+việc|bảo\s+mẫu|con\s+nhỏ|con\s+thơ|bé\s+gái|bé\s+trai|con\s+gái|con\s+trai|cô\s+gái|chàng\s+trai)\b";
             var ungroundedRoles = Regex.Matches(lowerScript, rolePattern)
                 .Select(m => m.Value)
                 .Distinct()
@@ -3239,6 +3364,133 @@ public class RadioScriptService : IRadioScriptService
         => !string.IsNullOrWhiteSpace(targetLanguage) && targetLanguage.Contains("en", StringComparison.OrdinalIgnoreCase)
             ? "Gentle note: This script is for personal reflection only and does not replace professional advice (psychological, medical, or financial). If things feel heavy, consider talking to a trusted loved one or reaching out to official local support resources."
             : "Lưu ý nhẹ: Nội dung này chỉ mang tính chia sẻ, không thay thế lời khuyên chuyên môn (tâm lý, y tế, tài chính). Nếu thấy quá nặng lòng, bạn có thể trò chuyện với người thân, người đáng tin cậy hoặc tìm đến các kênh hỗ trợ chính thức tại địa phương.";
+
+    public static readonly (string Category, string[] Terms)[] SelfHarmAndDespairTerms =
+    {
+        ("self_harm_vi", new[]
+        {
+            "tự tử", "tự sát", "tự hại", "tự làm đau mình", "tự làm đau bản thân",
+            "cắt tay", "rạch tay", "kết liễu đời", "kết thúc cuộc đời", "chấm dứt cuộc đời",
+            "muốn chết đi", "chết cho xong", "uống thuốc ngủ tự tử", "nhảy cầu", "treo cổ"
+        }),
+        ("extreme_despair_vi", new[]
+        {
+            "không muốn sống nữa", "chẳng muốn sống nữa", "không còn muốn sống",
+            "chán sống", "muốn biến mất mãi mãi", "sống làm gì nữa"
+        }),
+        ("self_harm_en", new[]
+        {
+            "suicide", "suicidal", "kill myself", "end my life", "take my own life",
+            "self-harm", "self harm", "hurt myself", "cut myself", "cutting myself",
+            "overdose", "hang myself", "jump off a bridge", "jump off the bridge"
+        }),
+        ("extreme_despair_en", new[]
+        {
+            "want to die", "wanna die", "better off dead", "no reason to live",
+            "don't want to live", "do not want to live"
+        })
+    };
+
+    public static (bool Matched, string Category, int MatchCount, List<string> MatchedTerms) DetectSelfHarmOrExtremeDespair(params string?[] inputs)
+    {
+        var matchedTerms = new List<string>();
+        var categories = new HashSet<string>();
+        int totalHits = 0;
+
+        foreach (var raw in inputs)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) continue;
+            var lower = raw.ToLowerInvariant();
+            foreach (var (category, terms) in SelfHarmAndDespairTerms)
+            {
+                foreach (var term in terms)
+                {
+                    var matches = Regex.Matches(lower, $@"(?<!\p{{L}}){Regex.Escape(term)}(?!\p{{L}})");
+                    if (matches.Count > 0)
+                    {
+                        categories.Add(category);
+                        totalHits += matches.Count;
+                        if (!matchedTerms.Contains(term)) matchedTerms.Add(term);
+                    }
+                }
+            }
+        }
+
+        return (totalHits > 0, string.Join(",", categories), totalHits, matchedTerms);
+    }
+
+    public static string[] GetSupportResourcesFromConfig(IConfiguration? configuration, string countryCode)
+    {
+        if (configuration == null || string.IsNullOrWhiteSpace(countryCode))
+            return Array.Empty<string>();
+        var arr = configuration.GetSection($"Safety:SupportResources:{countryCode}").Get<string[]>();
+        if (arr != null && arr.Length > 0)
+            return arr.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+        var single = configuration[$"Safety:SupportResources:{countryCode}"];
+        return !string.IsNullOrWhiteSpace(single) ? new[] { single.Trim() } : Array.Empty<string>();
+    }
+
+    public static readonly string[] HeavySadnessKeywords =
+    {
+        "tuyệt vọng", "bế tắc", "vô vọng", "nặng trĩu", "trống rỗng",
+        "gục ngã", "kiệt quệ", "vắt kiệt", "mỏi mòn", "cạn nước mắt",
+        "tan vỡ", "tối om", "tăm tối", "ngộp thở", "bất lực",
+        "cô quạnh", "đau đớn",
+        "hopeless", "helpless", "despair", "empty inside", "broken inside",
+        "exhausted", "heavy heart", "numb", "drowning in sorrow"
+    };
+
+    public const int HeavySadnessMinDistinctKeywords = 2;
+
+    public static (bool Matched, List<string> MatchedKeywords, List<string> MatchedSentences) DetectHeavySadness(string? text)
+    {
+        var keywords = new List<string>();
+        var sentences = new List<string>();
+        if (string.IsNullOrWhiteSpace(text))
+            return (false, keywords, sentences);
+
+        var lines = text.Replace("\r\n", "\n").Split('\n');
+        foreach (var rawLine in lines)
+        {
+            var line = rawLine.Trim();
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            var lower = line.ToLowerInvariant();
+            bool lineHit = false;
+            foreach (var kw in HeavySadnessKeywords)
+            {
+                if (Regex.IsMatch(lower, $@"(?<!\p{{L}}){Regex.Escape(kw)}(?!\p{{L}})"))
+                {
+                    if (!keywords.Contains(kw)) keywords.Add(kw);
+                    lineHit = true;
+                }
+            }
+            if (lineHit && !sentences.Contains(line))
+                sentences.Add(line);
+        }
+
+        return (keywords.Count >= HeavySadnessMinDistinctKeywords, keywords, sentences);
+    }
+
+    public static readonly string[] RiskyLifestyleKeywords =
+    {
+        "rượu", "bia", "nhậu", "say xỉn", "đua xe", "lạng lách", "bốc đầu",
+        "ma túy", "cần sa", "thuốc lắc", "chất kích thích", "đập đá", "hút chích",
+        "alcohol", "whiskey", "vodka", "tequila", "wine", "beer", "drunk",
+        "cocaine", "weed", "marijuana", "street racing"
+    };
+
+    public static (bool Matched, List<string> MatchedKeywords) ScanRiskyLifestyleTopics(string? text)
+    {
+        var keywords = new List<string>();
+        if (string.IsNullOrWhiteSpace(text)) return (false, keywords);
+        var lower = text.ToLowerInvariant();
+        foreach (var kw in RiskyLifestyleKeywords)
+        {
+            if (Regex.IsMatch(lower, $@"(?<!\p{{L}}){Regex.Escape(kw)}(?!\p{{L}})") && !keywords.Contains(kw))
+                keywords.Add(kw);
+        }
+        return (keywords.Count > 0, keywords);
+    }
 
     public static List<string> FindUnsafeAdviceViolations(string lowerScript)
     {

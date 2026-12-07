@@ -41,7 +41,9 @@
     "outputPlaceholder": "Your radio script will appear here, complete with pacing cues...",
     "unreliableLyricsFallback": "The extracted lyrics are not reliable enough yet. Please review/edit them or paste the correct lyrics and try again.",
     "noCreditDeductedNotice": "No credits were deducted.",
-    "missingThemeAlert": "Please enter a general theme before generating."
+    "missingThemeAlert": "Please enter a general theme before generating.",
+    "aiBusyError": "The system is busy. No credits were deducted; please try again in a few minutes.",
+    "internalError": "A system error occurred. Please try again later."
   },
   "Sidebar": {
     "create": "Create",
@@ -193,7 +195,8 @@
     "submitThemeBtn": "Generate script",
     "generatingThemeBtn": "Generating...",
     "charCountTitle": "Current script character count",
-    "regenerateFreeBtn": "Regenerate free"
+    "regenerateFreeBtn": "Regenerate free",
+    "supportNoteLabel": "Support Note"
   },
   "RadioWarnings": {
     "THEME_ONLY_NOTICE": "Written based on your topic, not from song lyrics.",

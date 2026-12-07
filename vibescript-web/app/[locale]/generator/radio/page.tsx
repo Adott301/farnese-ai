@@ -88,6 +88,10 @@ export default function RadioScriptPage() {
     const [radioReviewRequired, setRadioReviewRequired] = useState(false);
     const [radioFlaggedLines, setRadioFlaggedLines] = useState<FlaggedLyricsLine[]>([]);
     const [radioCreditWaived, setRadioCreditWaived] = useState(false);
+    const [radioSupportNote, setRadioSupportNote] = useState<string | null>(null);
+    const [themeModeEnabled, setThemeModeEnabled] = useState(
+        process.env.NEXT_PUBLIC_THEME_MODE_ENABLED === 'true'
+    );
     const [lastRadioRequestId, setLastRadioRequestId] = useState<string | null>(null);
     const [pendingClientAction, setPendingClientAction] = useState<string | null>(null);
     const [radioCopied, setRadioCopied] = useState(false);
@@ -261,6 +265,22 @@ export default function RadioScriptPage() {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams, session]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
+        fetch(`${backendUrl}/api/RadioScript/config`)
+            .then((res) => (res.ok ? res.json() : null))
+            .then((cfg) => {
+                if (!cancelled && cfg && typeof cfg.themeModeEnabled === 'boolean') {
+                    setThemeModeEnabled(cfg.themeModeEnabled);
+                }
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     // ── Tự động áp dụng Cấu hình AI Mặc định từ Profile (DefaultVoiceId & DefaultMood) ──
     useEffect(() => {
@@ -445,6 +465,7 @@ export default function RadioScriptPage() {
 
         setRadioLoading(true);
         setRadioError(null);
+        setRadioSupportNote(null);
         setRadioUnreliableError(false);
         setRadioReviewRequired(false);
         try {
@@ -496,6 +517,18 @@ export default function RadioScriptPage() {
                     return;
                 }
 
+                if (response.status === 422 && (errJson?.code === 'SENSITIVE_CONTENT' || errJson?.code === 'SOURCE_NOT_AVAILABLE')) {
+                    const resources = Array.isArray(errJson?.supportResources)
+                        ? errJson.supportResources.filter((r: unknown) => typeof r === 'string' && r.trim().length > 0)
+                        : [];
+                    const fullMsg = resources.length > 0
+                        ? `${errJson.message}\n${resources.join(' • ')}`
+                        : (errJson.message || tRadio('apiError'));
+                    setRadioError(fullMsg);
+                    refreshCredits();
+                    return;
+                }
+
                 if (
                     errJson?.code === 'AI_BUSY' ||
                     errJson?.code === 'AI_TIMEOUT' ||
@@ -504,6 +537,11 @@ export default function RadioScriptPage() {
                 ) {
                     setRadioError(tRadio('aiBusyError'));
                     refreshCredits();
+                    return;
+                }
+
+                if (errJson?.code === 'INTERNAL_ERROR' || response.status === 500) {
+                    setRadioError(tRadio('internalError'));
                     return;
                 }
 
@@ -521,6 +559,11 @@ export default function RadioScriptPage() {
 
             const data = await response.json();
             setRadioResult(data.script);
+            setRadioSupportNote(
+                typeof data.supportNote === 'string' && data.supportNote.trim()
+                    ? data.supportNote.trim()
+                    : null
+            );
             setRadioWarnings(Array.isArray(data.warnings) ? data.warnings : []);
             setRadioWarningCodes(Array.isArray(data.warningCodes) ? data.warningCodes : []);
             setRadioCreditWaived(Boolean(data.creditWaived));
@@ -777,7 +820,12 @@ export default function RadioScriptPage() {
                             onContinueReview={() => submitRadioGeneration({ reviewAcknowledged: true })}
                             defaultTheme={lyricsMeta.videoTitle}
                             onEditLyricsClick={handleFocusLyricsEditor}
-                            onSubmitThemeOnly={(theme) => submitRadioGeneration({ forceThemeOnly: true, userTheme: theme })}
+                            onSubmitThemeOnly={
+                                themeModeEnabled
+                                    ? (theme) => submitRadioGeneration({ forceThemeOnly: true, userTheme: theme })
+                                    : undefined
+                            }
+                            supportNote={radioSupportNote}
                             creditWaived={radioCreditWaived}
                             onRegenerateFree={() => submitRadioGeneration()}
                             copied={radioCopied}

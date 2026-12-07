@@ -38,7 +38,9 @@
     "generatingButton": "제작 중...",
     "outputEyebrow": "방송용 스크립트",
     "outputTitle": "라디오 스크립트 미리보기",
-    "outputPlaceholder": "호흡 조절과 큐 사인이 포함된 라디오 스크립트가 여기에 나타납니다..."
+    "outputPlaceholder": "호흡 조절과 큐 사인이 포함된 라디오 스크립트가 여기에 나타납니다...",
+    "aiBusyError": "The system is busy. No credits were deducted; please try again in a few minutes.",
+    "internalError": "A system error occurred. Please try again later."
   },
   "Sidebar": {
     "create": "Create",
@@ -122,7 +124,8 @@
     "sharedToast": "Share link copied! Send it to your friends 🎙️",
     "generatingWait": "Drafting and perfecting your broadcast script...",
     "placeholderSub": "Includes natural, emotionally resonant dialogue and podcast pacing (fully editable).",
-    "editableHint": "Click on the text box above to customize the narrative as you wish."
+    "editableHint": "Click on the text box above to customize the narrative as you wish.",
+    "supportNoteLabel": "Support Note"
   },
   "VoiceOver": {
     "eyebrow": "ElevenLabs · Studio Quality",

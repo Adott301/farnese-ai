@@ -16,17 +16,35 @@ public class RadioScriptController : ControllerBase
     private readonly IAdminService _adminService;
     private readonly ICreditService _creditService;
     private readonly ILogger<RadioScriptController> _logger;
+    private readonly IConfiguration? _configuration;
 
     public RadioScriptController(
         IRadioScriptService radioScriptService,
         IAdminService adminService,
         ICreditService creditService,
-        ILogger<RadioScriptController> logger)
+        ILogger<RadioScriptController> logger,
+        IConfiguration? configuration = null)
     {
         _radioScriptService = radioScriptService;
         _adminService = adminService;
         _creditService = creditService;
         _logger = logger;
+        _configuration = configuration;
+    }
+
+    [AllowAnonymous]
+    [HttpGet("config")]
+    public IActionResult GetPublicConfig()
+    {
+        var themeModeEnabled = bool.TryParse(_configuration?["Radio:ThemeModeEnabled"], out var enabled) && enabled;
+        var gateMode = (_configuration?["Radio:GateMode"] ?? "Legacy").Trim();
+        var allowedSources = _configuration?.GetSection("Radio:AllowedSources").Get<string[]>() ?? Array.Empty<string>();
+        return Ok(new
+        {
+            themeModeEnabled,
+            gateMode,
+            allowedSources
+        });
     }
 
     [HttpPost("generate")]
@@ -91,6 +109,23 @@ public class RadioScriptController : ControllerBase
                 flaggedLines = ex.FlaggedLines
             });
         }
+        catch (SensitiveContentException ex)
+        {
+            return UnprocessableEntity(new
+            {
+                code = ex.ErrorCode,
+                message = ex.Message,
+                supportResources = ex.SupportResources
+            });
+        }
+        catch (SourceNotAvailableException ex)
+        {
+            return UnprocessableEntity(new
+            {
+                code = ex.ErrorCode,
+                message = ex.Message
+            });
+        }
         catch (UnauthorizedAccessException ex)
         {
             return Unauthorized(new { message = ex.Message });
@@ -118,11 +153,12 @@ public class RadioScriptController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi nội bộ khi tạo radio script");
+            var errRequestId = HttpContext.TraceIdentifier;
+            _logger.LogError(ex, "Lỗi nội bộ khi tạo radio script (RequestId={RequestId})", errRequestId);
             return StatusCode(500, new
             {
-                code = "AI_BUSY",
-                message = "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút."
+                code = "INTERNAL_ERROR",
+                message = "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau."
             });
         }
     }

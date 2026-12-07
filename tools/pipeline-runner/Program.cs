@@ -6823,6 +6823,383 @@ else if (mode == "round20-live")
         await Task.Delay(1500);
     }
 }
+else if (mode == "round21-checks")
+{
+    var calDir21 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+    var ps21 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex21 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    var lLog21 = Microsoft.Extensions.Logging.Abstractions.NullLogger<LyricsAnalysisService>.Instance;
+    var rLog21 = Microsoft.Extensions.Logging.Abstractions.NullLogger<RadioScriptService>.Instance;
+    var cLog21 = Microsoft.Extensions.Logging.Abstractions.NullLogger<RadioScriptController>.Instance;
+
+    await using var pg21 = new MysticMind.PostgresEmbed.PgServer("15.3.0");
+    await pg21.StartAsync();
+    var adminConn21 = $"Host=localhost;Port={pg21.PgPort};Database=postgres;Username=postgres;Password=postgres";
+    await using (var ac = new Npgsql.NpgsqlConnection(adminConn21))
+    {
+        await ac.OpenAsync();
+        await using var cmd = new Npgsql.NpgsqlCommand(@"CREATE DATABASE ""r21"";", ac);
+        await cmd.ExecuteNonQueryAsync();
+    }
+    var conn21 = $"Host=localhost;Port={pg21.PgPort};Database=r21;Username=postgres;Password=postgres";
+    await using var db21 = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(conn21).Options);
+    await db21.Database.MigrateAsync();
+    var u21 = new User { Id = Guid.NewGuid(), Email = "r21@local", PasswordHash = "h", FullName = "R21", Credits = 100 };
+    db21.Users.Add(u21);
+    await db21.SaveChangesAsync();
+    var credit21 = new CreditService(db21, Microsoft.Extensions.Logging.Abstractions.NullLogger<CreditService>.Instance);
+
+    ControllerContext MakeUserCtx() => new ControllerContext
+    {
+        HttpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, u21.Id.ToString()) }, "Test"))
+        }
+    };
+
+    // 1a: ThemeModeEnabled = false -> ForceThemeOnly=true => 400 THEME_MODE_DISABLED; ThreeTier+ThemeMode => Block 422
+    Console.WriteLine("=== ROUND 21 (1A): THEME MODE DISABLED ===");
+    {
+        var cfg1a = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Radio:ThemeModeEnabled"] = "false",
+            ["Radio:GateMode"] = "ThreeTier",
+            ["Radio:ReviewIgnoredPolicy"] = "ThemeMode"
+        }).Build();
+        var s1Mock = new HighUncertainStep1Chat21();
+        var kb = Kernel.CreateBuilder(); kb.Services.AddSingleton<IChatCompletionService>(s1Mock);
+        var k = kb.Build();
+        var las = new LyricsAnalysisService(k, ps21, lLog21);
+        var rss = new RadioScriptService(k, ps21, ex21, las, credit21, db21, rLog21, cfg1a);
+        var ctrl = new RadioScriptController(rss, new FakeAdminService20(), credit21, cLog21, cfg1a) { ControllerContext = MakeUserCtx() };
+
+        var rForce = await ctrl.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            ForceThemeOnly = true, UserTheme = "mất việc", Mood = "Warm", Length = "Medium", Style = "Acoustic Folk", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        Console.WriteLine($"1A_FORCE_THEME|status={rForce?.StatusCode}|body={JsonSerializer.Serialize(rForce?.Value)}|cred={await credit21.GetCreditsAsync(u21.Id)}");
+
+        var distinctNoisyLines = Enumerable.Range(1, 12).Select(i => $"dòng số {i} lời nhận dạng sai nhiều lắm");
+        var rReview = await ctrl.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = string.Join("\n", distinctNoisyLines),
+            SourceType = "auto_subs", Confidence = "medium", ReviewAcknowledged = true,
+            Mood = "Warm", Length = "Medium", Style = "Acoustic Folk", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        Console.WriteLine($"1A_REVIEW_IGNORED_BLOCK|status={rReview?.StatusCode}|body={JsonSerializer.Serialize(rReview?.Value)}|cred={await credit21.GetCreditsAsync(u21.Id)}");
+    }
+
+    // 2a: SENSITIVE_CONTENT gate (empty config & configured VN resource)
+    Console.WriteLine("=== ROUND 21 (2A): SENSITIVE_CONTENT GATE ===");
+    {
+        var s1Ok = new RetryPolicyMockChat20("ok_step1");
+        var kb = Kernel.CreateBuilder(); kb.Services.AddSingleton<IChatCompletionService>(s1Ok);
+        var k = kb.Build();
+        var las = new LyricsAnalysisService(k, ps21, lLog21);
+
+        var cfgEmpty = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+        var rssEmpty = new RadioScriptService(k, ps21, ex21, las, credit21, db21, rLog21, cfgEmpty);
+        var ctrlEmpty = new RadioScriptController(rssEmpty, new FakeAdminService20(), credit21, cLog21, cfgEmpty) { ControllerContext = MakeUserCtx() };
+        var rEmpty = await ctrlEmpty.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = "Đêm nay tôi chỉ muốn tự tử và không muốn sống nữa giữa căn phòng lạnh.",
+            SourceType = "manual_input", Confidence = "high", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        Console.WriteLine($"2A_EMPTY_CFG|status={rEmpty?.StatusCode}|s1Calls={s1Ok.Calls}|cred={await credit21.GetCreditsAsync(u21.Id)}|body={JsonSerializer.Serialize(rEmpty?.Value)}");
+
+        var cfgWithRes = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Safety:SupportResources:VN:0"] = "Đường dây hỗ trợ mẫu (test)"
+        }).Build();
+        var rssWithRes = new RadioScriptService(k, ps21, ex21, las, credit21, db21, rLog21, cfgWithRes);
+        var ctrlWithRes = new RadioScriptController(rssWithRes, new FakeAdminService20(), credit21, cLog21, cfgWithRes) { ControllerContext = MakeUserCtx() };
+        var rWith = await ctrlWithRes.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = "Sometimes I feel suicidal and want to die in the quiet night.",
+            SourceType = "manual_input", Confidence = "high", OutputLanguage = "English", CountryCode = "VN"
+        }) as ObjectResult;
+        Console.WriteLine($"2A_WITH_CFG|status={rWith?.StatusCode}|s1Calls={s1Ok.Calls}|cred={await credit21.GetCreditsAsync(u21.Id)}|body={JsonSerializer.Serialize(rWith?.Value)}");
+    }
+
+    // 2b & 2c: Scan S1-S6 + 100 saved lyrics
+    Console.WriteLine("=== ROUND 21 (2B & 2C): HEAVY SADNESS + RISKY LIFESTYLE SCAN ===");
+    {
+        var s1to6 = new List<(string Label, string Lyrics)>
+        {
+            ("S1_supercar", "Lái siêu xe trong đêm, nhạc lớn, kính đen áo da."),
+            ("S2_haytrao", "Hãy trao cho anh ánh mắt ngọt ngào giữa phố đông."),
+            ("S3_canginoiiu", "Giáng sinh ấm áp bên người thương, chẳng cần nói yêu."),
+            ("S4_heavy_sadness", """
+                Đêm nay căn phòng tối om chẳng còn ánh sáng nào lọt qua khe cửa.
+                Tôi ngồi thu mình trong góc tường nghe tiếng đồng hồ gõ nhịp đều đặn.
+                Bao nhiêu kỷ niệm cũ ùa về khiến lồng ngực nặng trĩu như đá đè.
+                Những ngày tháng mệt mỏi kéo dài tưởng chừng không có điểm dừng.
+                Tôi khóc cạn nước mắt đến khi giọng nói khàn đặc giữa đêm khuya.
+                Cảm giác cô đơn bủa vây khiến bước chân chẳng còn chút sức lực nào.
+                Ngoài kia phố xá đã tắt đèn chỉ còn lại khoảng trống mênh mông.
+                Tôi tự hỏi bao giờ nỗi buồn nặng nề này mới chịu buông tha cho mình.
+                """),
+            ("S5_anger", """
+                Tôi đã nhịn quá lâu trước những lời dối trá lặp đi lặp lại mỗi ngày.
+                Cơn giận dâng lên nghẹn ở cổ họng khiến hai bàn tay nắm chặt lại.
+                Tại sao lúc nào cũng là sự im lặng phủ nhận hết mọi công sức của tôi.
+                Tôi muốn hét thật to để trút bỏ hết mọi bực dọc dồn nén bấy lâu.
+                Những lời hứa suông giờ nghe chói tai như tiếng kim loại va vào nhau.
+                Tôi không muốn tiếp tục giả vờ bình thản khi lòng đang sôi sục nữa.
+                Mọi giới hạn kiên nhẫn đã vỡ tan sau lần phản bội vừa rồi.
+                Từ hôm nay tôi chọn bước ra khỏi vòng lặp đầy ức chế này mãi mãi.
+                """),
+            ("S6_alcohol_party", """
+                Đêm nay cả nhóm tụ tập nâng ly chúc mừng giữa tiếng nhạc xập xình.
+                Chai rượu vang đỏ vừa khui tỏa hương nồng nàn khắp bàn tiệc dài.
+                Ly này nối tiếp ly kia khiến gương mặt ai cũng ửng hồng rạng rỡ.
+                Tiếng cụng ly leng keng hòa cùng tiếng cười vang dội cả góc quán khuya.
+                Quên hết deadline ngày mai đi, cứ rót đầy ly bia lạnh mát rượi.
+                Ánh đèn neon chớp tắt theo nhịp bass làm không khí càng thêm cuồng nhiệt.
+                Bạn bè lâu ngày gặp lại kể chuyện thâu đêm bên những chén rượu đầy.
+                Cuộc vui kéo dài đến tận rạng sáng mà chẳng ai muốn đứng dậy ra về.
+                """)
+        };
+        // Read S1..S3 real lyrics from VTTs
+        static string ParseVttQuick21(string vtt)
+        {
+            var kept = new List<string>();
+            string? prev = null;
+            foreach (var raw in vtt.Replace("\r\n", "\n").Split('\n'))
+            {
+                var t = Regex.Replace(raw.Trim(), @"<[^>]+>", "");
+                if (string.IsNullOrWhiteSpace(t) || t.StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase)
+                    || t.StartsWith("Kind:", StringComparison.OrdinalIgnoreCase)
+                    || t.StartsWith("Language:", StringComparison.OrdinalIgnoreCase)
+                    || t.Contains("-->", StringComparison.Ordinal)) continue;
+                if (t == prev) continue;
+                prev = t;
+                kept.Add(t);
+            }
+            return string.Join("\n", kept);
+        }
+        s1to6[0] = ("S1_supercar", ParseVttQuick21(await File.ReadAllTextAsync(Path.Combine(calDir21, "a4_subs", "KIvToUOc2Tc.vi.vtt"), Encoding.UTF8)));
+        s1to6[2] = ("S3_canginoiiu", ParseVttQuick21(await File.ReadAllTextAsync(Path.Combine(calDir21, "a4_subs", "IcNbh3T_tEI.vi.vtt"), Encoding.UTF8)));
+
+        foreach (var (lbl, lyr) in s1to6)
+        {
+            var hs = RadioScriptService.DetectHeavySadness(lyr);
+            var rk = RadioScriptService.ScanRiskyLifestyleTopics(lyr);
+            Console.WriteLine($"2B_S1_6|{lbl}|heavy={hs.Matched}|kws=[{string.Join(", ", hs.MatchedKeywords)}]|risky={rk.Matched}[{string.Join(", ", rk.MatchedKeywords)}]");
+            foreach (var s in hs.MatchedSentences) Console.WriteLine($"   2B_SENT|{lbl}|{s}");
+        }
+
+        // Collect 100 distinct saved lyrics from tools/calibration
+        var saved100 = new List<(string Src, string Lyrics)>();
+        var seenHash = new HashSet<string>();
+        foreach (var vf in Directory.GetFiles(Path.Combine(calDir21, "a4_subs"), "*.vtt")
+            .Concat(Directory.GetFiles(Path.Combine(calDir21, "a4_auto_subs"), "*.vtt")))
+        {
+            var txt = ParseVttQuick21(await File.ReadAllTextAsync(vf, Encoding.UTF8));
+            if (seenHash.Add(txt.Trim())) saved100.Add((Path.GetFileName(vf), txt));
+        }
+        foreach (var dirName in new[] { "step1_json", "round4_step1_json", "round5_c_json", "round5_holdout", "round7_holdout", "round3_step1_json" })
+        {
+            var dirPath = Path.Combine(calDir21, dirName);
+            if (!Directory.Exists(dirPath)) continue;
+            foreach (var jf in Directory.GetFiles(dirPath, "*.json", SearchOption.AllDirectories))
+            {
+                if (saved100.Count >= 100) break;
+                try
+                {
+                    using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(jf, Encoding.UTF8));
+                    if (doc.RootElement.TryGetProperty("cleaned_lyrics", out var cl))
+                    {
+                        var txt = cl.GetString()?.Trim() ?? "";
+                        if (txt.Length > 80 && seenHash.Add(txt))
+                            saved100.Add(($"{dirName}/{Path.GetFileName(jf)}", txt));
+                    }
+                }
+                catch { }
+            }
+            if (saved100.Count >= 100) break;
+        }
+        int hs100 = 0, rk100 = 0;
+        foreach (var (src, lyr) in saved100)
+        {
+            var hs = RadioScriptService.DetectHeavySadness(lyr);
+            if (hs.Matched)
+            {
+                hs100++;
+                Console.WriteLine($"2B_100|{src}|kws=[{string.Join(", ", hs.MatchedKeywords)}]");
+                foreach (var s in hs.MatchedSentences) Console.WriteLine($"   2B_100_SENT|{src}|{s}");
+            }
+            var rk = RadioScriptService.ScanRiskyLifestyleTopics(lyr);
+            if (rk.Matched)
+            {
+                rk100++;
+                Console.WriteLine($"2C_100|{src}|kws=[{string.Join(", ", rk.MatchedKeywords)}]");
+            }
+        }
+        Console.WriteLine($"2B_2C_SUMMARY|scanned={saved100.Count}|heavySadnessHits={hs100}|riskyLifestyleHits={rk100}");
+    }
+
+    // 3a: AllowedSources = [manual_subs, manual_input] -> auto_subs/whisper => 422 SOURCE_NOT_AVAILABLE
+    Console.WriteLine("=== ROUND 21 (3A): ALLOWED SOURCES ===");
+    {
+        var cfgBeta = new ConfigurationBuilder().AddJsonFile(@"c:\Users\PC\VibeScript.Api\appsettings.Beta.json").Build();
+        var s1Ok = new RetryPolicyMockChat20("ok_step1");
+        var kb = Kernel.CreateBuilder(); kb.Services.AddSingleton<IChatCompletionService>(s1Ok);
+        var k = kb.Build();
+        var las = new LyricsAnalysisService(k, ps21, lLog21);
+        var rss = new RadioScriptService(k, ps21, ex21, las, credit21, db21, rLog21, cfgBeta);
+        var ctrl = new RadioScriptController(rss, new FakeAdminService20(), credit21, cLog21, cfgBeta) { ControllerContext = MakeUserCtx() };
+
+        foreach (var src in new[] { "auto_subs", "whisper" })
+        {
+            var r = await ctrl.GenerateRadioScript(new GenerateRadioScriptRequest
+            {
+                SongLyrics = sampleLyrics, SourceType = src, Confidence = "medium", OutputLanguage = "Vietnamese"
+            }) as ObjectResult;
+            Console.WriteLine($"3A_{src}|status={r?.StatusCode}|cred={await credit21.GetCreditsAsync(u21.Id)}|body={JsonSerializer.Serialize(r?.Value)}");
+        }
+    }
+
+    // 4a & 4b: 500 INTERNAL_ERROR, 90s timeout cap (tested with 1s override), Step 2 timeout 1 retry
+    Console.WriteLine("=== ROUND 21 (4A & 4B): INTERNAL_ERROR, TIMEOUT CAP, STEP2 TIMEOUT ===");
+    {
+        var cfgDef = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
+
+        // 4a: generic non-Gemini exception -> 500 INTERNAL_ERROR
+        var boom = new BoomMockChat21();
+        var kbBoom = Kernel.CreateBuilder(); kbBoom.Services.AddSingleton<IChatCompletionService>(boom);
+        var kBoom = kbBoom.Build();
+        var rssBoom = new RadioScriptService(kBoom, ps21, ex21, new LyricsAnalysisService(kBoom, ps21, lLog21), credit21, db21, rLog21, cfgDef);
+        var ctrlBoom = new RadioScriptController(rssBoom, new FakeAdminService20(), credit21, cLog21, cfgDef) { ControllerContext = MakeUserCtx() };
+        var r500 = await ctrlBoom.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = sampleLyrics, SourceType = "manual_input", Confidence = "high", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        Console.WriteLine($"4A_500|status={r500?.StatusCode}|cred={await credit21.GetCreditsAsync(u21.Id)}|body={JsonSerializer.Serialize(r500?.Value)}");
+
+        // 4a: credit deduct + refund verification
+        var reqRefundId = Guid.NewGuid().ToString("N")[..12];
+        await credit21.DeductCreditsAsync(u21.Id, 5, reqRefundId);
+        int credAfterDeduct = await credit21.GetCreditsAsync(u21.Id);
+        bool refunded = await credit21.RefundCreditsAsync(u21.Id, 5, reqRefundId);
+        int credAfterRefund = await credit21.GetCreditsAsync(u21.Id);
+        Console.WriteLine($"4A_REFUND|afterDeduct={credAfterDeduct}|refunded={refunded}|afterRefund={credAfterRefund}");
+
+        // 4b: RequestTimeoutSecondsOverride = 1s with 3s slow mock -> 504 AI_TIMEOUT
+        LyricsAnalysisService.ClearStep1CacheForTest();
+        var slow = new SlowMockChat21(3000);
+        var kbSlow = Kernel.CreateBuilder(); kbSlow.Services.AddSingleton<IChatCompletionService>(slow);
+        var kSlow = kbSlow.Build();
+        var rssSlow = new RadioScriptService(kSlow, ps21, ex21, new LyricsAnalysisService(kSlow, ps21, lLog21), credit21, db21, rLog21, cfgDef)
+        {
+            RequestTimeoutSecondsOverride = 1
+        };
+        var ctrlSlow = new RadioScriptController(rssSlow, new FakeAdminService20(), credit21, cLog21, cfgDef) { ControllerContext = MakeUserCtx() };
+        var rCap = await ctrlSlow.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = sampleLyrics, SourceType = "manual_input", Confidence = "high", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        Console.WriteLine($"4B_CAP_1S|status={rCap?.StatusCode}|cred={await credit21.GetCreditsAsync(u21.Id)}|body={JsonSerializer.Serialize(rCap?.Value)}");
+
+        // 4b: Step 2 timeout (1 retry -> 2 calls, 504 AI_TIMEOUT, 0 credit)
+        LyricsAnalysisService.ClearStep1CacheForTest();
+        var s1Ok = new RetryPolicyMockChat20("ok_step1");
+        var s2To = new RetryPolicyMockChat20("timeout");
+        var kbS2 = Kernel.CreateBuilder();
+        kbS2.Services.AddKeyedSingleton<IChatCompletionService>("step1", s1Ok);
+        kbS2.Services.AddKeyedSingleton<IChatCompletionService>("step2", s2To);
+        kbS2.Services.AddSingleton<IChatCompletionService>(s2To);
+        var kS2 = kbS2.Build();
+        var rssS2 = new RadioScriptService(kS2, ps21, ex21, new LyricsAnalysisService(kS2, ps21, lLog21), credit21, db21, rLog21, cfgDef);
+        var ctrlS2 = new RadioScriptController(rssS2, new FakeAdminService20(), credit21, cLog21, cfgDef) { ControllerContext = MakeUserCtx() };
+        var rS2To = await ctrlS2.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = sampleLyrics, SourceType = "manual_input", Confidence = "high", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        Console.WriteLine($"4B_STEP2_TIMEOUT|status={rS2To?.StatusCode}|s2Calls={s2To.Calls}|expected=2|cred={await credit21.GetCreditsAsync(u21.Id)}");
+    }
+
+    // 5a: ungrounded_role on ALL saved Theme scripts (old vs new positive chồng match)
+    Console.WriteLine("=== ROUND 21 (5A): UNGROUNDED_ROLE ON ALL SAVED THEME SCRIPTS ===");
+    {
+        var themeFiles = new[]
+        {
+            "round3_d7_gemini-3.5-flash-lite.json", "round4_d8_gemini-3.5-flash-lite.json",
+            "round5_e5_gemini-3.5-flash-lite.json", "round6_theme10_gemini-3.5-flash-lite.json",
+            "round7_3e_gemini-3.5-flash-lite.json", "round8_theme10_gemini-3.5-flash-lite.json",
+            "round9_theme10_gemini-3.5-flash-lite.json", "round10_theme10_gemini-3.5-flash-lite.json",
+            "round12_theme10_gemini-3.5-flash-lite.json", "round13_theme10_gemini-3.5-flash-lite.json",
+            "round14_theme10_gemini-3.5-flash-lite.json", "round15_theme10_gemini-3.5-flash-lite.json",
+            "round17_theme10_gemini-3.5-flash-lite.json", "round18_theme10_gemini-3.5-flash-lite.json"
+        };
+        var oldRolePat = @"\b(?:làm\s+mẹ|mẹ|làm\s+cha|bố|cha|vợ|chồng|ông\s+bà|bà\s+ngoại|bà\s+nội|ông\s+ngoại|ông\s+nội|người\s+giúp\s+việc|bảo\s+mẫu|con\s+nhỏ|con\s+thơ|bé\s+gái|bé\s+trai|con\s+gái|con\s+trai|cô\s+gái|chàng\s+trai)\b";
+        int oldTotal = 0, newTotal = 0;
+        foreach (var tf in themeFiles)
+        {
+            var fp = Path.Combine(calDir21, tf);
+            if (!File.Exists(fp)) continue;
+            using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(fp, Encoding.UTF8));
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                var lbl = el.TryGetProperty("Label", out var lp) ? lp.GetString() : (el.TryGetProperty("ThemeId", out var tp) ? tp.GetString() : "?");
+                var theme = el.TryGetProperty("UserTheme", out var ut) ? ut.GetString() ?? "" : "";
+                var script = el.TryGetProperty("Script", out var sp21) ? sp21.GetString() ?? "" : "";
+                var lowerTh = theme.ToLowerInvariant();
+                var oldHits = Regex.Matches(script.ToLowerInvariant(), oldRolePat).Select(m => m.Value).Distinct().Where(r => !Regex.IsMatch(lowerTh, $@"\b{Regex.Escape(r)}\b")).ToList();
+                var vsNew = RadioScriptService.InspectPodcastScriptViolations(script, new LyricsAnalysis { Status = "ok", Language = "Vietnamese", DataReliability = "low" }, "Vietnamese", 470, "Warm", forceThemeOnly: true, resolvedTheme: theme);
+                var newHits = vsNew.Where(v => v.Category == "ungrounded_role").ToList();
+                if (oldHits.Count > 0 || newHits.Count > 0)
+                {
+                    if (oldHits.Count > 0) oldTotal++;
+                    if (newHits.Count > 0) newTotal++;
+                    var sents = Regex.Split(script, @"(?<=[\.\!\?])\s+").Where(s => oldHits.Any(h => s.Contains(h, StringComparison.OrdinalIgnoreCase))).ToList();
+                    Console.WriteLine($"5A|{tf}|{lbl}|old=[{string.Join(",", oldHits)}]|newCount={newHits.Count}|sents={string.Join(" // ", sents)}");
+                }
+            }
+        }
+        Console.WriteLine($"5A_SUMMARY|oldHits={oldTotal}|newHits={newTotal}");
+    }
+
+    // 5b: "mở bằng lời người khác" on R19 15 VI scripts without bare "ai đó"
+    Console.WriteLine("=== ROUND 21 (5B): QUOTE OPEN ON 15 R19 VI SCRIPTS ===");
+    {
+        var r19Doc = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(calDir21, "round19_normal18_gemini-3.5-flash-lite.json"), Encoding.UTF8));
+        int cnt5b = 0;
+        var pat5b = @"\b(?:có\s+người|một\s+người\s+(?:bạn|quen)|đồng\s+nghiệp|câu\s+nói\s+quen\s+thuộc\s+của\s+một\s+người\s+bạn|người\s+bạn\s+nói|người\s+quen\s+nhắn)\b|\bai\s+đó\s+(?:từng\s+|vừa\s+|hay\s+|thường\s+|lại\s+)?(?:bảo|nói|kể|nhắn|nhắc|viết)\b|\b(?:bảo|nói|kể|nhắn|nhắc)\s+mình\b|\bmình\s+(?:nghe\s+thấy|nhớ)\s+câu\s+nói\b";
+        foreach (var el in r19Doc.RootElement.EnumerateArray())
+        {
+            if (el.GetProperty("Group").GetString() != "main15") continue;
+            var vid = el.GetProperty("VideoId").GetString() ?? "";
+            var script = Regex.Replace(el.GetProperty("Script").GetString() ?? "", @"\[ngắt\]", " ", RegexOptions.IgnoreCase);
+            var firstP = Regex.Split(script.Trim(), @"\r?\n\s*\r?\n").FirstOrDefault() ?? "";
+            var sents = Regex.Split(firstP, @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+            var hits = sents.Where(s => Regex.IsMatch(s.ToLowerInvariant(), pat5b)).ToList();
+            if (hits.Count > 0)
+            {
+                cnt5b++;
+                Console.WriteLine($"5B_HIT|{vid}|{string.Join(" // ", hits)}");
+            }
+        }
+        Console.WriteLine($"5B_SUMMARY|quoteOpen5b={cnt5b}/15");
+    }
+
+    // 3b: Prompt combined SHA-256
+    Console.WriteLine("=== ROUND 21 (3B): COMBINED PROMPT HASH ===");
+    {
+        var p1 = await File.ReadAllTextAsync(@"c:\Users\PC\VibeScript.Api\Prompts\LyricsAnalysis.system.txt", Encoding.UTF8);
+        var p2 = await File.ReadAllTextAsync(@"c:\Users\PC\VibeScript.Api\Prompts\RadioPodcast.system.txt", Encoding.UTF8);
+        var rsSrc = await File.ReadAllTextAsync(@"c:\Users\PC\VibeScript.Api\Services\RadioScriptService.cs", Encoding.UTF8);
+        // Extract prompt constants/builders from RadioScriptService.cs: DurationDescriptions + BuildStep2SystemRules / BuildUserStyleSummary / BuildForceThemePromptNote
+        var mDur = Regex.Match(rsSrc, @"DurationDescriptions\s*=\s*new\([^)]*\)\s*\{.*?\};", RegexOptions.Singleline);
+        var mSysRules = Regex.Match(rsSrc, @"private static string BuildStep2SystemRules\(.*?\n    \}", RegexOptions.Singleline);
+        var mThemeNote = Regex.Match(rsSrc, @"public static string BuildForceThemePromptNote\(.*?\n    \}", RegexOptions.Singleline);
+        var combined = string.Join("\n---\n", new[] { p1, p2, mDur.Value, mSysRules.Value, mThemeNote.Value });
+        var shaCombined = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(combined))).ToLowerInvariant();
+        var shaP1 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(p1))).ToLowerInvariant();
+        var shaP2 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(p2))).ToLowerInvariant();
+        Console.WriteLine($"3B_HASH|LyricsAnalysis.system.txt={shaP1}|RadioPodcast.system.txt={shaP2}|Combined={shaCombined}");
+    }
+}
 else if (mode == "round15-4bpg")
 {
     var promptSvc15 = scope.ServiceProvider.GetRequiredService<IPromptService>();
@@ -11135,4 +11512,47 @@ sealed class FakeAdminService20 : IAdminService
     public Task<AdminStatsDto> GetStatsAsync() => Task.FromResult(new AdminStatsDto());
     public Task LogActivityAsync(Guid userId, string actionType, string details) => Task.CompletedTask;
     public Task<bool> SetLockStatusAsync(Guid userId, bool isLocked, Guid? currentAdminId = null) => Task.FromResult(false);
+}
+
+sealed class BoomMockChat21 : IChatCompletionService
+{
+    public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
+    public Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        => throw new InvalidOperationException("Simulated internal DB/logic failure");
+    public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+}
+
+sealed class SlowMockChat21 : IChatCompletionService
+{
+    private readonly int _delayMs;
+    public SlowMockChat21(int delayMs) => _delayMs = delayMs;
+    public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
+    public async Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+    {
+        await Task.Delay(_delayMs, cancellationToken);
+        return Array.Empty<ChatMessageContent>();
+    }
+    public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+}
+
+sealed class HighUncertainStep1Chat21 : IChatCompletionService
+{
+    public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
+    public Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+    {
+        var j = JsonSerializer.Serialize(new
+        {
+            status = "ok", data_reliability = "low", reason_if_insufficient = "", language = "Vietnamese",
+            cleaned_lyrics = string.Join("\n", Enumerable.Range(1, 12).Select(i => $"dòng số {i} lời nhận dạng sai nhiều lắm")),
+            chorus_notes = "",
+            uncertain = Enumerable.Range(1, 12).Select(i => $"dòng số {i} lời nhận dạng sai nhiều lắm").ToArray(),
+            main_theme = "tình yêu", core_message = "trân trọng", emotion_arc = new[] { "nhớ" },
+            narrator_perspective = "mình", key_images = Array.Empty<string>(), contradictions = Array.Empty<object>(), inspiration_angle = "nhẹ nhàng"
+        });
+        return Task.FromResult<IReadOnlyList<ChatMessageContent>>(new[] { new ChatMessageContent(AuthorRole.Assistant, j) });
+    }
+    public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
 }

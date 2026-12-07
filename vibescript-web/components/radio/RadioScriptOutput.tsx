@@ -22,6 +22,7 @@ export interface RadioScriptOutputProps {
     defaultTheme?: string;
     onEditLyricsClick?: () => void;
     onSubmitThemeOnly?: (userTheme: string) => void;
+    supportNote?: string | null;
     creditWaived?: boolean;
     onRegenerateFree?: () => void;
     copied:    boolean;
@@ -58,6 +59,7 @@ export function RadioScriptOutput({
     defaultTheme,
     onEditLyricsClick,
     onSubmitThemeOnly,
+    supportNote,
     creditWaived,
     onRegenerateFree,
     copied,
@@ -268,6 +270,17 @@ export function RadioScriptOutput({
                                 </div>
                             )}
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Support Note (normal heavy sadness or sensitive theme) */}
+            {supportNote && !error && (
+                <div className="mb-4 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3 text-xs text-sky-900 dark:text-sky-200 flex items-start gap-2">
+                    <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
+                    <div>
+                        <span className="font-semibold">{tOutput('supportNoteLabel')}: </span>
+                        <span>{supportNote}</span>
                     </div>
                 </div>
             )}

@@ -44,4 +44,7 @@ public class GenerateRadioScriptRequest
 
     [JsonPropertyName("reviewAcknowledged")]
     public bool ReviewAcknowledged { get; set; } = false;
+
+    [JsonPropertyName("countryCode")]
+    public string? CountryCode { get; set; }
 }

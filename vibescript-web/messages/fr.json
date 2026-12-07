@@ -38,7 +38,9 @@
     "generatingButton": "Producing...",
     "outputEyebrow": "On-Air Script",
     "outputTitle": "Radio Script Preview",
-    "outputPlaceholder": "Your radio script will appear here, complete with pacing cues..."
+    "outputPlaceholder": "Your radio script will appear here, complete with pacing cues...",
+    "aiBusyError": "The system is busy. No credits were deducted; please try again in a few minutes.",
+    "internalError": "A system error occurred. Please try again later."
   },
   "Sidebar": {
     "create": "Create",
@@ -179,7 +181,8 @@
     "copyAll": "Tout copier",
     "downloadNotice": "Exporter le fichier texte",
     "scriptPlaceholder": "Votre script radio apparaîtra ici...",
-    "charCount": "{count} caractères"
+    "charCount": "{count} caractères",
+    "supportNoteLabel": "Support Note"
   },
   "VoiceOver": {
     "eyebrow": "ElevenLabs · Qualité Studio",

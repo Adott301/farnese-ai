@@ -38,7 +38,9 @@
     "generatingButton": "制作中...",
     "outputEyebrow": "播出脚本",
     "outputTitle": "电台脚本预览",
-    "outputPlaceholder": "您的电台脚本将显示在此处，包含节奏提示与停顿标记..."
+    "outputPlaceholder": "您的电台脚本将显示在此处，包含节奏提示与停顿标记...",
+    "aiBusyError": "The system is busy. No credits were deducted; please try again in a few minutes.",
+    "internalError": "A system error occurred. Please try again later."
   },
   "Sidebar": {
     "create": "Create",
@@ -122,7 +124,8 @@
     "sharedToast": "Share link copied! Send it to your friends 🎙️",
     "generatingWait": "Drafting and perfecting your broadcast script...",
     "placeholderSub": "Includes natural, emotionally resonant dialogue and podcast pacing (fully editable).",
-    "editableHint": "Click on the text box above to customize the narrative as you wish."
+    "editableHint": "Click on the text box above to customize the narrative as you wish.",
+    "supportNoteLabel": "Support Note"
   },
   "VoiceOver": {
     "eyebrow": "ElevenLabs · Studio Quality",
