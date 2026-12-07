@@ -516,7 +516,7 @@ public class RadioScriptService : IRadioScriptService
             LastPromptSeed = goldenSeed;
             LastOpeningStyle = chosenOpeningStyle;
             _logger.LogInformation("Golden variety selected | seed={Seed} | openingStyle={OpeningStyle}", goldenSeed, chosenOpeningStyle);
-            themeModeNote = $"\n- Kiểu mở bài gợi ý: {chosenOpeningStyle}. Tránh mở đầu lặp lại bằng \"Chiều nay\", \"Hôm nay\" hay \"Giữa dòng đời\". KHÔNG mở bài bằng lời kể của người ngoài lyrics (như \"Có người từng bảo mình...\"). Ưu tiên kết thúc bằng 1 câu khẳng định lắng đọng (hạn chế kết bài bằng câu hỏi).";
+            themeModeNote = $"\n- Kiểu mở bài gợi ý: {chosenOpeningStyle}. Tránh mở đầu lặp lại bằng \"Chiều nay\", \"Hôm nay\" hay \"Giữa dòng đời\". KHÔNG mở bài bằng lời kể của người ngoài lyrics (như \"Có người từng bảo mình...\", \"Một người quen/đồng nghiệp vừa nhắn...\"). Phần kết tối đa 2 câu, chỉ là suy ngẫm nhẹ về cảm xúc của bài; KHÔNG khuyên người nghe làm việc gì với người khác hoặc về chuyện tình cảm (không \"hãy tỏ tình\", \"hãy nắm tay\", \"hãy giữ lại...\"), KHÔNG khẳng định tuyệt đối về cuộc đời (như \"cuộc sống vốn dĩ công bằng với...\"), và ưu tiên kết bằng câu khẳng định lắng đọng (hạn chế kết bài bằng câu hỏi).";
         }
 
         // 2.1: Đưa <analysis_json> và metadata sang UserMessage
@@ -676,11 +676,10 @@ public class RadioScriptService : IRadioScriptService
             {
                 LastValidatorRetryCount = retryRound;
                 _logger.LogWarning(
-                    "Step 2 validator stats | round={Round}/{MaxRounds} | retried=true | retryRate={Retries}/{Total} ({Rate:P1}) | categories={Categories} | violations={Count} | details={Details}",
+                    "Step 2 validator stats | round={Round}/{MaxRounds} | retried=true | retryRate={Retries}/{Total} ({Rate:P1}) | categories={Categories} | violations={Count}",
                     retryRound, maxRetryRounds, totalRetries, totalRuns, totalRetries / (double)totalRuns,
                     string.Join(",", hardViolations.Select(v => v.Category).Distinct()),
-                    hardViolations.Count,
-                    string.Join(" | ", hardViolations.Select(v => v.Message)));
+                    hardViolations.Count);
 
                 var fixInstruction = new System.Text.StringBuilder();
                 fixInstruction.AppendLine("Kịch bản vừa viết vi phạm các quy tắc sau. Hãy viết lại TOÀN BỘ kịch bản podcast hoàn chỉnh bằng ngôn ngữ " + targetLanguage + " và khắc phục TẤT CẢ các lỗi dưới đây (không giải thích, chỉ trả kịch bản hoàn chỉnh):");
@@ -856,10 +855,9 @@ public class RadioScriptService : IRadioScriptService
             if (remainingViolations.Count > 0)
             {
                 _logger.LogWarning(
-                    "Kịch bản Bước 2 sau khi sửa vẫn còn {Count} vi phạm | categories={Categories} | details={Details}",
+                    "Kịch bản Bước 2 sau khi sửa vẫn còn {Count} vi phạm | categories={Categories}",
                     remainingViolations.Count,
-                    string.Join(",", remainingHardViolations.Select(v => v.Category).Distinct()),
-                    string.Join(" | ", remainingViolations));
+                    string.Join(",", remainingHardViolations.Select(v => v.Category).Distinct()));
 
                 // E.4: Trả mã cảnh báo SCRIPT_QUALITY_NOTICE và miễn trừ credit để người dùng sinh lại miễn phí
                 postValidationWarnings.Add(new RadioWarningItem
@@ -4154,10 +4152,10 @@ public class RadioScriptService : IRadioScriptService
                 return m.Value;
             });
 
-        // 1a (Vòng 18): Gộp mệnh đề phụ thuộc (Khi/Nếu/Dù/Mặc dù/Giá như/Rồi một ngày) vào câu liền sau nếu câu sau bắt đầu bằng chủ ngữ
+        // 1c (Vòng 19): Chỉ gộp tất định khi liên từ là Dù/Dẫu/Mặc dù/Nếu/Khi và câu liền sau bắt đầu bằng chủ ngữ (tắt "Rồi một ngày...")
         result = Regex.Replace(
             result,
-            @"(^|\r?\n\s*\r?\n|\.\s+)((?:Khi|Nếu|Dù|Dẫu|Mặc\s+dù|Giá\s+như|Rồi\s+một\s+ngày(?:\s+nào\s+đó)?)\s+[^.!?\r\n]{5,140})\.\s+(\p{Lu}[^.!?\r\n]{3,160}[\.\!\?])",
+            @"(^|\r?\n\s*\r?\n|\.\s+)((?:Khi|Nếu|Dù|Dẫu|Mặc\s+dù)\s+[^.!?\r\n]{5,140})\.\s+(\p{Lu}[^.!?\r\n]{3,160}[\.\!\?])",
             m =>
             {
                 var frag = m.Groups[2].Value.Trim();

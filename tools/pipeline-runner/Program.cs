@@ -6204,6 +6204,238 @@ else if (mode == "round18-2b")
     await File.WriteAllTextAsync(outPath18, JsonSerializer.Serialize(saved18, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Encoding.UTF8);
     Console.WriteLine($"R18_2B_SUMMARY|model={selectedModelId}|min={wordsList.First()}|median={median:F1}|max={wordsList.Last()}|over470={over470}/10|retries={retCnt}/10|pubHard={pubHardCnt}/10");
 }
+else if (mode == "round19-2ab-3")
+{
+    var calDir19 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+    Console.WriteLine($"=== ROUND 19 (2A & 2B): INSPECT R18 THEME x10 ===");
+    var r18Doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(calDir19, "round18_theme10_gemini-3.5-flash-lite.json")));
+    foreach (var el in r18Doc.RootElement.EnumerateArray())
+    {
+        var lbl = el.GetProperty("Label").GetString() ?? "";
+        var theme = el.GetProperty("Theme").GetString() ?? "";
+        var script = el.GetProperty("Script").GetString() ?? "";
+        var pubHard = el.GetProperty("PubHard").GetBoolean();
+        var vs = RadioScriptService.InspectPodcastScriptViolations(
+            script, new LyricsAnalysis { Status = "ok", Language = "Vietnamese", DataReliability = "low" },
+            "Vietnamese", 470, "Warm", forceThemeOnly: true, resolvedTheme: theme);
+        var hardMsgs = vs.Where(v => v.IsHard).Select(v => $"{v.Category}:{v.Message}").ToList();
+        if (pubHard || hardMsgs.Count > 0)
+            Console.WriteLine($"2A_HARD|{lbl}|pubHard={pubHard}|hard={string.Join(" || ", hardMsgs)}");
+        foreach (var v in vs.Where(x => x.Category is "opening_colleague_quote" or "cliche_body_tail_soft" or "ungrounded_promise"))
+        {
+            Console.WriteLine($"2B_DETECT|{lbl}|{v.Category}|{v.Message}");
+        }
+    }
+
+    Console.WriteLine($"=== ROUND 19 (3A-3C): GEMINI 429 / TIMEOUT / 5XX & LOG SAFETY ===");
+    var ps19 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex19 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+
+    await using var pg19 = new MysticMind.PostgresEmbed.PgServer("15.3.0");
+    await pg19.StartAsync();
+    var adminConn19 = $"Host=localhost;Port={pg19.PgPort};Database=postgres;Username=postgres;Password=postgres";
+    await using (var ac = new Npgsql.NpgsqlConnection(adminConn19))
+    {
+        await ac.OpenAsync();
+        await using var cmd = new Npgsql.NpgsqlCommand(@"CREATE DATABASE ""r19_3"";", ac);
+        await cmd.ExecuteNonQueryAsync();
+    }
+    var conn19 = $"Host=localhost;Port={pg19.PgPort};Database=r19_3;Username=postgres;Password=postgres";
+    await using var db19 = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(conn19).Options);
+    await db19.Database.MigrateAsync();
+    var u19 = new User { Id = Guid.NewGuid(), Email = "r19_3@local", PasswordHash = "h", FullName = "R19", Credits = 100 };
+    db19.Users.Add(u19);
+    await db19.SaveChangesAsync();
+
+    var logLines = new List<string>();
+    using var lf19 = LoggerFactory.Create(b => b.AddProvider(new CapturingLoggerProvider19(logLines)));
+    var lLog19 = lf19.CreateLogger<LyricsAnalysisService>();
+    var rLog19 = lf19.CreateLogger<RadioScriptService>();
+    var creditSvc19 = new CreditService(db19, lf19.CreateLogger<CreditService>());
+
+    async Task RunFaultCase19(string caseName, string faultKind, bool step1Fails)
+    {
+        LyricsAnalysisService.ClearStep1CacheForTest();
+        var s1Stub = new FaultInjectingChatService19(step1Fails ? faultKind : "ok_step1");
+        var s2Stub = new FaultInjectingChatService19(step1Fails ? "ok_step2" : faultKind);
+        var kb = Kernel.CreateBuilder();
+        kb.Services.AddKeyedSingleton<IChatCompletionService>("step1", s1Stub);
+        kb.Services.AddKeyedSingleton<IChatCompletionService>("step2", s2Stub);
+        kb.Services.AddSingleton<IChatCompletionService>(s2Stub);
+        var k = kb.Build();
+        var las = new LyricsAnalysisService(k, ps19, lLog19);
+        var rss = new RadioScriptService(k, ps19, ex19, las, creditSvc19, db19, rLog19);
+
+        string errType = "none";
+        try
+        {
+            await rss.GenerateRadioScriptPipelineAsync(new GenerateRadioScriptRequest
+            {
+                ForceThemeOnly = false,
+                SongLyrics = "SENTINEL_LYRICS_SECRET_LINE_12345\n" + sampleLyrics,
+                Mood = "Warm",
+                Length = "Medium",
+                Style = "Acoustic Folk",
+                OutputLanguage = "Vietnamese"
+            }, u19.Id, 5);
+        }
+        catch (Exception ex)
+        {
+            errType = $"{ex.GetType().Name}: {ex.Message}";
+        }
+        int credAfter = await creditSvc19.GetCreditsAsync(u19.Id);
+        int actRows = await db19.UserActivities.CountAsync(a => a.UserId == u19.Id && a.ActionType.StartsWith("RADIO_GEN:"));
+        Console.WriteLine($"3AB_FAULT|{caseName}|s1Calls={s1Stub.Calls}|s2Calls={s2Stub.Calls}|credAfter={credAfter}|radioActRows={actRows}|err={errType}");
+    }
+
+    await RunFaultCase19("Step1_429", "429", step1Fails: true);
+    await RunFaultCase19("Step2_429", "429", step1Fails: false);
+    await RunFaultCase19("Step1_Timeout", "timeout", step1Fails: true);
+    await RunFaultCase19("Step2_Timeout", "timeout", step1Fails: false);
+    await RunFaultCase19("Step1_503", "503", step1Fails: true);
+    await RunFaultCase19("Step2_503", "503", step1Fails: false);
+
+    // 3c: Also run ForceThemeOnly=true with sentinel UserTheme to verify logs don't print UserTheme
+    {
+        var okStub = new FaultInjectingChatService19("ok_step2");
+        var kbT = Kernel.CreateBuilder();
+        kbT.Services.AddKeyedSingleton<IChatCompletionService>("step1", okStub);
+        kbT.Services.AddKeyedSingleton<IChatCompletionService>("step2", okStub);
+        kbT.Services.AddSingleton<IChatCompletionService>(okStub);
+        var kT = kbT.Build();
+        var rssT = new RadioScriptService(kT, ps19, ex19, new LyricsAnalysisService(kT, ps19, lLog19), creditSvc19, db19, rLog19);
+        try
+        {
+            await rssT.GenerateRadioScriptPipelineAsync(new GenerateRadioScriptRequest
+            {
+                ForceThemeOnly = true,
+                UserTheme = "SENTINEL_THEME_SECRET_XYZ",
+                Mood = "Warm",
+                Length = "Medium",
+                Style = "Acoustic Folk",
+                OutputLanguage = "Vietnamese"
+            }, u19.Id, 5);
+        }
+        catch { }
+    }
+
+    // 3c: Check captured logs for sentinel lyrics / sentinel theme
+    bool leakedLyricsInLog = logLines.Any(l => l.Contains("SENTINEL_LYRICS_SECRET_LINE_12345", StringComparison.Ordinal));
+    bool leakedThemeInLog = logLines.Any(l => l.Contains("SENTINEL_THEME_SECRET_XYZ", StringComparison.Ordinal));
+    Console.WriteLine($"3C_LOG_SAFETY|totalLogs={logLines.Count}|leakedLyrics={leakedLyricsInLog}|leakedTheme={leakedThemeInLog}");
+}
+else if (mode == "round19-1b")
+{
+    var k19 = scope.ServiceProvider.GetRequiredService<Kernel>();
+    var ps19 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex19 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    var an19 = scope.ServiceProvider.GetRequiredService<ILyricsAnalysisService>();
+    var db19 = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var rl19 = scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptService>>();
+    var uid19 = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    var calDir19 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+    var subCheckDir19 = Path.Combine(Path.GetTempPath(), "subcheck_a2");
+
+    static string ParseVttQuick19(string vtt)
+    {
+        var lines = vtt.Replace("\r\n", "\n").Split('\n');
+        var kept = new List<string>();
+        string? prev = null;
+        foreach (var raw in lines)
+        {
+            var t = Regex.Replace(raw.Trim(), @"<[^>]+>", "");
+            if (string.IsNullOrWhiteSpace(t) || t.StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Kind:", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Language:", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("-->", StringComparison.Ordinal))
+                continue;
+            if (t == prev) continue;
+            prev = t;
+            kept.Add(t);
+        }
+        return string.Join("\n", kept);
+    }
+
+    var hayTraoRaw = (await ex19.ExtractFromUrlAsync("https://www.youtube.com/watch?v=knW7-x7Y7RE", "vi")).Lyrics;
+    var nangThoPath = Path.Combine(subCheckDir19, "Zzn9-ATB9aU.vi.vtt");
+    var nangThoRaw = File.Exists(nangThoPath)
+        ? ParseVttQuick19(await File.ReadAllTextAsync(nangThoPath, Encoding.UTF8))
+        : (await ex19.ExtractFromUrlAsync("https://www.youtube.com/watch?v=Zzn9-ATB9aU", "vi")).Lyrics;
+    var yellowPath = Path.Combine(subCheckDir19, "yKNxeF4KMsY.en.vtt");
+    var yellowRaw = File.Exists(yellowPath)
+        ? ParseVttQuick19(await File.ReadAllTextAsync(yellowPath, Encoding.UTF8))
+        : (await ex19.ExtractFromUrlAsync("https://www.youtube.com/watch?v=yKNxeF4KMsY", "en")).Lyrics;
+
+    var tracks15 = new List<(string VideoId, string Title, string SourceType, string Confidence, string RawLyrics)>
+    {
+        ("6t-MjBazs3o", "Sơn Tùng M-TP - Có Chắc Yêu Là Đây", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "6t-MjBazs3o.vi.vtt"), Encoding.UTF8))),
+        ("FN7ALfpGxiI", "Sơn Tùng M-TP - Nơi Này Có Anh", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "FN7ALfpGxiI.vi.vtt"), Encoding.UTF8))),
+        ("HXkh7EOqcQ4", "JustaTee x Phương Ly - Thằng Điên", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "HXkh7EOqcQ4.vi.vtt"), Encoding.UTF8))),
+        ("IcNbh3T_tEI", "Wxrdie - CẦN GÌ NÓI IU", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "IcNbh3T_tEI.vi.vtt"), Encoding.UTF8))),
+        ("KIvToUOc2Tc", "Sơn Tùng M-TP - SUPERCAR", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "KIvToUOc2Tc.vi.vtt"), Encoding.UTF8))),
+        ("aCqmdPaTVSg", "Wren Evans - Tò Te Tí", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "aCqmdPaTVSg.vi.vtt"), Encoding.UTF8))),
+        ("abPmZCZZrFA", "Sơn Tùng M-TP - Đừng Làm Trái Tim Anh Đau", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "abPmZCZZrFA.vi.vtt"), Encoding.UTF8))),
+        ("cvoyUIIAdrY", "Rum x Nit x Masew - Kém Duyên", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "cvoyUIIAdrY.vi.vtt"), Encoding.UTF8))),
+        ("ddaEtFOsFeM", "Đen ft. MIN - Bài Này Chill Phết", "manual_subs", "high", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_subs", "ddaEtFOsFeM.vi.vtt"), Encoding.UTF8))),
+        ("Zzn9-ATB9aU", "Hoàng Dũng - Nàng Thơ", "manual_subs", "high", nangThoRaw),
+        ("yKNxeF4KMsY", "Coldplay - Yellow", "manual_subs", "high", yellowRaw),
+        ("knW7-x7Y7RE", "Sơn Tùng M-TP - Hãy Trao Cho Anh", "manual_subs", "high", hayTraoRaw),
+        ("YCYbLEC9jNE", "Vũ. - Bước Qua Mùa Cô Đơn (auto)", "auto_subs", "medium", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_auto_subs", "YCYbLEC9jNE.vi-orig.vtt"), Encoding.UTF8))),
+        ("oNIwqIeNpU4", "Hoàng Thùy Linh - See Tình (auto)", "auto_subs", "medium", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_auto_subs", "oNIwqIeNpU4.vi-orig.vtt"), Encoding.UTF8))),
+        ("sJt_i0hOugA", "HIEUTHUHAI - Exit Sign (auto)", "auto_subs", "medium", ParseVttQuick19(await File.ReadAllTextAsync(Path.Combine(calDir19, "a4_auto_subs", "sJt_i0hOugA.vi-orig.vtt"), Encoding.UTF8))),
+    };
+
+    var saved19 = new List<object>();
+    int advCnt = 0, quoteOpenCnt = 0, keepHeartCnt = 0, iHopeYouEnCnt = 0;
+
+    async Task Run19(string grp, string vid, string title, string src, string conf, string raw, string lang)
+    {
+        var svc = new RadioScriptService(k19, ps19, ex19, an19, new FakeTrackingCreditService(500), db19, rl19);
+        var res = await svc.GenerateRadioScriptPipelineAsync(new GenerateRadioScriptRequest
+        {
+            SongLyrics = raw, VideoTitle = title, Platform = "YouTube", SourceType = src, Confidence = conf,
+            Mood = "Melancholic", Length = "Medium", Style = "Acoustic Folk", OutputLanguage = lang, HostTone = "Warm", ReviewAcknowledged = true
+        }, uid19, 5);
+        var script = res.Script ?? "";
+        var noTags = Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase);
+        int fw = LyricsAnalysisService.CountWords(noTags);
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(script))).ToLowerInvariant();
+        var softCats = svc.LastSoftViolations.Select(v => v.Category).ToList();
+        if (grp == "main15")
+        {
+            if (softCats.Contains("normal_closing_advice_soft")) advCnt++;
+            var firstP = (Regex.Split(noTags.Trim(), @"\r?\n\s*\r?\n").FirstOrDefault() ?? "").ToLowerInvariant();
+            if (Regex.IsMatch(firstP, @"\b(?:có\s+người|ai\s+đó|một\s+người\s+(?:bạn|quen)|đồng\s+nghiệp)\s+(?:từng\s+|vừa\s+)?(?:bảo|nói|kể|nhắn|nhắc)\b"))
+                quoteOpenCnt++;
+            if (Regex.IsMatch(noTags.ToLowerInvariant(), @"giữ\s+được\s+sự\s+[^\.\!\?]{1,40}\s+trong\s+tim"))
+                keepHeartCnt++;
+        }
+        else if (grp == "english3")
+        {
+            if (script.Contains("I hope you", StringComparison.OrdinalIgnoreCase))
+                iHopeYouEnCnt++;
+        }
+        Console.WriteLine($"R19_1B|model={selectedModelId}|group={grp}|vid={vid}|lang={lang}|words={fw}|ret={svc.LastValidatorRetryCount}|pubHard={svc.LastPublishedWithHardErrors}|adviceSoft={softCats.Contains("normal_closing_advice_soft")}|sha256={sha}");
+        saved19.Add(new
+        {
+            Model = selectedModelId, Group = grp, VideoId = vid, Title = title, SourceType = src, OutputLanguage = lang,
+            FinalWords = fw, Retries = svc.LastValidatorRetryCount, Calls = svc.LastStep1Calls + svc.LastStep2Calls,
+            PubHard = svc.LastPublishedWithHardErrors, SoftCategories = softCats,
+            RawModelOutputs = svc.LastRawModelOutputs.ToList(),
+            PostProcessTrace = svc.LastPostProcessTrace.Select(t => new { t.Step, t.WordsBefore, t.WordsAfter }).ToList(),
+            Sha256 = sha, Script = script
+        });
+    }
+
+    foreach (var t in tracks15) { await Run19("main15", t.VideoId, t.Title, t.SourceType, t.Confidence, t.RawLyrics, "Vietnamese"); await Task.Delay(1500); }
+    await Run19("english3", "yKNxeF4KMsY", "Coldplay - Yellow", "manual_subs", "high", yellowRaw, "English"); await Task.Delay(1500);
+    await Run19("english3", "Zzn9-ATB9aU", "Hoàng Dũng - Nàng Thơ", "manual_subs", "high", nangThoRaw, "English"); await Task.Delay(1500);
+    await Run19("english3", "ddaEtFOsFeM", "Đen ft. MIN - Bài Này Chill Phết", "manual_subs", "high", tracks15[8].RawLyrics, "English");
+
+    var outPath19 = Path.Combine(calDir19, $"round19_normal18_{Regex.Replace(selectedModelId, @"[^A-Za-z0-9._-]", "_")}.json");
+    await File.WriteAllTextAsync(outPath19, JsonSerializer.Serialize(saved19, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Encoding.UTF8);
+    Console.WriteLine($"R19_1B_SUMMARY|model={selectedModelId}|adviceSoft={advCnt}/15|quoteOpen={quoteOpenCnt}/15|keepInHeart={keepHeartCnt}/15|iHopeYouEn={iHopeYouEnCnt}/3|saved={outPath19}");
+}
 else if (mode == "round15-4bpg")
 {
     var promptSvc15 = scope.ServiceProvider.GetRequiredService<IPromptService>();
@@ -10412,6 +10644,54 @@ file sealed class StubKeyedChatService(string modelId, bool isStep2) : IChatComp
             narrator_perspective = "mình", key_images = Array.Empty<string>(), contradictions = Array.Empty<object>(), inspiration_angle = "nhẹ nhàng"
         });
         return Task.FromResult<IReadOnlyList<ChatMessageContent>>(new[] { new ChatMessageContent(AuthorRole.Assistant, j) });
+    }
+
+    public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+}
+
+file sealed class CapturingLoggerProvider19(List<string> lines) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new CapturingLogger(categoryName, lines);
+    public void Dispose() { }
+    private sealed class CapturingLogger(string cat, List<string> lines) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            lock (lines) lines.Add($"[{logLevel}] {cat}: {formatter(state, exception)}");
+        }
+    }
+}
+
+file sealed class FaultInjectingChatService19(string mode) : IChatCompletionService
+{
+    public int Calls { get; private set; }
+    public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?> { ["ModelId"] = "gemini-3.5-flash-lite" };
+
+    public Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        if (mode == "429")
+            throw new HttpOperationException(HttpStatusCode.TooManyRequests, "Resource exhausted (429)", null, null);
+        if (mode == "503")
+            throw new HttpOperationException(HttpStatusCode.ServiceUnavailable, "Service unavailable (503)", null, null);
+        if (mode == "timeout")
+            throw new TimeoutException("The operation has timed out.");
+        if (mode == "ok_step1")
+        {
+            var j = JsonSerializer.Serialize(new
+            {
+                status = "ok", data_reliability = "high", reason_if_insufficient = "", language = "Vietnamese",
+                cleaned_lyrics = "Dù tất cả mình lại trở về với nhau.", chorus_notes = "", uncertain = Array.Empty<string>(),
+                main_theme = "tình yêu", core_message = "trân trọng", emotion_arc = new[] { "nhớ" },
+                narrator_perspective = "mình", key_images = Array.Empty<string>(), contradictions = Array.Empty<object>(), inspiration_angle = "nhẹ nhàng"
+            });
+            return Task.FromResult<IReadOnlyList<ChatMessageContent>>(new[] { new ChatMessageContent(AuthorRole.Assistant, j) });
+        }
+        var okScript = string.Join("\n\n", Enumerable.Repeat("Khoảnh khắc lặng lẽ giúp bạn cảm nhận nhịp sống hiện tại dịu dàng hơn rất nhiều.", 10));
+        return Task.FromResult<IReadOnlyList<ChatMessageContent>>(new[] { new ChatMessageContent(AuthorRole.Assistant, okScript) });
     }
 
     public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
