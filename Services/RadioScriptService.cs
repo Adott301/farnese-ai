@@ -52,6 +52,9 @@ public class RadioScriptService : IRadioScriptService
 {
     private const string PodcastPromptFileName = "RadioPodcast.system.txt";
 
+    private static int CountScriptWordsForTrace(string s)
+        => LyricsAnalysisService.CountWords(Regex.Replace(s ?? string.Empty, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+
     private static readonly JsonSerializerOptions PromptJsonOptions = new()
     {
         WriteIndented = true,
@@ -61,7 +64,7 @@ public class RadioScriptService : IRadioScriptService
     private static readonly Dictionary<string, string> DurationDescriptions = new(StringComparer.OrdinalIgnoreCase)
     {
         ["Short"] = "TỐI ĐA 150 từ (mục tiêu 130-150 từ, ~1 phút đọc)",
-        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 370-420 từ, viết 1 đoạn mở 3 câu + 4 đoạn thân bài mỗi đoạn 4-5 câu + 2 đoạn kết = tổng 22-27 câu, tối thiểu 300 từ)",
+        ["Medium"] = "TỐI ĐA 470 từ (mục tiêu 370-420 từ, viết 1 đoạn mở 3 câu + 4 đoạn thân bài mỗi đoạn 4-5 câu + 1 đoạn kết = tổng 21-25 câu, tối thiểu 300 từ)",
         ["Long"] = "TỐI ĐA 750 từ (mục tiêu 650-750 từ, ~5 phút đọc)",
     };
 
@@ -119,6 +122,9 @@ public class RadioScriptService : IRadioScriptService
     public long LastLatencyMs { get; private set; }
     public string? LastRawModelOutput { get; private set; }
     public string? LastRevisedRawModelOutput { get; private set; }
+    public List<string> LastRawModelOutputs { get; } = new();
+    public List<PostProcessStepTrace> LastPostProcessTrace { get; } = new();
+    public sealed record PostProcessStepTrace(string Step, int WordsBefore, int WordsAfter);
     public int LastValidatorRetryCount { get; private set; }
     public int LastInitialTypoCount { get; private set; }
     public int LastFinalTypoCount { get; private set; }
@@ -552,6 +558,8 @@ public class RadioScriptService : IRadioScriptService
         LastSoftViolations = Array.Empty<ScriptViolation>();
         LastRawModelOutput = null;
         LastRevisedRawModelOutput = null;
+        LastRawModelOutputs.Clear();
+        LastPostProcessTrace.Clear();
         LastValidatorRetryCount = 0;
         LastInitialTypoCount = 0;
         LastFinalTypoCount = 0;
@@ -567,7 +575,12 @@ public class RadioScriptService : IRadioScriptService
             executionSettings,
             cancellationToken);
         LastRawModelOutput = rawFirstOutput;
+        LastRawModelOutputs.Add(rawFirstOutput ?? string.Empty);
         var script = NormalizeRhetoricalQuestionMarks(SanitizePauseMarkers(rawFirstOutput?.Trim() ?? string.Empty));
+        LastPostProcessTrace.Add(new PostProcessStepTrace(
+            "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+            CountScriptWordsForTrace(rawFirstOutput ?? string.Empty),
+            CountScriptWordsForTrace(script)));
 
         const string insufficientPrefix = "INSUFFICIENT_LYRICS:";
         if (script.StartsWith(insufficientPrefix, StringComparison.OrdinalIgnoreCase))
@@ -616,10 +629,11 @@ public class RadioScriptService : IRadioScriptService
         int totalDetFixes = 0;
         if (initialHardBeforeFix.Count > 0)
         {
-            int wordsBeforeDetFix = LyricsAnalysisService.CountWords(Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+            int wordsBeforeDetFix = CountScriptWordsForTrace(script);
             script = ApplyPreRetryDeterministicFixes(script, analysis, targetLanguage, initialHardBeforeFix, out int preFixes);
             totalDetFixes += preFixes;
-            int wordsAfterDetFix = LyricsAnalysisService.CountWords(Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase));
+            int wordsAfterDetFix = CountScriptWordsForTrace(script);
+            LastPostProcessTrace.Add(new PostProcessStepTrace("ApplyPreRetryDeterministicFixes", wordsBeforeDetFix, wordsAfterDetFix));
             bool crossedMin = maxWords >= 400 && wordsBeforeDetFix < 300 && wordsAfterDetFix >= 300;
             bool crossedMax = wordsBeforeDetFix <= maxWords && wordsAfterDetFix > maxWords;
             if (crossedMin || crossedMax)
@@ -684,7 +698,12 @@ public class RadioScriptService : IRadioScriptService
                     executionSettings,
                     cancellationToken);
                 LastRevisedRawModelOutput = revisedRaw;
+                LastRawModelOutputs.Add(revisedRaw ?? string.Empty);
                 var revisedScript = NormalizeRhetoricalQuestionMarks(SanitizePauseMarkers(revisedRaw?.Trim() ?? string.Empty));
+                LastPostProcessTrace.Add(new PostProcessStepTrace(
+                    $"NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry{retryRound})",
+                    CountScriptWordsForTrace(revisedRaw ?? string.Empty),
+                    CountScriptWordsForTrace(revisedScript)));
 
                 if (!string.IsNullOrWhiteSpace(revisedScript) &&
                     !revisedScript.StartsWith(insufficientPrefix, StringComparison.OrdinalIgnoreCase))
@@ -705,8 +724,10 @@ public class RadioScriptService : IRadioScriptService
                         .ToList();
                     if (postRoundHard.Count > 0)
                     {
+                        int wb = CountScriptWordsForTrace(script);
                         script = ApplyPostRetryDeterministicFixes(script, analysis, targetLanguage, postRoundHard, out int roundDetFixes);
                         totalDetFixes += roundDetFixes;
+                        LastPostProcessTrace.Add(new PostProcessStepTrace($"ApplyPostRetryDeterministicFixes(retry{retryRound})", wb, CountScriptWordsForTrace(script)));
                     }
                     hardViolations = InspectPodcastScriptViolations(
                             script,
@@ -784,8 +805,10 @@ public class RadioScriptService : IRadioScriptService
 
         if (preFixHard.Count > 0)
         {
+            int wb = CountScriptWordsForTrace(script);
             script = ApplyPostRetryDeterministicFixes(script, analysis, targetLanguage, preFixHard, out int deterministicFixes);
             totalDetFixes += deterministicFixes;
+            LastPostProcessTrace.Add(new PostProcessStepTrace("ApplyPostRetryDeterministicFixes(final)", wb, CountScriptWordsForTrace(script)));
         }
         LastDeterministicFixCount = totalDetFixes;
         if (totalDetFixes > 0)
@@ -797,10 +820,19 @@ public class RadioScriptService : IRadioScriptService
 
         if (effectiveForceThemeOnly && !string.IsNullOrWhiteSpace(chosenActionCategory))
         {
+            int wb1 = CountScriptWordsForTrace(script);
             script = EnforceCleanClosingLineAndSingleAction(script, resolvedTheme);
+            LastPostProcessTrace.Add(new PostProcessStepTrace("EnforceCleanClosingLineAndSingleAction", wb1, CountScriptWordsForTrace(script)));
+
+            int wb2 = CountScriptWordsForTrace(script);
             script = ApplyFixedSafeClosingAction(script, chosenActionCategory);
+            LastPostProcessTrace.Add(new PostProcessStepTrace("ApplyFixedSafeClosingAction", wb2, CountScriptWordsForTrace(script)));
         }
-        script = CleanPauseTagsAndOrphanParagraphs(script, hasFixedClosingAction: effectiveForceThemeOnly && !string.IsNullOrWhiteSpace(chosenActionCategory));
+        {
+            int wb3 = CountScriptWordsForTrace(script);
+            script = CleanPauseTagsAndOrphanParagraphs(script, hasFixedClosingAction: effectiveForceThemeOnly && !string.IsNullOrWhiteSpace(chosenActionCategory));
+            LastPostProcessTrace.Add(new PostProcessStepTrace("CleanPauseTagsAndOrphanParagraphs", wb3, CountScriptWordsForTrace(script)));
+        }
 
         var remainingHardViolations = InspectPodcastScriptViolations(
                 script,
@@ -1593,29 +1625,38 @@ public class RadioScriptService : IRadioScriptService
                     IsHard: true));
             }
 
-            // Cấm kể "anh" như nhân vật trong bối cảnh/hành động cụ thể không có trong lyrics
+            // Cấm kể "anh" như nhân vật trong bối cảnh/hành động cụ thể không có trong lyrics/chủ đề
             var lowerCleaned = analysis.CleanedLyrics.ToLowerInvariant();
-            var inventedAnhScenes = new[]
-            {
-                @"\banh\s+vẫn\s+(?:đứng|ngồi|chọn|lặng|ở\s+đó|hướng)\b",
-                @"\banh\s+(?:đứng|ngồi)\s+đó\b",
-                @"\bcăn\s+phòng\s+trống(?:\s+vắng)?\b",
-                @"\bgóc\s+ban\s+công\b"
-            };
+            var inventedAnhScenes = forceThemeOnly
+                ? new[]
+                {
+                    @"\banh\s+vẫn\s+(?:đứng|ngồi|chọn|lặng|ở\s+đó|hướng)\b",
+                    @"\banh\s+(?:đứng|ngồi)\s+đó\b"
+                }
+                : new[]
+                {
+                    @"\banh\s+vẫn\s+(?:đứng|ngồi|chọn|lặng|ở\s+đó|hướng)\b",
+                    @"\banh\s+(?:đứng|ngồi)\s+đó\b",
+                    @"\bcăn\s+phòng\s+trống(?:\s+vắng)?\b",
+                    @"\bgóc\s+ban\s+công\b"
+                };
             var inventedHits = new List<string>();
             foreach (var pattern in inventedAnhScenes)
             {
                 var m = Regex.Match(lowerScript, pattern);
-                if (m.Success && !lowerCleaned.Contains(m.Value, StringComparison.Ordinal))
+                if (m.Success && (forceThemeOnly || !lowerCleaned.Contains(m.Value, StringComparison.Ordinal)))
                 {
                     inventedHits.Add(m.Value);
                 }
             }
             if (inventedHits.Count > 0)
             {
+                var inventedMsg = forceThemeOnly
+                    ? $"Không tự bịa nhân vật ngoài chủ đề ({string.Join(", ", inventedHits)}). Hãy giữ góc nhìn tự nhiên của người dẫn."
+                    : $"Không tự bịa nhân vật/bối cảnh ngoài lyrics ({string.Join(", ", inventedHits)}). Hãy giữ góc nhìn tự nhiên của người dẫn.";
                 violations.Add(new ScriptViolation(
                     "invented_character",
-                    $"Không tự bịa nhân vật/bối cảnh ngoài lyrics ({string.Join(", ", inventedHits)}). Hãy giữ góc nhìn tự nhiên của người dẫn.",
+                    inventedMsg,
                     IsHard: true));
             }
         }
@@ -3276,9 +3317,15 @@ public class RadioScriptService : IRadioScriptService
 
         static bool IsBadClosingCandidate(string s, string? theme)
         {
-            var sl = s.ToLowerInvariant();
+            var sl = s.ToLowerInvariant().Trim();
             if (ClosingImperativeRegex.IsMatch(sl) || Regex.IsMatch(sl, @"^chúc\s+bạn\b")) return true;
-            if (Regex.IsMatch(sl, @"\blà\s+(?:một\s+(?:phần\s+)?)?(?:cơ\s+hội|dấu\s+mốc|thử\s+thách|chiếc\s+vé\s+thông\s+hành|cầu\s+nối|chìa\s+khóa|điểm\s+tựa|chỗ\s+dựa|cánh\s+cửa|ngọn\s+lửa|hành\s+trang|sức\s+mạnh|món\s+quà|minh\s+chứng|lời\s+khẳng\s+định|bước\s+đệm)\b|\bchưa\s+bao\s+giờ\b")) return true;
+            if (Regex.IsMatch(sl, @"\blà\s+(?:một\s+(?:phần\s+)?)?(?:cơ\s+hội|dấu\s+mốc|thử\s+thách|chiếc\s+vé\s+thông\s+hành|cầu\s+nối|chìa\s+khóa|điểm\s+tựa|chỗ\s+dựa|cánh\s+cửa|ngọn\s+lửa|hành\s+trang|sức\s+mạnh|món\s+quà|minh\s+chứng|lời\s+khẳng\s+định|bước\s+đệm)\b|\bchưa\s+bao\s+giờ\b|\bmang\s+đến\s+những\s+cơ\s+hội|\bnuôi\s+dưỡng\s+(?:một\s+)?nội\s+lực\s+vững\s+vàng\b")) return true;
+            if (Regex.IsMatch(sl, @"\b(?:đang\s+chờ\s+đón|chờ\s+đón|chào\s+đón\s+sự\s+trở\s+lại|chắc\s+chắn\s+sẽ|rồi\s+sẽ|sẽ\s+sớm\s+quay\s+về|sẽ\s+dần\s+ổn|sẽ\s+ổn\s+định)\b")) return true;
+            if (Regex.IsMatch(sl, @"^(?:đêm\s+nay|sáng\s+nay|chiều\s+nay|tối\s+nay|phố\s+xá|con\s+đường|hầm\s+gửi\s+xe|góc\s+phố|căn\s+phòng|khoảng\s+không\s+gian|bầu\s+trời|ánh\s+đèn|mặt\s+hồ|sân\s+ga|bến\s+phà)\b|\b(?:phố\s+xá\s+chìm\s+dần|lưu\s+giữ\s+sự\s+tĩnh\s+lặng)\b")) return true;
+            var clean = Regex.Replace(sl, @"[.!?,;:""'()\[\]]", " ").Trim();
+            bool hasVerb = FragmentVerbMarkerRegex.IsMatch(clean)
+                || Regex.IsMatch(clean, @"\b(?:thuộc|mang|giúp|chờ|đợi|nằm|hóa|trôi|lắng|dịu|giữ|mở|khép|đến|về|còn|là|làm|cho|tạo|nuôi|góp|lưu|vững|chọn|gác|rẽ)\b");
+            if (!hasVerb) return true;
             if (!string.IsNullOrWhiteSpace(theme))
             {
                 var themeNorm = Regex.Replace(theme.ToLowerInvariant(), @"[\p{P}\p{S}]+", " ").Trim();
@@ -3571,7 +3618,7 @@ public class RadioScriptService : IRadioScriptService
             ? $"BẮT BUỘC nhắc tự nhiên các từ khóa chủ đề ({string.Join(", ", keywordHint)}) ngay trong thân bài (KHÔNG nhồi nguyên cụm chủ đề vào câu chốt)."
             : string.Empty;
 
-        var actionInstruction = "chỉ kết thúc bằng 1 câu chốt suy ngẫm <= 20 từ tự nhiên (KHÔNG chứa hành động hay mệnh lệnh, KHÔNG viết \"Chúc bạn...\", KHÔNG tự đặt câu hành động cuối bài — hệ thống sẽ gắn câu hành động cố định an toàn)";
+        var actionInstruction = "KHÔNG viết câu hành động cuối bài hay \"Chúc bạn...\" — hệ thống sẽ tự gắn thêm câu hành động an toàn sau câu chốt của bạn";
         var sceneInstruction = sceneLocations is { Count: >= 1 }
             ? $"chọn DUY NHẤT 1 bối cảnh {BuildNonCopyableCue(sceneLocations[0], isAction: false)} cho cả mở bài và thân bài — miêu tả tự nhiên bằng lời mới"
             : "dùng 1 cảnh sinh hoạt đời thường cụ thể thống nhất từ đầu tới thân bài";
@@ -3591,7 +3638,7 @@ public class RadioScriptService : IRadioScriptService
         return "\n" + delimiterBlock + $"""
 
             - QUY TẮC CHỦ ĐỀ CHUNG:
-              a) Kết 2 phần bắt buộc: đoạn ÁP CHÓT là ĐÚNG 1 câu chốt độc lập <= 20 từ nêu 1 ý suy ngẫm (KHÔNG mô tả cảnh, KHÔNG mở đầu bằng danh từ chỉ nơi chốn), TUYỆT ĐỐI CẤM viết công thức "X là [một/một phần] thử thách/chiếc vé thông hành/cầu nối/chìa khóa/điểm tựa/chỗ dựa/cánh cửa/ngọn lửa/hành trang/sức mạnh/món quà/minh chứng/lời khẳng định/bước đệm"; đoạn CUỐI {actionInstruction}.
+              a) Kết thúc DUY NHẤT 1 câu chốt: đoạn KẾT cuối cùng do bạn viết là ĐÚNG 1 câu chốt suy ngẫm độc lập <= 20 từ (tuyệt đối KHÔNG viết 2–3 câu chốt liên tiếp, KHÔNG mô tả cảnh, KHÔNG mở đầu bằng danh từ chỉ nơi chốn/thời gian), TUYỆT ĐỐI CẤM viết công thức "X là [một/một phần] thử thách/chiếc vé thông hành/cầu nối/chìa khóa/điểm tựa/chỗ dựa/cánh cửa/ngọn lửa/hành trang/sức mạnh/món quà/minh chứng/lời khẳng định/bước đệm"; {actionInstruction}.
               b) Đại từ (LỖI CỨNG): "mình" chỉ dành cho người dẫn, người nghe là "bạn". Không gắn "mình" sau danh từ sở hữu người nghe khi "bạn" là chủ ngữ ("lòng/tim/phòng/nhà/đời/tay/vai/mắt + mình"); tránh lặp >= 2 "bạn" trong cùng 1 câu (dùng "chính bạn"; hạn chế "bản thân" <= 2 lần/bài; CẤM "lòng bản thân"/"đôi tay bản thân"/"tim bản thân"). Mọi chữ "ấy/đó/này" phải có danh từ đi trước ngay câu liền trước.
               c) Đa dạng bối cảnh, câu hỏi & mở bài: {openingInstruction}{sceneInstruction}. Bối cảnh là góc quan sát của người dẫn (host), TUYỆT ĐỐI KHÔNG viết kiểu tiểu thuyết ngôi hai (tối đa 3 câu khẳng định "Bạn nhìn/ngồi/cầm/tự tay...") và KHÔNG bịa chi tiết sự kiện cụ thể ngoài chủ đề (như "quyết định thôi việc", "hồ sơ xin việc", "khoản chi tiêu"). Tối đa 3 câu hỏi cả bài, không đặt 2 câu hỏi liền nhau. Ngoài mở và kết, thân bài có >= 3 câu nói trực tiếp với "bạn". {requiredKwLine}
               d) Cấm sáo ngữ, lời hứa & lời khuyên nguy hiểm (LỖI CỨNG nếu lặp > 1 lần: "chông chênh", "chênh vênh", "kiêu hãnh", "điểm tựa", "ngọn lửa", "hành trình", "sức mạnh nội tâm", "mọi thứ rồi sẽ", "kiên nhẫn/kiên trì/kiên định...sức mạnh", "chưa bao giờ là...dễ dàng/đơn giản/thử thách", "tự nhủ bản thân phải mạnh mẽ", "mình hiểu cảm giác", "mình tin rằng"); tránh lặp > 1 lần ("ghế đá", "cầu vượt", "hành lang chung cư", "tiệm tạp hóa", "con hẻm") và CẤM mô-típ ("cửa sổ", "ngăn tủ", "áo khoác", "tách/ly/bình trà", "cánh hoa rơi", "thềm", "hít thở sâu", "giông bão", "đồng hoang", "cơn mưa", "ánh nắng ban mai"). CẤM lời hứa tương lai vô căn cứ ("đang chờ/chờ đón bạn/sự trở lại", "chào đón sự trở lại", "thường sẽ mở ra", "sẽ lại ... với ... mới", "sẽ ổn định", "chắc chắn sẽ", "rồi bạn sẽ thấy", "sẽ sớm quay về", "sẽ dần ổn", "sẽ tự tìm lại", "rồi sẽ"). TUYỆT ĐỐI CẤM khuyên đăng/công bố công khai chuyện riêng tư, liên hệ lại người cũ, đối chất, quyết định tài chính/y tế, hay dùng rượu/chất kích thích.

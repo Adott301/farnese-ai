@@ -5632,6 +5632,7 @@ else if (mode == "round16-audit")
         "round15_theme10_gemini-3.5-flash-lite.json"
     };
     int total120 = 0, cnt2aDate = 0, cnt2bBodyCliche = 0, cnt2cFrag = 0, cnt2dSpy = 0, cnt2eFabSoft = 0;
+    var softDevCounts = new Dictionary<string, int>(StringComparer.Ordinal);
     foreach (var tf in themeFiles120)
     {
         var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(calDir16, tf)));
@@ -5646,17 +5647,301 @@ else if (mode == "round16-audit")
                 script = script[..^note.Length].TrimEnd();
             var dummyAn = new LyricsAnalysis { Status = "ok", Language = "Vietnamese", DataReliability = "low" };
             var vs = RadioScriptService.InspectPodcastScriptViolations(script ?? "", dummyAn, "Vietnamese", 470, "Warm", forceThemeOnly: true, resolvedTheme: theme);
+            foreach (var sc in vs.Where(v => !v.IsHard).Select(v => v.Category).Distinct())
+                softDevCounts[sc] = softDevCounts.GetValueOrDefault(sc) + 1;
             foreach (var v in vs)
             {
                 if (v.Category == "implausible_calendar_date") { cnt2aDate++; Console.WriteLine($"HIT_2A_DATE|{tf}|{lbl}|{v.Message}"); }
-                if (v.Category == "cliche_body_tail_soft") { cnt2bBodyCliche++; Console.WriteLine($"HIT_2B_CLICHE|{tf}|{lbl}|{v.Message}"); }
+                if (v.Category == "cliche_body_tail_soft")
+                {
+                    cnt2bBodyCliche++;
+                    var parasB = Regex.Split((script ?? "").Trim(), @"\r?\n\s*\r?\n").Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+                    var tail3 = parasB.Length > 2
+                        ? Regex.Split(string.Join(" ", parasB[..^2]), @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).TakeLast(3).ToArray()
+                        : Array.Empty<string>();
+                    Console.WriteLine($"HIT_2B_CLICHE|{tf}|{lbl}|{string.Join(" // ", tail3)}");
+                }
                 if (v.Category == "fragment_sentence") { cnt2cFrag++; Console.WriteLine($"HIT_2C_FRAG|{tf}|{lbl}|{v.Message}"); }
                 if (v.Category == "host_spying_listener_soft") { cnt2dSpy++; Console.WriteLine($"HIT_2D_SPY|{tf}|{lbl}|{v.Message}"); }
-                if (v.Category == "fabricated_listener_soft") { cnt2eFabSoft++; Console.WriteLine($"HIT_2E_FABSOFT|{tf}|{lbl}|{v.Message}"); }
+                if (v.Category == "fabricated_listener_soft")
+                {
+                    cnt2eFabSoft++;
+                    var sentsE = Regex.Split((script ?? "").Trim(), @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                    var matchedSents = sentsE.Where(s => Regex.IsMatch(s.ToLowerInvariant(), @"mũ bảo hiểm|thẻ nhân viên|xe máy|phấn màu|hai phần nước|chuyến xe đưa bạn đến")).ToList();
+                    Console.WriteLine($"HIT_2E_FABSOFT|{tf}|{lbl}|{v.Message}|SENT={string.Join(" // ", matchedSents)}");
+                }
             }
         }
     }
     Console.WriteLine($"AUDIT_120_SUMMARY|total={total120}|2a_date={cnt2aDate}|2b_body_cliche={cnt2bBodyCliche}|2c_frag={cnt2cFrag}|2d_spy={cnt2dSpy}|2e_fab_soft={cnt2eFabSoft}");
+    foreach (var kv in softDevCounts.OrderByDescending(x => x.Value))
+        Console.WriteLine($"DEV_SOFT|{kv.Key}={kv.Value}/{total120}");
+}
+else if (mode == "round17-1")
+{
+    var k17 = scope.ServiceProvider.GetRequiredService<Kernel>();
+    var ps17 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex17 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    var an17 = scope.ServiceProvider.GetRequiredService<ILyricsAnalysisService>();
+    var db17 = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var rl17 = scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptService>>();
+    var uid17 = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    var calDir17 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+    var subCheckDir17 = Path.Combine(Path.GetTempPath(), "subcheck_a2");
+
+    static string ParseVttQuick17(string vtt)
+    {
+        var lines = vtt.Replace("\r\n", "\n").Split('\n');
+        var kept = new List<string>();
+        string? prev = null;
+        foreach (var raw in lines)
+        {
+            var t = Regex.Replace(raw.Trim(), @"<[^>]+>", "");
+            if (string.IsNullOrWhiteSpace(t) || t.StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Kind:", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Language:", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("-->", StringComparison.Ordinal))
+                continue;
+            if (t == prev) continue;
+            prev = t;
+            kept.Add(t);
+        }
+        return string.Join("\n", kept);
+    }
+
+    var hayTraoRes = await ex17.ExtractFromUrlAsync("https://www.youtube.com/watch?v=knW7-x7Y7RE", "vi");
+    var hayTraoRaw = hayTraoRes.Lyrics;
+    var nangThoPath = Path.Combine(subCheckDir17, "Zzn9-ATB9aU.vi.vtt");
+    var nangThoRaw = File.Exists(nangThoPath)
+        ? ParseVttQuick17(await File.ReadAllTextAsync(nangThoPath, Encoding.UTF8))
+        : (await ex17.ExtractFromUrlAsync("https://www.youtube.com/watch?v=Zzn9-ATB9aU", "vi")).Lyrics;
+    var yellowPath = Path.Combine(subCheckDir17, "yKNxeF4KMsY.en.vtt");
+    var yellowRaw = File.Exists(yellowPath)
+        ? ParseVttQuick17(await File.ReadAllTextAsync(yellowPath, Encoding.UTF8))
+        : (await ex17.ExtractFromUrlAsync("https://www.youtube.com/watch?v=yKNxeF4KMsY", "en")).Lyrics;
+
+    var mainTracks = new List<(string VideoId, string Title, string SourceType, string Confidence, string RawLyrics)>
+    {
+        ("6t-MjBazs3o", "Sơn Tùng M-TP - Có Chắc Yêu Là Đây", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "6t-MjBazs3o.vi.vtt"), Encoding.UTF8))),
+        ("FN7ALfpGxiI", "Sơn Tùng M-TP - Nơi Này Có Anh", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "FN7ALfpGxiI.vi.vtt"), Encoding.UTF8))),
+        ("HXkh7EOqcQ4", "JustaTee x Phương Ly - Thằng Điên", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "HXkh7EOqcQ4.vi.vtt"), Encoding.UTF8))),
+        ("IcNbh3T_tEI", "Wxrdie - CẦN GÌ NÓI IU", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "IcNbh3T_tEI.vi.vtt"), Encoding.UTF8))),
+        ("KIvToUOc2Tc", "Sơn Tùng M-TP - SUPERCAR", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "KIvToUOc2Tc.vi.vtt"), Encoding.UTF8))),
+        ("aCqmdPaTVSg", "Wren Evans - Tò Te Tí", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "aCqmdPaTVSg.vi.vtt"), Encoding.UTF8))),
+        ("abPmZCZZrFA", "Sơn Tùng M-TP - Đừng Làm Trái Tim Anh Đau", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "abPmZCZZrFA.vi.vtt"), Encoding.UTF8))),
+        ("cvoyUIIAdrY", "Rum x Nit x Masew - Kém Duyên", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "cvoyUIIAdrY.vi.vtt"), Encoding.UTF8))),
+        ("ddaEtFOsFeM", "Đen ft. MIN - Bài Này Chill Phết", "manual_subs", "high", ParseVttQuick17(await File.ReadAllTextAsync(Path.Combine(calDir17, "a4_subs", "ddaEtFOsFeM.vi.vtt"), Encoding.UTF8))),
+        ("Zzn9-ATB9aU", "Hoàng Dũng - Nàng Thơ", "manual_subs", "high", nangThoRaw),
+        ("yKNxeF4KMsY", "Coldplay - Yellow", "manual_subs", "high", yellowRaw),
+        ("knW7-x7Y7RE", "Sơn Tùng M-TP - Hãy Trao Cho Anh", "manual_subs", "high", hayTraoRaw),
+    };
+
+    var autoCandidates = new (string VideoId, string Title, string FilePath)[]
+    {
+        ("5X14O5l16L8", "Sơn Tùng M-TP - Nơi Này Có Anh (auto)", Path.Combine(calDir17, "a4_auto_subs", "5X14O5l16L8.vi-orig.vtt")),
+        ("YCYbLEC9jNE", "Vũ. - Bước Qua Mùa Cô Đơn (auto)", Path.Combine(calDir17, "a4_auto_subs", "YCYbLEC9jNE.vi-orig.vtt")),
+        ("oNIwqIeNpU4", "Hoàng Thùy Linh - See Tình (auto)", Path.Combine(calDir17, "a4_auto_subs", "oNIwqIeNpU4.vi-orig.vtt")),
+        ("sJt_i0hOugA", "HIEUTHUHAI - Exit Sign (auto)", Path.Combine(calDir17, "a4_auto_subs", "sJt_i0hOugA.vi-orig.vtt")),
+        ("ycGfvA1vkR8", "Như Quỳnh - Duyên Phận (auto)", Path.Combine(calDir17, "a4_auto_subs", "ycGfvA1vkR8.vi-orig.vtt")),
+    };
+
+    var results17 = new List<object>();
+    async Task<(bool Ok, string Script, string? CleanedLyrics)> RunNormalOnce17(
+        string group, string vid, string title, string srcType, string conf, string rawLyrics, string outLang, int runIdx, bool ackReview)
+    {
+        var svc = new RadioScriptService(k17, ps17, ex17, an17, new FakeTrackingCreditService(500), db17, rl17);
+        GenerateRadioScriptResponse? res = null;
+        string? gateErr = null;
+        try
+        {
+            res = await svc.GenerateRadioScriptPipelineAsync(new GenerateRadioScriptRequest
+            {
+                SongLyrics = rawLyrics,
+                VideoTitle = title,
+                Platform = "YouTube",
+                SourceType = srcType,
+                Confidence = conf,
+                Mood = "Melancholic",
+                Length = "Medium",
+                Style = "Acoustic Folk",
+                OutputLanguage = outLang,
+                HostTone = "Warm",
+                ReviewAcknowledged = ackReview
+            }, uid17, 5);
+        }
+        catch (Exception ex)
+        {
+            gateErr = $"{ex.GetType().Name}: {ex.Message}";
+        }
+
+        if (res == null)
+        {
+            Console.WriteLine($"R17_1_BLOCKED|group={group}|vid={vid}|lang={outLang}|run={runIdx}|err={gateErr}");
+            return (false, string.Empty, null);
+        }
+
+        var script = res.Script ?? string.Empty;
+        var noTags = Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase);
+        int fw = LyricsAnalysisService.CountWords(noTags);
+        var sents = Regex.Split(noTags, @"(?<=[\.\!\?])\s+").Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+        bool over30 = sents.Any(s => Regex.Matches(s, @"[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*").Count > 30);
+        bool endsQ = noTags.TrimEnd().EndsWith('?');
+        var firstSent = sents.FirstOrDefault()?.ToLowerInvariant() ?? "";
+        bool timeOpen = Regex.IsMatch(firstSent, @"\b(?:năm|tháng|ngày|giờ|phút|chiều|tối|sáng|đêm|trưa|hôm\s+nay|khoảnh\s+khắc)\b");
+        var lower = noTags.ToLowerInvariant();
+        var clicheCounts = new Dictionary<string, int>
+        {
+            ["minh_chung"] = Regex.Matches(lower, @"\bminh\s+chứng\b").Count,
+            ["tam_chan_tinh"] = Regex.Matches(lower, @"\btấm\s+chân\s+tình\b").Count,
+            ["suc_manh_noi_tam"] = Regex.Matches(lower, @"\bsức\s+mạnh\s+nội\s+tâm\b").Count,
+            ["chinh_la"] = Regex.Matches(lower, @"\bchính\s+là\b").Count,
+        };
+        var initHard = svc.LastInitialViolations.Where(v => v.IsHard).Select(v => v.Category).ToList();
+        var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(script))).ToLowerInvariant();
+        int calls = svc.LastStep1Calls + svc.LastStep2Calls;
+        Console.WriteLine($"R17_1|model={selectedModelId}|group={group}|vid={vid}|src={srcType}|lang={outLang}|run={runIdx}|words={fw}|retries={svc.LastValidatorRetryCount}|initHard=[{string.Join(",", initHard)}]|calls={calls}|pubHard={svc.LastPublishedWithHardErrors}|over30={over30}|endsQ={endsQ}|timeOpen={timeOpen}|sha256={sha}");
+
+        results17.Add(new
+        {
+            Model = selectedModelId,
+            Group = group,
+            VideoId = vid,
+            Title = title,
+            SourceType = srcType,
+            OutputLanguage = outLang,
+            RunIndex = runIdx,
+            FinalWords = fw,
+            Retries = svc.LastValidatorRetryCount,
+            InitialHardCategories = initHard,
+            Calls = calls,
+            PubHard = svc.LastPublishedWithHardErrors,
+            Over30Words = over30,
+            EndsWithQuestion = endsQ,
+            OpenedWithTime = timeOpen,
+            ClichePhraseCounts = clicheCounts,
+            RawModelOutputs = svc.LastRawModelOutputs.ToList(),
+            PostProcessTrace = svc.LastPostProcessTrace.Select(t => new { t.Step, t.WordsBefore, t.WordsAfter }).ToList(),
+            RawLyrics = rawLyrics,
+            Sha256 = sha,
+            Script = script
+        });
+        return (true, script, rawLyrics);
+    }
+
+    Console.WriteLine($"=== ROUND 17 (1): NORMAL MODE MULTI-TRACK (model={selectedModelId}) ===");
+    foreach (var t in mainTracks)
+    {
+        await RunNormalOnce17("main15", t.VideoId, t.Title, t.SourceType, t.Confidence, t.RawLyrics, "Vietnamese", 1, false);
+        await Task.Delay(1500);
+    }
+    int autoAdded = 0;
+    foreach (var ac in autoCandidates)
+    {
+        if (autoAdded >= 3) break;
+        var rawAuto = ParseVttQuick17(await File.ReadAllTextAsync(ac.FilePath, Encoding.UTF8));
+        var rTry = await RunNormalOnce17("main15", ac.VideoId, ac.Title, "auto_subs", "medium", rawAuto, "Vietnamese", 1, ackReview: true);
+        if (rTry.Ok) autoAdded++;
+        await Task.Delay(1500);
+    }
+
+    var varTracks = new[]
+    {
+        ("Zzn9-ATB9aU", "Hoàng Dũng - Nàng Thơ", nangThoRaw),
+        ("HXkh7EOqcQ4", "JustaTee x Phương Ly - Thằng Điên", mainTracks[2].RawLyrics),
+        ("ddaEtFOsFeM", "Đen ft. MIN - Bài Này Chill Phết", mainTracks[8].RawLyrics),
+    };
+    foreach (var vt in varTracks)
+    {
+        for (int r = 2; r <= 3; r++)
+        {
+            await RunNormalOnce17("variance3x", vt.Item1, vt.Item2, "manual_subs", "high", vt.Item3, "Vietnamese", r, false);
+            await Task.Delay(1500);
+        }
+    }
+
+    var enTracks = new[]
+    {
+        ("yKNxeF4KMsY", "Coldplay - Yellow", yellowRaw),
+        ("Zzn9-ATB9aU", "Hoàng Dũng - Nàng Thơ", nangThoRaw),
+        ("ddaEtFOsFeM", "Đen ft. MIN - Bài Này Chill Phết", mainTracks[8].RawLyrics),
+    };
+    foreach (var et in enTracks)
+    {
+        await RunNormalOnce17("english3", et.Item1, et.Item2, "manual_subs", "high", et.Item3, "English", 1, false);
+        await Task.Delay(1500);
+    }
+
+    var outPath17_1 = Path.Combine(calDir17, $"round17_normal15_{Regex.Replace(selectedModelId, @"[^A-Za-z0-9._-]", "_")}.json");
+    await File.WriteAllTextAsync(outPath17_1, JsonSerializer.Serialize(results17, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Encoding.UTF8);
+    Console.WriteLine($"R17_1_SAVED|count={results17.Count}|path={outPath17_1}");
+}
+else if (mode == "round17-3a")
+{
+    var k17 = scope.ServiceProvider.GetRequiredService<Kernel>();
+    var ps17 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex17 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    var an17 = scope.ServiceProvider.GetRequiredService<ILyricsAnalysisService>();
+    var db17 = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var rl17 = scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptService>>();
+    var uid17 = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    var calDir17 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+
+    Console.WriteLine($"=== ROUND 17 (3A): THEME x10 LIVE (model={selectedModelId}) ===");
+    RadioScriptService.ResetVarietyHistoryForTest();
+    var tList17 = new (string Slug, string Theme, string Mood, string Style)[]
+    {
+        ("T1_breakup", "chia tay vào mùa xuân, nỗi nhớ và sự chấp nhận", "Melancholic", "Acoustic Folk"),
+        ("T2_backwork", "quay lại đi làm sau thời gian dài ở nhà chăm con", "Hopeful", "Indie Pop"),
+        ("T3_newcity", "chuyển sang thành phố mới sống một mình", "Calm", "Indie Pop"),
+        ("T4_jobloss", "mất việc và bắt đầu lại", "Warm", "Acoustic Folk"),
+        ("T5_tet", "xa gia đình ăn Tết một mình", "Intimate", "R&B Soul"),
+    };
+    var saved17_3 = new List<object>();
+    foreach (var (slug, theme, mood, style) in tList17)
+    {
+        for (int r = 1; r <= 2; r++)
+        {
+            var label = $"{slug}_r{r}";
+            var svc = new RadioScriptService(k17, ps17, ex17, an17, new FakeTrackingCreditService(500), db17, rl17);
+            var res = await svc.GenerateRadioScriptPipelineAsync(new GenerateRadioScriptRequest
+            {
+                ForceThemeOnly = true, UserTheme = theme, Mood = mood, Length = "Medium", Style = style, OutputLanguage = "Vietnamese", HostTone = "Warm"
+            }, uid17, 5);
+            var script = res.Script ?? "";
+            var noTags = Regex.Replace(script, @"\[ngắt\]", " ", RegexOptions.IgnoreCase);
+            int fw = LyricsAnalysisService.CountWords(noTags);
+            var initHard = svc.LastInitialViolations.Where(v => v.IsHard).Select(v => $"{v.Category}:{v.Message}").ToList();
+            var softCats = svc.LastSoftViolations.Select(v => v.Category).Distinct().ToList();
+            var postHard = svc.LastPostRetryViolations.Select(v => $"{v.Category}:{v.Message}").ToList();
+            var paras = Regex.Split(script.Trim(), @"\r?\n\s*\r?\n").Where(p => !string.IsNullOrWhiteSpace(p)).ToArray();
+            var sha = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(script))).ToLowerInvariant();
+            int calls = svc.LastStep1Calls + svc.LastStep2Calls;
+            Console.WriteLine($"R17_3A|model={selectedModelId}|label={label}|words={fw}|retries={svc.LastValidatorRetryCount}|calls={calls}|pubHard={svc.LastPublishedWithHardErrors}|paras={paras.Length}|opening=\"{svc.LastOpeningStyle}\"|initHard=[{string.Join(";", svc.LastInitialViolations.Where(v => v.IsHard).Select(v => v.Category))}]|soft=[{string.Join(",", softCats)}]|sha256={sha}");
+            saved17_3.Add(new
+            {
+                Model = selectedModelId,
+                Label = label,
+                Theme = theme,
+                FinalWords = fw,
+                Retries = svc.LastValidatorRetryCount,
+                Calls = calls,
+                PubHard = svc.LastPublishedWithHardErrors,
+                PostHardDetails = postHard,
+                InitialHardCategories = svc.LastInitialViolations.Where(v => v.IsHard).Select(v => v.Category).ToList(),
+                InitialHardDetails = initHard,
+                SoftCategories = softCats,
+                OpeningStyle = svc.LastOpeningStyle ?? "",
+                RawModelOutputs = svc.LastRawModelOutputs.ToList(),
+                PostProcessTrace = svc.LastPostProcessTrace.Select(t => new { t.Step, t.WordsBefore, t.WordsAfter }).ToList(),
+                Sha256 = sha,
+                Script = script
+            });
+            await Task.Delay(1500);
+        }
+    }
+    var outPath17_3 = Path.Combine(calDir17, $"round17_theme10_{Regex.Replace(selectedModelId, @"[^A-Za-z0-9._-]", "_")}.json");
+    await File.WriteAllTextAsync(outPath17_3, JsonSerializer.Serialize(saved17_3, new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), Encoding.UTF8);
+    Console.WriteLine($"R17_3A_SAVED|path={outPath17_3}");
 }
 else if (mode == "round15-4bpg")
 {
