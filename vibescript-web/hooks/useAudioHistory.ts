@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useSession } from 'next-auth/react';
 
 export interface AudioHistoryItem {
@@ -131,6 +132,7 @@ export function useAudioHistory() {
                         Authorization: `Bearer ${token}`,
                     },
                 });
+                if (handleUnauthorized401(res.status)) return;
 
                 if (res.ok) {
                     const data: AudioHistoryItem[] = await res.json();

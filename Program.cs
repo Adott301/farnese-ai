@@ -85,6 +85,23 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero,
         RoleClaimType = ClaimTypes.Role
     };
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = ctx =>
+        {
+            var logger = ctx.HttpContext.RequestServices
+                .GetRequiredService<ILoggerFactory>()
+                .CreateLogger("JwtBearerAuth");
+            logger.LogWarning(
+                ctx.Exception,
+                "JWT authentication failed for {Method} {Path}: {ErrorType} - {ErrorMessage}",
+                ctx.Request.Method,
+                ctx.Request.Path,
+                ctx.Exception.GetType().Name,
+                ctx.Exception.Message);
+            return Task.CompletedTask;
+        }
+    };
 });
 
 builder.Services.AddAuthorization();

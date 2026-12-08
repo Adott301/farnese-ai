@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useSession } from 'next-auth/react';
 
 /* ──────────────────────────────────────────────────────
@@ -254,6 +255,7 @@ export function useRecentProjects() {
                         Authorization: `Bearer ${token}`,
                     },
                 });
+                if (handleUnauthorized401(res.status)) return;
 
                 if (res.ok) {
                     const data: BackendProjectDto[] = await res.json();

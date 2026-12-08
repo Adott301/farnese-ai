@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useSession } from 'next-auth/react';
 import { useCredits } from '@/ui/CreditContext';
 import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
@@ -51,7 +52,10 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
             signal: controller.signal,
             headers: { Authorization: `Bearer ${token}` },
         })
-            .then((res) => (res.ok ? res.json() : []))
+            .then((res) => {
+                if (handleUnauthorized401(res.status)) return [];
+                return res.ok ? res.json() : [];
+            })
             .then((data: VoiceOption[]) => {
                 if (!Array.isArray(data)) return;
                 setVoices(data);

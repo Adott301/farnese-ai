@@ -1,3 +1,5 @@
+import { handleUnauthorized401 } from './handleUnauthorized';
+
 export async function readApiErrorWithCreditCheck(
     res: Response,
     fallback: string,
@@ -22,6 +24,7 @@ export async function readApiErrorWithCreditCheck(
     }
 
     if (res.status === 401) {
+        handleUnauthorized401(401);
         return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
     }
 

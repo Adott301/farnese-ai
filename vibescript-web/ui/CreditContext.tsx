@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { AlertTriangle, Crown, X } from 'lucide-react';
 
 interface CreditToastState {
@@ -50,6 +51,7 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
                     Authorization: `Bearer ${token}`,
                 },
             });
+            if (handleUnauthorized401(res.status)) return null;
             if (!res.ok) return null;
             const data = await res.json();
             const val = data.credits ?? data.Credits;

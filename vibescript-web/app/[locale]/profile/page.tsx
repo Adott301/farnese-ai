@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { radioScriptOptions } from '@/hooks/useRadioScript';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 
 interface VoiceOption {
     voiceId: string;
@@ -120,7 +121,10 @@ export default function ProfileSettingsPage() {
             signal: controller.signal,
             headers: { Authorization: `Bearer ${token}` },
         })
-            .then((res) => (res.ok ? res.json() : []))
+            .then((res) => {
+                if (handleUnauthorized401(res.status)) return [];
+                return res.ok ? res.json() : [];
+            })
             .then((data: VoiceOption[]) => {
                 if (Array.isArray(data)) {
                     setVoices(data);
@@ -163,6 +167,7 @@ export default function ProfileSettingsPage() {
             signal: controller.signal,
         })
             .then(async (res) => {
+                if (handleUnauthorized401(res.status)) return null;
                 if (!res.ok) return null;
                 return res.json();
             })
@@ -274,6 +279,7 @@ export default function ProfileSettingsPage() {
 
             const data = await res.json().catch(() => null);
             if (!res.ok) {
+                if (handleUnauthorized401(res.status)) return;
                 throw new Error(data?.message || (isVi ? 'Không thể tải ảnh lên.' : 'Failed to upload avatar.'));
             }
 
