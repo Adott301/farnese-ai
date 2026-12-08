@@ -38,8 +38,8 @@ export const authOptions: NextAuthOptions = {
                     }
 
                     const data = await res.json();
-                    console.log('[NextAuth][authorize] Backend login response:', data);
-                    const backendToken = data.token ?? data.Token ?? data.accessToken ?? data.AccessToken;
+                    console.log('Backend Login Response:', data);
+                    const backendToken = data.token || data.accessToken || data.Token || data.AccessToken;
                     if (data && backendToken) {
                         return {
                             id: data.userId ?? data.UserId ?? data.id,
@@ -111,9 +111,9 @@ export const authOptions: NextAuthOptions = {
                     }
 
                     const data = await res.json();
-                    console.log('[NextAuth][signIn] Backend google-login response:', data);
+                    console.log('Backend Login Response:', data);
 
-                    const backendToken = data?.token ?? data?.Token ?? data?.accessToken ?? data?.AccessToken;
+                    const backendToken = data?.token || data?.accessToken || data?.Token || data?.AccessToken;
                     if (data && backendToken) {
                         user.id = data.userId ?? data.UserId ?? data.id ?? user.id;
                         user.role = data.role ?? data.Role ?? 'Free';
@@ -170,8 +170,8 @@ export const authOptions: NextAuthOptions = {
 
                     if (res.ok) {
                         const data = await res.json();
-                        console.log('[NextAuth][jwt] Backend google-login response:', data);
-                        const backendToken = data.token ?? data.Token ?? data.accessToken ?? data.AccessToken;
+                        console.log('Backend Login Response:', data);
+                        const backendToken = data.token || data.accessToken || data.Token || data.AccessToken;
                         if (backendToken) {
                             token.accessToken = backendToken;
                             if (user) {
