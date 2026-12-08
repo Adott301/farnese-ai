@@ -51,3 +51,32 @@
 2. **Nếu gặp `503 AI_BUSY` / `504 AI_TIMEOUT`:** xác nhận Gemini 429/503 hoặc vượt trần `90s`; thông báo người dùng **chưa bị trừ credit** và thử lại sau ít phút. Nếu xảy ra hàng loạt, kiểm tra quota Gemini hoặc tạm đổi `Gemini__Step2ModelId`.
 3. **Nếu gặp `500 INTERNAL_ERROR`:** tra log theo `RequestId` (`HttpContext.TraceIdentifier`). Nếu lỗi xảy ra sau bước trừ credit, kiểm tra xem hệ thống đã tự hoàn chưa (`RefundCreditsAsync`); nếu chưa, hoàn thủ công và kiểm tra DB/mạng.
 4. **Nếu gặp `422 SOURCE_NOT_AVAILABLE` / `LYRICS_UNRELIABLE`:** hướng dẫn người dùng chuyển sang tab **Nhập tay**, dán đúng lời bài hát và bấm tạo lại (không mất credit).
+
+## 6. Cấu hình Timeout cho Reverse Proxy & Load Balancer (`> 120s`)
+Thời gian xử lý AI tối đa trong kịch bản `Step 2 503` (5 attempts + backoff) đo được là **`88.3s`** (bị chặn trần tổng ở **`90s`** bởi `Radio:RequestTimeoutSeconds`). Mọi lớp đứng trước Kestrel (`KeepAliveTimeout = 130s` mặc định) phải đặt timeout **`> 120s`** để không trả `504 Gateway Timeout` giả trước khi backend kịp trả `503 AI_BUSY` hoặc `504 AI_TIMEOUT`:
+
+- **Nginx (tệp mẫu [deploy/nginx/vibescript-api.conf](file:///c:/Users/PC/VibeScript.Api/deploy/nginx/vibescript-api.conf)):**
+  - Mặc định của Nginx là `60s` (`proxy_read_timeout`). Phải đặt tối thiểu **`150s`**:
+    ```nginx
+    proxy_connect_timeout 15s;
+    proxy_send_timeout    150s;
+    proxy_read_timeout    150s;
+    send_timeout          150s;
+    ```
+- **AWS Application Load Balancer (ALB) / Cloud Load Balancer:**
+  - Mặc định của AWS ALB là `60s`. Tăng **Idle timeout** lên tối thiểu **`130s`** (khuyến nghị `150s`):
+    ```bash
+    aws elbv2 modify-load-balancer-attributes \
+      --load-balancer-arn "<ALB_ARN>" \
+      --attributes Key=idle_timeout.timeout_seconds,Value=150
+    ```
+- **Docker / Kestrel:**
+  - Kestrel mặc định giữ `KeepAliveTimeout = 130s` (`> 120s`). Nếu chạy container, không đặt healthcheck hoặc proxy nội bộ với timeout `< 130s`, và giữ `Radio__RequestTimeoutSeconds=90` trong biến môi trường container:
+    ```yaml
+    services:
+      vibescript-api:
+        environment:
+          ASPNETCORE_ENVIRONMENT: Beta
+          Radio__RequestTimeoutSeconds: "90"
+    ```
+- **Cloudflare / Managed PaaS:** Cloudflare Free/Pro có giới hạn origin read timeout `100s` (đủ cho trần `90s`, nhưng sát biên); nếu dùng Cloudflare phía trước API, cần giữ `Radio__RequestTimeoutSeconds=90` hoặc trỏ `NEXT_PUBLIC_API_URL` qua origin/ALB có `idle_timeout >= 150s`.
