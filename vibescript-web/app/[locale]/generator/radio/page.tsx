@@ -517,24 +517,35 @@ export default function RadioScriptPage() {
                     return;
                 }
 
-                if (response.status === 422 && (errJson?.code === 'SENSITIVE_CONTENT' || errJson?.code === 'SOURCE_NOT_AVAILABLE')) {
+                if (response.status === 422 && errJson?.code === 'SENSITIVE_CONTENT') {
                     const resources = Array.isArray(errJson?.supportResources)
                         ? errJson.supportResources.filter((r: unknown) => typeof r === 'string' && r.trim().length > 0)
                         : [];
-                    const fullMsg = resources.length > 0
-                        ? `${errJson.message}\n${resources.join(' • ')}`
-                        : (errJson.message || tRadio('apiError'));
-                    setRadioError(fullMsg);
+                    const baseMsg = tRadio('sensitiveContentError');
+                    setRadioError(resources.length > 0 ? `${baseMsg}\n${resources.join(' • ')}` : baseMsg);
                     refreshCredits();
                     return;
                 }
 
-                if (
-                    errJson?.code === 'AI_BUSY' ||
-                    errJson?.code === 'AI_TIMEOUT' ||
-                    response.status === 503 ||
-                    response.status === 504
-                ) {
+                if (response.status === 422 && errJson?.code === 'SOURCE_NOT_AVAILABLE') {
+                    setRadioError(tRadio('sourceNotAvailableError'));
+                    refreshCredits();
+                    return;
+                }
+
+                if (response.status === 400 && errJson?.code === 'THEME_MODE_DISABLED') {
+                    setRadioError(tRadio('themeModeDisabledError'));
+                    refreshCredits();
+                    return;
+                }
+
+                if (errJson?.code === 'AI_TIMEOUT' || response.status === 504) {
+                    setRadioError(tRadio('aiTimeoutError'));
+                    refreshCredits();
+                    return;
+                }
+
+                if (errJson?.code === 'AI_BUSY' || response.status === 503) {
                     setRadioError(tRadio('aiBusyError'));
                     refreshCredits();
                     return;

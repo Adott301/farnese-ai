@@ -43,7 +43,11 @@
     "noCreditDeductedNotice": "Bạn chưa bị trừ credit.",
     "missingThemeAlert": "Vui lòng nhập chủ đề chung trước khi tạo kịch bản.",
     "aiBusyError": "Hệ thống đang bận. Bạn chưa bị trừ credit, hãy thử lại sau ít phút.",
-    "internalError": "Đã có lỗi hệ thống. Vui lòng thử lại sau."
+    "internalError": "Đã có lỗi hệ thống. Vui lòng thử lại sau.",
+    "aiTimeoutError": "Hệ thống phản hồi quá lâu. Bạn chưa bị trừ credit, hãy thử lại sau ít phút.",
+    "sourceNotAvailableError": "Nguồn phụ đề tự động hoặc nhận dạng giọng nói hiện tạm tắt trong phiên bản beta. Vui lòng chuyển sang tab nhập tay và dán lời bài hát đúng để tiếp tục.",
+    "sensitiveContentError": "Nội dung này đề cập đến cảm xúc rất nặng nề hoặc tổn thương bản thân. Bạn không phải đối mặt một mình — nếu bạn đang gặp nguy hiểm, hãy liên hệ số khẩn cấp địa phương hoặc một người thân tin cậy.",
+    "themeModeDisabledError": "Chế độ viết theo chủ đề chung hiện đang tạm tắt trong phiên bản beta."
   },
   "Sidebar": {
     "create": "Tạo mới",

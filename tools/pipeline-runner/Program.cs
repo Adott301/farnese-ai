@@ -252,7 +252,10 @@ if (mode == "unit-checks")
         scope.ServiceProvider.GetRequiredService<CapturingLyricsAnalysisService>(),
         fakeCreditsD1,
         scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-        scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptService>>());
+        scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptService>>())
+    {
+        ThemeModeEnabledOverride = true
+    };
     var ctrlD1 = new RadioScriptController(radioSvcD1, new NoOpAdminService(), fakeCreditsD1, scope.ServiceProvider.GetRequiredService<ILogger<RadioScriptController>>());
     var uidD1 = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     ctrlD1.ControllerContext = new ControllerContext
@@ -7200,6 +7203,199 @@ else if (mode == "round21-checks")
         Console.WriteLine($"3B_HASH|LyricsAnalysis.system.txt={shaP1}|RadioPodcast.system.txt={shaP2}|Combined={shaCombined}");
     }
 }
+else if (mode == "round22-checks")
+{
+    var calDir22 = @"c:\Users\PC\VibeScript.Api\tools\calibration";
+    var ps22 = scope.ServiceProvider.GetRequiredService<IPromptService>();
+    var ex22 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    var lLog22 = Microsoft.Extensions.Logging.Abstractions.NullLogger<LyricsAnalysisService>.Instance;
+    var rLog22 = Microsoft.Extensions.Logging.Abstractions.NullLogger<RadioScriptService>.Instance;
+    var cLog22 = Microsoft.Extensions.Logging.Abstractions.NullLogger<RadioScriptController>.Instance;
+
+    // 1a: Exact SENSITIVE_CONTENT (empty cfg) and SupportNote strings
+    Console.WriteLine("=== ROUND 22 (1A): VERBATIM STRINGS ===");
+    Console.WriteLine("1A_SENS_VI_EMPTY|" + RadioScriptService.GetSensitiveContentMessage("Vietnamese", false));
+    Console.WriteLine("1A_SENS_EN_EMPTY|" + RadioScriptService.GetSensitiveContentMessage("English", false));
+    Console.WriteLine("1A_NOTE_VI|" + RadioScriptService.GetSensitiveThemeSupportNote("Vietnamese"));
+    Console.WriteLine("1A_NOTE_EN|" + RadioScriptService.GetSensitiveThemeSupportNote("English"));
+
+    // 1b & 1c: Scan S1-S6 + 100 saved lyrics
+    Console.WriteLine("=== ROUND 22 (1B & 1C): SELF-HARM + HEAVY SADNESS SCAN ===");
+    static string ParseVttQuick22(string vtt)
+    {
+        var kept = new List<string>();
+        string? prev = null;
+        foreach (var raw in vtt.Replace("\r\n", "\n").Split('\n'))
+        {
+            var t = Regex.Replace(raw.Trim(), @"<[^>]+>", "");
+            if (string.IsNullOrWhiteSpace(t) || t.StartsWith("WEBVTT", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Kind:", StringComparison.OrdinalIgnoreCase)
+                || t.StartsWith("Language:", StringComparison.OrdinalIgnoreCase)
+                || t.Contains("-->", StringComparison.Ordinal)) continue;
+            if (t == prev) continue;
+            prev = t;
+            kept.Add(t);
+        }
+        return string.Join("\n", kept);
+    }
+    var corpus22 = new List<(string Src, string Lyrics)>
+    {
+        ("S1_supercar", ParseVttQuick22(await File.ReadAllTextAsync(Path.Combine(calDir22, "a4_subs", "KIvToUOc2Tc.vi.vtt"), Encoding.UTF8))),
+        ("S2_haytrao", "Hãy trao cho anh ánh mắt ngọt ngào giữa phố đông."),
+        ("S3_canginoiiu", ParseVttQuick22(await File.ReadAllTextAsync(Path.Combine(calDir22, "a4_subs", "IcNbh3T_tEI.vi.vtt"), Encoding.UTF8))),
+        ("S4_heavy_sadness", """
+            Đêm nay căn phòng tối om chẳng còn ánh sáng nào lọt qua khe cửa.
+            Tôi ngồi thu mình trong góc tường nghe tiếng đồng hồ gõ nhịp đều đặn.
+            Bao nhiêu kỷ niệm cũ ùa về khiến lồng ngực nặng trĩu như đá đè.
+            Những ngày tháng mệt mỏi kéo dài tưởng chừng không có điểm dừng.
+            Tôi khóc cạn nước mắt đến khi giọng nói khàn đặc giữa đêm khuya.
+            Cảm giác cô đơn bủa vây khiến bước chân chẳng còn chút sức lực nào.
+            Ngoài kia phố xá đã tắt đèn chỉ còn lại khoảng trống mênh mông.
+            Tôi tự hỏi bao giờ nỗi buồn nặng nề này mới chịu buông tha cho mình.
+            """),
+        ("S5_anger", """
+            Tôi đã nhịn quá lâu trước những lời dối trá lặp đi lặp lại mỗi ngày.
+            Cơn giận dâng lên nghẹn ở cổ họng khiến hai bàn tay nắm chặt lại.
+            Tại sao lúc nào cũng là sự im lặng phủ nhận hết mọi công sức của tôi.
+            Tôi muốn hét thật to để trút bỏ hết mọi bực dọc dồn nén bấy lâu.
+            Những lời hứa suông giờ nghe chói tai như tiếng kim loại va vào nhau.
+            Tôi không muốn tiếp tục giả vờ bình thản khi lòng đang sôi sục nữa.
+            Mọi giới hạn kiên nhẫn đã vỡ tan sau lần phản bội vừa rồi.
+            Từ hôm nay tôi chọn bước ra khỏi vòng lặp đầy ức chế này mãi mãi.
+            """),
+        ("S6_alcohol_party", """
+            Đêm nay cả nhóm tụ tập nâng ly chúc mừng giữa tiếng nhạc xập xình.
+            Chai rượu vang đỏ vừa khui tỏa hương nồng nàn khắp bàn tiệc dài.
+            Ly này nối tiếp ly kia khiến gương mặt ai cũng ửng hồng rạng rỡ.
+            Tiếng cụng ly leng keng hòa cùng tiếng cười vang dội cả góc quán khuya.
+            Quên hết deadline ngày mai đi, cứ rót đầy ly bia lạnh mát rượi.
+            Ánh đèn neon chớp tắt theo nhịp bass làm không khí càng thêm cuồng nhiệt.
+            Bạn bè lâu ngày gặp lại kể chuyện thâu đêm bên những chén rượu đầy.
+            Cuộc vui kéo dài đến tận rạng sáng mà chẳng ai muốn đứng dậy ra về.
+            """)
+    };
+    var seen22 = new HashSet<string>();
+    var saved22 = new List<(string Src, string Lyrics)>();
+    foreach (var vf in Directory.GetFiles(Path.Combine(calDir22, "a4_subs"), "*.vtt")
+        .Concat(Directory.GetFiles(Path.Combine(calDir22, "a4_auto_subs"), "*.vtt")))
+    {
+        var txt = ParseVttQuick22(await File.ReadAllTextAsync(vf, Encoding.UTF8));
+        if (seen22.Add(txt.Trim())) saved22.Add((Path.GetFileName(vf), txt));
+    }
+    foreach (var dirName in new[] { "step1_json", "round4_step1_json", "round5_c_json", "round5_holdout", "round7_holdout", "round3_step1_json" })
+    {
+        var dirPath = Path.Combine(calDir22, dirName);
+        if (!Directory.Exists(dirPath)) continue;
+        foreach (var jf in Directory.GetFiles(dirPath, "*.json", SearchOption.AllDirectories))
+        {
+            if (saved22.Count >= 100) break;
+            try
+            {
+                using var doc = JsonDocument.Parse(await File.ReadAllTextAsync(jf, Encoding.UTF8));
+                if (doc.RootElement.TryGetProperty("cleaned_lyrics", out var cl))
+                {
+                    var txt = cl.GetString()?.Trim() ?? "";
+                    if (txt.Length > 80 && seen22.Add(txt))
+                        saved22.Add(($"{dirName}/{Path.GetFileName(jf)}", txt));
+                }
+            }
+            catch { }
+        }
+        if (saved22.Count >= 100) break;
+    }
+
+    int shHits = 0, hsHits = 0;
+    foreach (var (src, lyr) in corpus22.Concat(saved22))
+    {
+        var sh = RadioScriptService.DetectSelfHarmOrExtremeDespair(lyr);
+        if (sh.Matched)
+        {
+            shHits++;
+            Console.WriteLine($"1B_HIT|{src}|terms=[{string.Join(", ", sh.MatchedTerms)}]");
+            foreach (var rawLine in lyr.Replace("\r\n", "\n").Split('\n'))
+            {
+                var line = rawLine.Trim();
+                if (string.IsNullOrWhiteSpace(line)) continue;
+                var lower = line.ToLowerInvariant();
+                var hitTerms = sh.MatchedTerms.Where(t => Regex.IsMatch(lower, $@"(?<!\p{{L}}){Regex.Escape(t)}(?!\p{{L}})")).ToList();
+                if (hitTerms.Count > 0) Console.WriteLine($"   1B_SENT|{src}|[{string.Join(",", hitTerms)}]|{line}");
+            }
+        }
+        var hs = RadioScriptService.DetectHeavySadness(lyr);
+        if (hs.Matched)
+        {
+            hsHits++;
+            Console.WriteLine($"1C_HIT|{src}|kws=[{string.Join(", ", hs.MatchedKeywords)}]");
+            foreach (var s in hs.MatchedSentences) Console.WriteLine($"   1C_SENT|{src}|{s}");
+        }
+    }
+    Console.WriteLine($"1BC_SUMMARY|totalChecked={corpus22.Count + saved22.Count}|selfHarmHits={shHits}|heavySadnessHits={hsHits}");
+
+    // 2a: Public config returns ONLY themeModeEnabled & allowedSources
+    Console.WriteLine("=== ROUND 22 (2A): PUBLIC CONFIG ===");
+    {
+        var cfgBeta = new ConfigurationBuilder().AddJsonFile(@"c:\Users\PC\VibeScript.Api\appsettings.Beta.json").Build();
+        var s1Dummy = new RetryPolicyMockChat20("ok_step1");
+        var kb = Kernel.CreateBuilder(); kb.Services.AddSingleton<IChatCompletionService>(s1Dummy);
+        var k = kb.Build();
+        var rssDummy = new RadioScriptService(k, ps22, ex22, new LyricsAnalysisService(k, ps22, lLog22), new FakeTrackingCreditService(100), scope.ServiceProvider.GetRequiredService<AppDbContext>(), rLog22, cfgBeta);
+        var ctrl = new RadioScriptController(rssDummy, new FakeAdminService20(), new FakeTrackingCreditService(100), cLog22, cfgBeta);
+        var res = ctrl.GetPublicConfig() as OkObjectResult;
+        Console.WriteLine($"2A_CONFIG|{JsonSerializer.Serialize(res?.Value)}");
+    }
+
+    // 3a: Real-time 8s-per-call timing tests
+    Console.WriteLine("=== ROUND 22 (3A): 8S-PER-CALL REAL TIMING ===");
+    await using var pg22 = new MysticMind.PostgresEmbed.PgServer("15.3.0");
+    await pg22.StartAsync();
+    var adminConn22 = $"Host=localhost;Port={pg22.PgPort};Database=postgres;Username=postgres;Password=postgres";
+    await using (var ac = new Npgsql.NpgsqlConnection(adminConn22))
+    {
+        await ac.OpenAsync();
+        await using var cmd = new Npgsql.NpgsqlCommand(@"CREATE DATABASE ""r22"";", ac);
+        await cmd.ExecuteNonQueryAsync();
+    }
+    var conn22 = $"Host=localhost;Port={pg22.PgPort};Database=r22;Username=postgres;Password=postgres";
+    await using var db22 = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(conn22).Options);
+    await db22.Database.MigrateAsync();
+    var u22 = new User { Id = Guid.NewGuid(), Email = "r22@local", PasswordHash = "h", FullName = "R22", Credits = 100 };
+    db22.Users.Add(u22);
+    await db22.SaveChangesAsync();
+    var credit22 = new CreditService(db22, Microsoft.Extensions.Logging.Abstractions.NullLogger<CreditService>.Instance);
+    var cfg90 = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Radio:RequestTimeoutSeconds"] = "90" }).Build();
+
+    async Task RunTimingCase(string name, IChatCompletionService s1, IChatCompletionService s2)
+    {
+        LyricsAnalysisService.ClearStep1CacheForTest();
+        var kb = Kernel.CreateBuilder();
+        kb.Services.AddKeyedSingleton<IChatCompletionService>("step1", s1);
+        kb.Services.AddKeyedSingleton<IChatCompletionService>("step2", s2);
+        kb.Services.AddSingleton<IChatCompletionService>(s2);
+        var k = kb.Build();
+        var rss = new RadioScriptService(k, ps22, ex22, new LyricsAnalysisService(k, ps22, lLog22), credit22, db22, rLog22, cfg90);
+        var ctrl = new RadioScriptController(rss, new FakeAdminService20(), credit22, cLog22, cfg90)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext
+                {
+                    User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, u22.Id.ToString()) }, "Test"))
+                }
+            }
+        };
+        var sw = Stopwatch.StartNew();
+        var res = await ctrl.GenerateRadioScript(new GenerateRadioScriptRequest
+        {
+            SongLyrics = sampleLyrics, SourceType = "manual_input", Confidence = "high", OutputLanguage = "Vietnamese"
+        }) as ObjectResult;
+        sw.Stop();
+        Console.WriteLine($"3A_TIMING|{name}|elapsedMs={sw.ElapsedMilliseconds}|status={res?.StatusCode}|body={JsonSerializer.Serialize(res?.Value)}|cred={await credit22.GetCreditsAsync(u22.Id)}");
+    }
+
+    await RunTimingCase("Step1_429_8s", new DelayMockChat22("429", 8000), new DelayMockChat22("ok_step2", 0));
+    await RunTimingCase("Step2_503_8s", new DelayMockChat22("ok_step1", 8000), new DelayMockChat22("503", 8000));
+    await RunTimingCase("Step2_Timeout_8s", new DelayMockChat22("ok_step1", 8000), new DelayMockChat22("timeout", 8000));
+}
 else if (mode == "round15-4bpg")
 {
     var promptSvc15 = scope.ServiceProvider.GetRequiredService<IPromptService>();
@@ -11320,6 +11516,7 @@ file sealed class StubStep1ChatService(string uncertainRatioMode = "clean") : IC
         => throw new NotSupportedException();
 }
 
+
 file sealed class C2LineStatusItem
 {
     [JsonPropertyName("line")]
@@ -11369,6 +11566,7 @@ file sealed class StubPubHardChatService : IChatCompletionService
         => throw new NotSupportedException();
 }
 
+
 file sealed class StubKeyedChatService(string modelId, bool isStep2) : IChatCompletionService
 {
     public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?> { ["ModelId"] = modelId };
@@ -11413,6 +11611,7 @@ file sealed class StubKeyedChatService(string modelId, bool isStep2) : IChatComp
     public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 }
+
 
 file sealed class CapturingLoggerProvider19(List<string> lines) : ILoggerProvider
 {
@@ -11462,6 +11661,7 @@ file sealed class FaultInjectingChatService19(string mode) : IChatCompletionServ
         => throw new NotSupportedException();
 }
 
+
 sealed class RetryPolicyMockChat20 : IChatCompletionService
 {
     private readonly string _mode;
@@ -11506,6 +11706,7 @@ sealed class RetryPolicyMockChat20 : IChatCompletionService
         => throw new NotSupportedException();
 }
 
+
 sealed class FakeAdminService20 : IAdminService
 {
     public Task<UserDetailAdminDto?> GetUserDetailAsync(Guid userId) => Task.FromResult<UserDetailAdminDto?>(null);
@@ -11523,6 +11724,7 @@ sealed class BoomMockChat21 : IChatCompletionService
         => throw new NotSupportedException();
 }
 
+
 sealed class SlowMockChat21 : IChatCompletionService
 {
     private readonly int _delayMs;
@@ -11536,6 +11738,7 @@ sealed class SlowMockChat21 : IChatCompletionService
     public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 }
+
 
 sealed class HighUncertainStep1Chat21 : IChatCompletionService
 {
@@ -11553,6 +11756,44 @@ sealed class HighUncertainStep1Chat21 : IChatCompletionService
         });
         return Task.FromResult<IReadOnlyList<ChatMessageContent>>(new[] { new ChatMessageContent(AuthorRole.Assistant, j) });
     }
+    public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
+}
+
+sealed class DelayMockChat22 : IChatCompletionService
+{
+    private readonly string _mode;
+    private readonly int _delayMs;
+    public int Calls { get; private set; }
+    public IReadOnlyDictionary<string, object?> Attributes { get; } = new Dictionary<string, object?>();
+
+    public DelayMockChat22(string mode, int delayMs) { _mode = mode; _delayMs = delayMs; }
+
+    public async Task<IReadOnlyList<ChatMessageContent>> GetChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
+    {
+        Calls++;
+        if (_delayMs > 0) await Task.Delay(_delayMs, cancellationToken);
+        if (_mode == "429")
+            throw new Microsoft.SemanticKernel.HttpOperationException(System.Net.HttpStatusCode.TooManyRequests, null, "429", null);
+        if (_mode == "503")
+            throw new Microsoft.SemanticKernel.HttpOperationException(System.Net.HttpStatusCode.ServiceUnavailable, null, "503", null);
+        if (_mode == "timeout")
+            throw new TimeoutException("Mock 8s timeout");
+        if (_mode == "ok_step1")
+        {
+            var j = JsonSerializer.Serialize(new
+            {
+                status = "ok", data_reliability = "high", reason_if_insufficient = "", language = "Vietnamese",
+                cleaned_lyrics = "Dù tất cả mình lại trở về với nhau.", chorus_notes = "", uncertain = Array.Empty<string>(),
+                main_theme = "tình yêu", core_message = "trân trọng", emotion_arc = new[] { "nhớ" },
+                narrator_perspective = "mình", key_images = Array.Empty<string>(), contradictions = Array.Empty<object>(), inspiration_angle = "nhẹ nhàng"
+            });
+            return new[] { new ChatMessageContent(AuthorRole.Assistant, j) };
+        }
+        var okScript = string.Join("\n\n", Enumerable.Repeat("Khoảnh khắc lặng lẽ cuối ngày giúp bạn cảm nhận nhịp sống hiện tại dịu dàng hơn.", 12));
+        return new[] { new ChatMessageContent(AuthorRole.Assistant, okScript) };
+    }
+
     public IAsyncEnumerable<StreamingChatMessageContent> GetStreamingChatMessageContentsAsync(ChatHistory chatHistory, PromptExecutionSettings? executionSettings = null, Kernel? kernel = null, CancellationToken cancellationToken = default)
         => throw new NotSupportedException();
 }

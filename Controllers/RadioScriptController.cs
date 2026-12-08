@@ -37,12 +37,10 @@ public class RadioScriptController : ControllerBase
     public IActionResult GetPublicConfig()
     {
         var themeModeEnabled = bool.TryParse(_configuration?["Radio:ThemeModeEnabled"], out var enabled) && enabled;
-        var gateMode = (_configuration?["Radio:GateMode"] ?? "Legacy").Trim();
         var allowedSources = _configuration?.GetSection("Radio:AllowedSources").Get<string[]>() ?? Array.Empty<string>();
         return Ok(new
         {
             themeModeEnabled,
-            gateMode,
             allowedSources
         });
     }

@@ -40,7 +40,11 @@
     "outputTitle": "Radio Script Preview",
     "outputPlaceholder": "Your radio script will appear here, complete with pacing cues...",
     "aiBusyError": "The system is busy. No credits were deducted; please try again in a few minutes.",
-    "internalError": "A system error occurred. Please try again later."
+    "internalError": "A system error occurred. Please try again later.",
+    "aiTimeoutError": "The system took too long to respond. No credits were deducted; please try again in a few minutes.",
+    "sourceNotAvailableError": "Auto-captions and speech-to-text sources are temporarily disabled in beta. Please switch to the manual input tab and paste accurate lyrics to continue.",
+    "sensitiveContentError": "This content mentions very heavy feelings or self-harm. You don't have to face it alone — if you are in immediate danger, please contact your local emergency number or a trusted loved one.",
+    "themeModeDisabledError": "General theme mode is temporarily disabled in beta."
   },
   "Sidebar": {
     "create": "Create",

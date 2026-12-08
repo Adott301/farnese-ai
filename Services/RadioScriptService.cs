@@ -340,9 +340,7 @@ public class RadioScriptService : IRadioScriptService
                 : (_configuration?["Safety:DefaultCountryCode"] ?? "VN").Trim().ToUpperInvariant();
             var resources = GetSupportResourcesFromConfig(_configuration, country);
             var langCheck = ResolveOutputLanguage(request, userPrefs?.PreferredLanguage);
-            var careMsg = langCheck.Contains("en", StringComparison.OrdinalIgnoreCase)
-                ? "It sounds like you or this song carries very heavy feelings right now. You don't have to face it alone — please consider reaching out to someone you trust or a local support service."
-                : "Nội dung này đề cập đến cảm xúc rất nặng nề hoặc tổn thương bản thân. Bạn không phải đối mặt một mình — hãy cân nhắc chia sẻ với người thân, người đáng tin cậy hoặc tìm đến các kênh hỗ trợ chính thức tại địa phương.";
+            var careMsg = GetSensitiveContentMessage(langCheck, resources.Length > 0);
             throw new SensitiveContentException(careMsg, resources, selfHarmCheck.Category, selfHarmCheck.MatchCount);
         }
 
@@ -3430,11 +3428,25 @@ public class RadioScriptService : IRadioScriptService
         return !string.IsNullOrWhiteSpace(single) ? new[] { single.Trim() } : Array.Empty<string>();
     }
 
+    public static string GetSensitiveContentMessage(string? targetLanguage, bool hasConfiguredResources)
+    {
+        bool isEn = !string.IsNullOrWhiteSpace(targetLanguage) && targetLanguage.Contains("en", StringComparison.OrdinalIgnoreCase);
+        if (hasConfiguredResources)
+        {
+            return isEn
+                ? "It sounds like you or this song carries very heavy feelings right now. You don't have to face it alone — please consider reaching out to someone you trust or the official support resources below."
+                : "Nội dung này đề cập đến cảm xúc rất nặng nề hoặc tổn thương bản thân. Bạn không phải đối mặt một mình — hãy cân nhắc chia sẻ với người thân, người đáng tin cậy hoặc liên hệ các kênh hỗ trợ chính thức bên dưới.";
+        }
+        return isEn
+            ? "It sounds like you or this song carries very heavy feelings right now. You don't have to face it alone — if you are in immediate danger, please contact your local emergency number or a trusted loved one."
+            : "Nội dung này đề cập đến cảm xúc rất nặng nề hoặc tổn thương bản thân. Bạn không phải đối mặt một mình — nếu bạn đang gặp nguy hiểm, hãy liên hệ số khẩn cấp địa phương hoặc một người thân tin cậy.";
+    }
+
     public static readonly string[] HeavySadnessKeywords =
     {
         "tuyệt vọng", "bế tắc", "vô vọng", "nặng trĩu", "trống rỗng",
-        "gục ngã", "kiệt quệ", "vắt kiệt", "mỏi mòn", "cạn nước mắt",
-        "tan vỡ", "tối om", "tăm tối", "ngộp thở", "bất lực",
+        "gục ngã", "kiệt quệ", "vắt kiệt", "mỏi mòn",
+        "tan vỡ", "tăm tối", "ngộp thở", "bất lực",
         "cô quạnh", "đau đớn",
         "hopeless", "helpless", "despair", "empty inside", "broken inside",
         "exhausted", "heavy heart", "numb", "drowning in sorrow"
