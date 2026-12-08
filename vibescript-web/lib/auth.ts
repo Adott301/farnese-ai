@@ -111,7 +111,7 @@ export const authOptions: NextAuthOptions = {
                     }
 
                     const data = await res.json();
-                    console.log('Backend Login Response:', data);
+                    console.log('Google SignIn Response:', data);
 
                     const backendToken = data?.token || data?.accessToken || data?.Token || data?.AccessToken;
                     if (data && backendToken) {

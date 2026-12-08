@@ -55,7 +55,8 @@ public class AuthController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            _logger.LogError(ex, "InvalidOperationException trong GoogleLogin ({Email}): {Inner}", request.Email, ex.InnerException?.Message);
+            return BadRequest(new { message = ex.InnerException?.Message ?? ex.Message });
         }
         catch (Exception ex)
         {
@@ -86,7 +87,8 @@ public class AuthController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            _logger.LogError(ex, "InvalidOperationException trong GoogleLogin ({Email}): {Inner}", request.Email, ex.InnerException?.Message);
+            return BadRequest(new { message = ex.InnerException?.Message ?? ex.Message });
         }
         catch (Exception ex)
         {
@@ -117,7 +119,8 @@ public class AuthController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            _logger.LogError(ex, "InvalidOperationException trong GoogleLogin ({Email}): {Inner}", request.Email, ex.InnerException?.Message);
+            return BadRequest(new { message = ex.InnerException?.Message ?? ex.Message });
         }
         catch (Exception ex)
         {
