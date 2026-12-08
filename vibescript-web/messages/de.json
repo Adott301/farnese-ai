@@ -268,7 +268,8 @@
     "errorExtractGeneric": "Inhalt konnte nicht extrahiert werden. Bitte später erneut versuchen.",
     "errorUnsupportedFormat": "Dateiformat nicht unterstützt. Bitte Video/Audio (MP4, MP3...) oder Dokument (PDF, TXT...) wählen.",
     "errorFileTooLargeMedia": "Audiodatei überschreitet maximal 50MB. Bitte eine kleinere Datei wählen.",
-    "errorFileTooLargeDoc": "Dokumentdatei überschreitet maximal 10MB."
+    "errorFileTooLargeDoc": "Dokumentdatei überschreitet maximal 10MB.",
+    "errorSourceNotAvailable": "YouTube temporarily blocked automated extraction from this IP (bot check). Please switch to the Manual Input tab and paste the lyrics to continue."
   },
   "MusicPicker": {
     "title": "Hintergrundmusik-Bibliothek",

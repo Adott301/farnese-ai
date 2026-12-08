@@ -894,6 +894,13 @@ public class LyricsExtractionService : ILyricsExtractionService
             throw new InvalidOperationException("Link không được hỗ trợ. Vui lòng kiểm tra lại.");
         }
 
+        // Trường hợp 2a: YouTube chặn IP / yêu cầu xác minh bot
+        if (IsYouTubeBotOrIpBlock(allErr))
+        {
+            throw new SourceNotAvailableException(
+                "YouTube tạm thời chặn trích xuất tự động từ IP máy chủ (kiểm tra bot). Vui lòng chuyển sang tab Nhập tay và dán lời bài hát để tiếp tục.");
+        }
+
         // Trường hợp 2: Video private hoặc yêu cầu đăng nhập
         if (allErr.Contains("Private video", StringComparison.OrdinalIgnoreCase) ||
             allErr.Contains("Login required", StringComparison.OrdinalIgnoreCase) ||
@@ -925,6 +932,17 @@ public class LyricsExtractionService : ILyricsExtractionService
         // Trường hợp 3: Không tải được audio
         _logger.LogError("yt-dlp hoàn thành nhưng không tìm thấy file audio. StdErr: {StdErr}", allErr);
         throw new InvalidOperationException("Không thể tải audio từ video này. Vui lòng thử lại.");
+    }
+
+    public static bool IsYouTubeBotOrIpBlock(string? stderr)
+    {
+        if (string.IsNullOrWhiteSpace(stderr)) return false;
+        return stderr.Contains("Sign in to confirm you're not a bot", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("Sign in to confirm you\u2019re not a bot", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("not a bot", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("HTTP Error 429", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("Too Many Requests", StringComparison.OrdinalIgnoreCase)
+            || stderr.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase);
     }
 
     private record YtDlpResult(bool Success, string StdOut, string StdErr, string DetectedTitle, string DetectedPlatform, double? DurationSeconds);

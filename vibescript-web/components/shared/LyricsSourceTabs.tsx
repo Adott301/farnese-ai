@@ -125,6 +125,12 @@ export function LyricsSourceTabs({
 
     function formatExtractError(rawMsg: string): string {
         const lower = rawMsg.toLowerCase();
+        if (lower.includes('source_not_available') || lower.includes('kiểm tra bot') || lower.includes('bot check')) {
+            return tSource('errorSourceNotAvailable');
+        }
+        if (lower.includes('phiên đăng nhập') || lower.includes('hết lượt') || lower.includes('credit')) {
+            return rawMsg;
+        }
         if (lower.includes('link không được hỗ trợ') || lower.includes('unsupported url') || lower.includes('not supported')) {
             return tSource('errorUnsupportedUrl');
         }
@@ -329,6 +335,11 @@ export function LyricsSourceTabs({
             });
 
             if (!res.ok) {
+                const errClone = await res.clone().json().catch(() => null);
+                if (errClone?.code === 'SOURCE_NOT_AVAILABLE') {
+                    setExtractError(tSource('errorSourceNotAvailable'));
+                    return;
+                }
                 const errMsg = await readApiErrorWithCreditCheck(
                     res,
                     tSource('errorExtractGeneric'),

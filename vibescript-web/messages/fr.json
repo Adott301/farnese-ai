@@ -323,7 +323,8 @@
     "errorExtractGeneric": "Impossible d'extraire le contenu. Veuillez réessayer ultérieurement.",
     "errorUnsupportedFormat": "Format de fichier non pris en charge. Veuillez choisir une vidéo/audio (MP4, MP3...) ou un document (PDF, TXT...).",
     "errorFileTooLargeMedia": "Le fichier média dépasse la limite maximale de 50 Mo. Veuillez sélectionner un fichier plus petit.",
-    "errorFileTooLargeDoc": "Le fichier document dépasse la limite maximale de 10 Mo."
+    "errorFileTooLargeDoc": "Le fichier document dépasse la limite maximale de 10 Mo.",
+    "errorSourceNotAvailable": "YouTube temporarily blocked automated extraction from this IP (bot check). Please switch to the Manual Input tab and paste the lyrics to continue."
   },
   "MusicPicker": {
     "title": "Bibliothèque de musique de fond",

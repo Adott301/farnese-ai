@@ -384,7 +384,8 @@
     "errorFileTooLargeDoc": "File tài liệu vượt quá dung lượng tối đa 10MB.",
     "reviewRequiredBanner": "Lời bài hát được trích xuất tự động (độ tin cậy thấp), có thể sai khác so với bản gốc. Vui lòng kiểm tra và chỉnh sửa lại trước khi tạo podcast.",
     "flaggedLinesSummary": "Phát hiện {count} dòng nghi ngờ chưa đáng tin cậy (tô sáng vàng bên dưới).",
-    "jumpNextFlaggedLine": "Dòng nghi ngờ tiếp theo"
+    "jumpNextFlaggedLine": "Dòng nghi ngờ tiếp theo",
+    "errorSourceNotAvailable": "YouTube tạm thời chặn trích xuất tự động từ IP máy chủ (kiểm tra bot). Vui lòng chuyển sang tab Nhập tay và dán lời bài hát để tiếp tục."
   },
   "MusicPicker": {
     "title": "Thư viện nhạc nền",

@@ -98,11 +98,17 @@ public class LyricsExtractionController : ControllerBase
             _logger.LogWarning(ex, "URL không hợp lệ hoặc bị chặn bảo mật: {Url}", request.Url);
             return BadRequest(new { message = ex.Message });
         }
+        catch (SourceNotAvailableException ex)
+        {
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
+            _logger.LogWarning(ex, "Nguồn bị chặn/không khả dụng khi trích xuất URL: {Url}", request.Url);
+            return UnprocessableEntity(new { code = ex.ErrorCode, message = ex.Message });
+        }
         catch (InvalidOperationException ex)
         {
             await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
             _logger.LogWarning(ex, "Lỗi trích xuất lyrics từ URL: {Url}", request.Url);
-            return BadRequest(ex.Message);
+            return BadRequest(new { message = ex.Message });
         }
         catch (TimeoutException ex)
         {

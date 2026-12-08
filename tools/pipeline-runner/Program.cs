@@ -7396,6 +7396,19 @@ else if (mode == "round22-checks")
     await RunTimingCase("Step2_503_8s", new DelayMockChat22("ok_step1", 8000), new DelayMockChat22("503", 8000));
     await RunTimingCase("Step2_Timeout_8s", new DelayMockChat22("ok_step1", 8000), new DelayMockChat22("timeout", 8000));
 }
+else if (mode == "repro-bug1")
+{
+    var exBug1 = scope.ServiceProvider.GetRequiredService<ILyricsExtractionService>();
+    try
+    {
+        var res = await exBug1.ExtractFromUrlAsync("https://youtu.be/vDgKtOoGljU?si=test", "vi");
+        Console.WriteLine($"REPRO_BUG1_OK|status={res.Status}|sourceType={res.SourceType}|confidence={res.Confidence}|msg={res.Message}|len={(res.Lyrics ?? "").Length}");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"REPRO_BUG1_EX|{ex.GetType().Name}|{ex.Message}");
+    }
+}
 else if (mode == "round15-4bpg")
 {
     var promptSvc15 = scope.ServiceProvider.GetRequiredService<IPromptService>();

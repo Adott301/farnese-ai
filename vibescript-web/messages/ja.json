@@ -216,7 +216,8 @@
     "chooseFromDevice": "browse files",
     "extractFileBtn": "Extract text from file",
     "processingFile": "Processing file...",
-    "changeFile": "Change file"
+    "changeFile": "Change file",
+    "errorSourceNotAvailable": "YouTube temporarily blocked automated extraction from this IP (bot check). Please switch to the Manual Input tab and paste the lyrics to continue."
   },
   "MusicPicker": {
     "title": "Background Music",
