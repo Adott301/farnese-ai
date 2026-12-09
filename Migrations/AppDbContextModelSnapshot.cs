@@ -96,6 +96,42 @@ namespace VibeScript.Api.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("VibeScript.Api.Models.ProjectTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTime?>("DueDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasDefaultValue("Todo");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ProjectTasks");
+                });
+
             modelBuilder.Entity("VibeScript.Api.Models.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -253,6 +289,17 @@ namespace VibeScript.Api.Migrations
                 });
 
             modelBuilder.Entity("VibeScript.Api.Models.Project", b =>
+                {
+                    b.HasOne("VibeScript.Api.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("VibeScript.Api.Models.ProjectTask", b =>
                 {
                     b.HasOne("VibeScript.Api.Models.User", "User")
                         .WithMany()

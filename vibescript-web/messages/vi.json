@@ -890,5 +890,19 @@
       "audio": "Âm thanh",
       "tips": "Mẹo hay"
     }
+  },
+  "TaskBoard": {
+    "title": "Bảng Công Việc",
+    "subtitle": "Đồng bộ tự động với Trợ lý Farnese",
+    "addTask": "Thêm Task",
+    "titlePlaceholder": "Nhập tên công việc...",
+    "save": "Lưu",
+    "cancel": "Hủy",
+    "empty": "Chưa có công việc nào. Hãy bấm Thêm Task hoặc nhờ Farnese tạo giúp!",
+    "signInHint": "Đăng nhập để quản lý và đồng bộ danh sách công việc cá nhân.",
+    "todo": "Cần làm",
+    "inProgress": "Đang làm",
+    "done": "Hoàn thành",
+    "tasksUpdatedBadge": "Đã cập nhật TaskBoard"
   }
 }

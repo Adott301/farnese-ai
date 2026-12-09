@@ -2,9 +2,12 @@
 
 import React, { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { TaskBoard } from '@/components/chat/TaskBoard';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import {
     Sparkles,
     ArrowRight,
@@ -26,6 +29,7 @@ interface ChatTurn {
     reply: string;
     createdAt: number;
     filterTag?: string;
+    tasksUpdated?: boolean;
     isLoading?: boolean;
     isError?: boolean;
 }
@@ -36,6 +40,13 @@ type FilterId = 'all' | 'script' | 'voice' | 'audio' | 'tips';
 
 function ChatWorkspaceInner() {
     const t = useTranslations('ChatAgent');
+    const tBoard = useTranslations('TaskBoard');
+    const { data: session } = useSession();
+    const token =
+        session?.accessToken ||
+        (session as { token?: string } | null)?.token ||
+        (session?.user as { accessToken?: string; token?: string } | undefined)?.accessToken ||
+        (session?.user as { accessToken?: string; token?: string } | undefined)?.token;
     const searchParams = useSearchParams();
     const router = useRouter();
     const params = useParams();
@@ -44,6 +55,7 @@ function ChatWorkspaceInner() {
     const [promptInput, setPromptInput] = useState('');
     const [activeFilter, setActiveFilter] = useState<FilterId>('all');
     const [turns, setTurns] = useState<ChatTurn[]>([]);
+    const [taskRefreshTrigger, setTaskRefreshTrigger] = useState(0);
     const [isHydrated, setIsHydrated] = useState(false);
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const consumedUrlPromptRef = useRef<string | null>(null);
@@ -110,10 +122,14 @@ function ChatWorkspaceInner() {
                 const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
                 const res = await fetch(`${apiBase}/api/chat/ask`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
                     body: JSON.stringify({ message: trimmed }),
                 });
 
+                if (handleUnauthorized401(res.status)) return;
                 const data = await res.json().catch(() => null);
                 if (!res.ok || !data?.reply) {
                     const errMsg = data?.message || t('error');
@@ -127,10 +143,15 @@ function ChatWorkspaceInner() {
                     return;
                 }
 
+                const tasksUpdated = Boolean(data.tasksUpdated);
+                if (tasksUpdated) {
+                    setTaskRefreshTrigger((n) => n + 1);
+                }
+
                 setTurns((prev) =>
                     prev.map((item) =>
                         item.id === turnId
-                            ? { ...item, reply: data.reply, isLoading: false, isError: false }
+                            ? { ...item, reply: data.reply, tasksUpdated, isLoading: false, isError: false }
                             : item
                     )
                 );
@@ -144,7 +165,7 @@ function ChatWorkspaceInner() {
                 );
             }
         },
-        [t]
+        [t, token]
     );
 
     // Read ?prompt=... from URL on load and auto-trigger /api/chat/ask
@@ -208,7 +229,7 @@ function ChatWorkspaceInner() {
 
     return (
         <div className="min-h-full bg-background text-foreground">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
                 {/* ── Top Header + Clear History ── */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
@@ -233,7 +254,10 @@ function ChatWorkspaceInner() {
                     )}
                 </div>
 
-                {/* ── Top Prompt Bar (Leonardo.AI style) ── */}
+                {/* ── 2-Column Workspace: Left 2/3 Chat | Right 1/3 TaskBoard ── */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+                    <div className="lg:col-span-2 space-y-6 min-w-0">
+                        {/* ── Top Prompt Bar (Leonardo.AI style) ── */}
                 <div className="space-y-3">
                     <form
                         onSubmit={handleFormSubmit}
@@ -313,6 +337,11 @@ function ChatWorkspaceInner() {
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-1.5 shrink-0">
+                                        {turn.tasksUpdated && (
+                                            <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-500">
+                                                {tBoard('tasksUpdatedBadge')}
+                                            </span>
+                                        )}
                                         <span className="inline-flex items-center rounded-full border border-pink-500/30 bg-pink-500/10 px-2 py-0.5 text-[10px] font-semibold text-pink-500">
                                             Chat Agent
                                         </span>
@@ -416,6 +445,13 @@ function ChatWorkspaceInner() {
                         ))}
                     </div>
                 )}
+                    </div>
+
+                    {/* Right 1/3 Column: TaskBoard */}
+                    <div className="lg:col-span-1 min-w-0">
+                        <TaskBoard refreshTrigger={taskRefreshTrigger} />
+                    </div>
+                </div>
             </div>
         </div>
     );

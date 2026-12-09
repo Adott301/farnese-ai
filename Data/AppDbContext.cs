@@ -13,6 +13,7 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<AudioHistory> AudioHistories => Set<AudioHistory>();
     public DbSet<UserActivity> UserActivities => Set<UserActivity>();
+    public DbSet<ProjectTask> ProjectTasks => Set<ProjectTask>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -83,6 +84,19 @@ public class AppDbContext : DbContext
             entity.Property(e => e.FileName).IsRequired().HasMaxLength(256);
             entity.Property(e => e.Duration).HasMaxLength(50);
             entity.Property(e => e.Url).IsRequired().HasMaxLength(1024);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ProjectTask>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId);
+            entity.Property(e => e.Title).IsRequired().HasMaxLength(256);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(32).HasDefaultValue("Todo");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.HasOne(e => e.User)
                   .WithMany()

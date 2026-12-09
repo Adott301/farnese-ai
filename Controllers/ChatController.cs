@@ -37,8 +37,9 @@ public class ChatController : ControllerBase
 
         try
         {
-            var reply = await _chatService.AskAsync(request.Message.Trim(), HttpContext.RequestAborted);
-            return Ok(new { reply });
+            var userId = User.GetUserId();
+            var result = await _chatService.AskAsync(request.Message.Trim(), userId, HttpContext.RequestAborted);
+            return Ok(new { reply = result.Reply, tasksUpdated = result.TasksUpdated });
         }
         catch (HttpOperationException httpEx)
         {

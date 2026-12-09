@@ -761,5 +761,19 @@
       "audio": "Audio",
       "tips": "Tips"
     }
+  },
+  "TaskBoard": {
+    "title": "Task Board",
+    "subtitle": "Auto-synced with Farnese Assistant",
+    "addTask": "Add Task",
+    "titlePlaceholder": "Enter task title...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "No tasks yet. Click Add Task or ask Farnese to create one!",
+    "signInHint": "Sign in to manage and sync your personal task board.",
+    "todo": "Todo",
+    "inProgress": "In Progress",
+    "done": "Done",
+    "tasksUpdatedBadge": "TaskBoard Updated"
   }
 }
