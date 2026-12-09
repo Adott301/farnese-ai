@@ -151,6 +151,7 @@ builder.Services.AddSingleton<IPromptService, PromptService>();
 builder.Services.AddScoped<ILyricsAnalysisService, LyricsAnalysisService>();
 builder.Services.AddScoped<IVibeScriptService, VibeScriptService>();
 builder.Services.AddScoped<IRadioScriptService, RadioScriptService>();
+builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddHttpClient<IVoiceService, VoiceService>();
 builder.Services.AddScoped<ILyricsExtractionService, LyricsExtractionService>();
 builder.Services.AddScoped<IAudioMixingService, AudioMixingService>();

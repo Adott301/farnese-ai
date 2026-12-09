@@ -19,6 +19,7 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
+import { ChatModal } from '@/components/chat/ChatModal';
 
 export type HeroSearchMode =
   | 'podcast'
@@ -209,6 +210,8 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   const [activeMode, setActiveMode] = useState<HeroSearchMode>(defaultMode);
   const [inputValue, setInputValue] = useState('');
   const [disabledNotice, setDisabledNotice] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -242,14 +245,9 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     if (onSubmit) {
       onSubmit({ mode: activeMode, prompt: trimmed });
     } else {
-      // Mặc định: Chuyển hướng sang Studio với prompt và tab tương ứng
-      const targetTab = currentConfig.tabTarget || 'radio';
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('farnese:page-transition-start'));
-      }
-      router.push(
-        `/${locale}/generator/radio?tab=${targetTab}&lyrics=${encodeURIComponent(trimmed)}`
-      );
+      setChatInitialPrompt(trimmed);
+      setChatOpen(true);
+      setInputValue('');
     }
   };
 
@@ -530,6 +528,13 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           </div>
         </div>
       )}
+
+      <ChatModal
+        isOpen={chatOpen}
+        onClose={() => setChatOpen(false)}
+        initialPrompt={chatInitialPrompt}
+        onInitialPromptConsumed={() => setChatInitialPrompt(null)}
+      />
     </section>
   );
 };

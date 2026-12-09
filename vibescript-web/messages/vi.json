@@ -867,5 +867,15 @@
     "regenerateVariantsBtn": "Tạo lại 3 bản mới",
     "noVariantsError": "Không nhận được biến thể từ server.",
     "createVariantsError": "Không thể tạo biến thể."
+  },
+  "ChatAgent": {
+    "title": "Farnese AI — Trợ lý Podcast",
+    "subtitle": "Tư vấn kịch bản, giọng đọc, nhạc nền & hướng dẫn Studio",
+    "placeholder": "Hỏi mình bất cứ điều gì về làm podcast...",
+    "send": "Gửi",
+    "typing": "Đang gõ...",
+    "welcome": "Xin chào! Mình là Farnese. Bạn cần tư vấn viết kịch bản, chọn giọng đọc hay nhạc nền cho tập podcast hôm nay?",
+    "error": "Không thể kết nối trợ lý AI lúc này. Vui lòng thử lại sau.",
+    "close": "Đóng"
   }
 }

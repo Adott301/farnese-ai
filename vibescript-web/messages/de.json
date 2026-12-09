@@ -673,5 +673,15 @@
       "lastChecked": "Zuletzt geprüft",
       "totalRecords": "Aktivitätsprotokolle"
     }
+  },
+  "ChatAgent": {
+    "title": "Farnese AI — Podcast Assistant",
+    "subtitle": "Script advice, voice selection, background music & Studio guide",
+    "placeholder": "Ask me anything about podcasting...",
+    "send": "Send",
+    "typing": "Typing...",
+    "welcome": "Hi! I'm Farnese. Need help writing a podcast script, picking an AI voice, or choosing background music?",
+    "error": "Could not reach the AI assistant right now. Please try again later.",
+    "close": "Close"
   }
 }
