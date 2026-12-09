@@ -11,6 +11,9 @@ public sealed class ChatAskRequest
     [Required(ErrorMessage = "Vui lòng nhập câu hỏi.")]
     [MaxLength(2000, ErrorMessage = "Tin nhắn tối đa 2000 ký tự.")]
     public string Message { get; set; } = string.Empty;
+
+    [MaxLength(500)]
+    public string? Preferences { get; set; }
 }
 
 [ApiController]
@@ -38,7 +41,7 @@ public class ChatController : ControllerBase
         try
         {
             var userId = User.GetUserId();
-            var result = await _chatService.AskAsync(request.Message.Trim(), userId, HttpContext.RequestAborted);
+            var result = await _chatService.AskAsync(request.Message.Trim(), userId, request.Preferences, HttpContext.RequestAborted);
             return Ok(new { reply = result.Reply, tasksUpdated = result.TasksUpdated });
         }
         catch (HttpOperationException httpEx)

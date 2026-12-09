@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 
 export function CustomCursor() {
+    const pathname = usePathname();
+    const isChatRoute = Boolean(pathname?.includes('/chat'));
     const [isVisible, setIsVisible] = useState(false);
     const [isHovering, setIsHovering] = useState(false);
 
@@ -50,6 +53,10 @@ export function CustomCursor() {
             document.removeEventListener('mouseenter', handleMouseEnter);
         };
     }, [cursorX, cursorY]);
+
+    if (isChatRoute) {
+        return null;
+    }
 
     return (
         <motion.div

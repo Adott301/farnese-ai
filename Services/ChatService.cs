@@ -29,6 +29,7 @@ public class ChatService : IChatService
     public async Task<ChatAskResult> AskAsync(
         string message,
         Guid? userId = null,
+        string? preferences = null,
         CancellationToken cancellationToken = default)
     {
         var systemPrompt = await _promptService.GetPromptAsync(PromptFileName, cancellationToken);
@@ -44,6 +45,10 @@ public class ChatService : IChatService
         var chatService = reqKernel.GetRequiredService<IChatCompletionService>();
         var chatHistory = new ChatHistory();
         chatHistory.AddSystemMessage(systemPrompt);
+        if (!string.IsNullOrWhiteSpace(preferences))
+        {
+            chatHistory.AddSystemMessage($"Thông tin xưng hô và phong cách người dùng đã chọn: {preferences.Trim()}");
+        }
         if (!userId.HasValue)
         {
             chatHistory.AddSystemMessage("Lưu ý: Người dùng hiện chưa đăng nhập. Nếu họ hỏi về công việc cá nhân, hãy nhắc họ đăng nhập để xem và cập nhật TaskBoard.");
