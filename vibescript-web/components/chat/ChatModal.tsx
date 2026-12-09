@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 import { Bot, User, Send, X, Sparkles } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 export interface ChatMessage {
     id: string;
@@ -202,15 +204,57 @@ export function ChatModal({
                                 </div>
                             )}
                             <div
-                                className={`rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap max-w-[82%] ${
+                                className={`rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed max-w-[82%] ${
                                     m.role === 'user'
-                                        ? 'rounded-tr-sm bg-pink-600 text-white shadow-sm'
+                                        ? 'rounded-tr-sm bg-pink-600 text-white shadow-sm whitespace-pre-wrap'
                                         : m.isError
-                                            ? 'rounded-tl-sm border border-destructive/40 bg-destructive/10 text-destructive'
-                                            : 'rounded-tl-sm border border-border bg-muted/60 text-foreground'
+                                            ? 'rounded-tl-sm border border-destructive/40 bg-destructive/10 text-destructive whitespace-pre-wrap'
+                                            : 'rounded-tl-sm border border-border bg-muted/60 text-foreground space-y-2'
                                 }`}
                             >
-                                {m.content}
+                                {m.role === 'user' || m.isError ? (
+                                    m.content
+                                ) : (
+                                    <div className="prose prose-sm dark:prose-invert max-w-none space-y-2 text-foreground leading-relaxed">
+                                        <ReactMarkdown
+                                            remarkPlugins={[remarkGfm]}
+                                            components={{
+                                                p: ({ children }) => <p className="mb-2 last:mb-0 leading-relaxed">{children}</p>,
+                                                strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+                                                ul: ({ children }) => <ul className="list-disc pl-5 my-1.5 space-y-1">{children}</ul>,
+                                                ol: ({ children }) => <ol className="list-decimal pl-5 my-1.5 space-y-1">{children}</ol>,
+                                                li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+                                                h1: ({ children }) => <h1 className="text-base font-bold mt-2 mb-1 text-foreground">{children}</h1>,
+                                                h2: ({ children }) => <h2 className="text-sm font-bold mt-2 mb-1 text-foreground">{children}</h2>,
+                                                h3: ({ children }) => <h3 className="text-xs sm:text-sm font-semibold mt-1.5 mb-1 text-foreground">{children}</h3>,
+                                                a: ({ href, children }) => (
+                                                    <a
+                                                        href={href}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="text-pink-500 underline underline-offset-2 hover:text-pink-400"
+                                                    >
+                                                        {children}
+                                                    </a>
+                                                ),
+                                                code: ({ children }) => (
+                                                    <code className="rounded bg-background/80 px-1.5 py-0.5 font-mono text-[11px] border border-border/60">
+                                                        {children}
+                                                    </code>
+                                                ),
+                                                table: ({ children }) => (
+                                                    <div className="overflow-x-auto my-2">
+                                                        <table className="w-full border-collapse text-xs border border-border">{children}</table>
+                                                    </div>
+                                                ),
+                                                th: ({ children }) => <th className="border border-border bg-background/60 px-2 py-1 text-left font-semibold">{children}</th>,
+                                                td: ({ children }) => <td className="border border-border px-2 py-1">{children}</td>,
+                                            }}
+                                        >
+                                            {m.content}
+                                        </ReactMarkdown>
+                                    </div>
+                                )}
                             </div>
                             {m.role === 'user' && (
                                 <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary border border-primary/25">
