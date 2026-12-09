@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter, useParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import {
@@ -65,7 +65,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   showPreview = true,
   onSubmit,
 }) => {
-  const router = useRouter();
   const params = useParams();
   const locale = (params?.locale as string) || 'vi';
 
@@ -229,26 +228,21 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     }
   }, [inputValue]);
 
-  // Xử lý submit
-  const handleSubmit = () => {
+  // Xử lý submit (mở ChatModal tại chỗ, không chuyển trang)
+  const handleSubmit = (e?: React.SyntheticEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     const trimmed = inputValue.trim();
     if (!trimmed) return;
 
-    // In ra console theo đúng yêu cầu: { mode, prompt }
-    console.log({ mode: activeMode, prompt: trimmed });
-
-    // Lưu vào sessionStorage để đảm bảo không bị mất
-    if (typeof window !== 'undefined') {
-      sessionStorage.setItem('farnese_pending_prompt', trimmed);
-    }
-
     if (onSubmit) {
       onSubmit({ mode: activeMode, prompt: trimmed });
-    } else {
-      setChatInitialPrompt(trimmed);
-      setChatOpen(true);
-      setInputValue('');
+      return;
     }
+
+    setChatInitialPrompt(trimmed);
+    setChatOpen(true);
+    setInputValue('');
   };
 
   // Bấm Enter (không kèm Shift) để gửi
