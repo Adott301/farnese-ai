@@ -414,6 +414,19 @@
     "typing": "Typing...",
     "welcome": "Hi! I'm Farnese. Need help writing a podcast script, picking an AI voice, or choosing background music?",
     "error": "Could not reach the AI assistant right now. Please try again later.",
-    "close": "Close"
+    "close": "Close",
+    "generate": "Generate",
+    "clearHistory": "Clear History",
+    "emptyTitle": "Ask Farnese anything about Podcasting",
+    "emptyDesc": "Enter a prompt above to get expert advice on script writing, AI voices, background music, and Studio features.",
+    "justNow": "Just now",
+    "copied": "Copied",
+    "filters": {
+      "all": "All",
+      "script": "Script",
+      "voice": "Voice",
+      "audio": "Audio",
+      "tips": "Tips"
+    }
   }
 }

@@ -876,6 +876,19 @@
     "typing": "Đang gõ...",
     "welcome": "Xin chào! Mình là Farnese. Bạn cần tư vấn viết kịch bản, chọn giọng đọc hay nhạc nền cho tập podcast hôm nay?",
     "error": "Không thể kết nối trợ lý AI lúc này. Vui lòng thử lại sau.",
-    "close": "Đóng"
+    "close": "Đóng",
+    "generate": "Tạo",
+    "clearHistory": "Xóa lịch sử",
+    "emptyTitle": "Hỏi Farnese bất cứ điều gì về Podcast",
+    "emptyDesc": "Nhập câu hỏi ở thanh phía trên để nhận tư vấn về kịch bản, giọng đọc AI, nhạc nền và cách dùng Studio.",
+    "justNow": "Vừa xong",
+    "copied": "Đã sao chép",
+    "filters": {
+      "all": "Tất cả",
+      "script": "Kịch bản",
+      "voice": "Giọng đọc",
+      "audio": "Âm thanh",
+      "tips": "Mẹo hay"
+    }
   }
 }

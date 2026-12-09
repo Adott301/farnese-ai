@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useRouter, useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import {
@@ -19,7 +19,6 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
-import { ChatModal } from '@/components/chat/ChatModal';
 
 export type HeroSearchMode =
   | 'podcast'
@@ -65,6 +64,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   showPreview = true,
   onSubmit,
 }) => {
+  const router = useRouter();
   const params = useParams();
   const locale = (params?.locale as string) || 'vi';
 
@@ -209,8 +209,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   const [activeMode, setActiveMode] = useState<HeroSearchMode>(defaultMode);
   const [inputValue, setInputValue] = useState('');
   const [disabledNotice, setDisabledNotice] = useState<string | null>(null);
-  const [chatOpen, setChatOpen] = useState(false);
-  const [chatInitialPrompt, setChatInitialPrompt] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -228,7 +226,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     }
   }, [inputValue]);
 
-  // Xử lý submit (mở ChatModal tại chỗ, không chuyển trang)
+  // Xử lý submit: chuyển hướng sang trang Full-page Chat Workspace (/chat?prompt=...)
   const handleSubmit = (e?: React.SyntheticEvent) => {
     e?.preventDefault();
     e?.stopPropagation();
@@ -240,9 +238,10 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
       return;
     }
 
-    setChatInitialPrompt(trimmed);
-    setChatOpen(true);
-    setInputValue('');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('farnese:page-transition-start'));
+    }
+    router.push(`/${locale}/chat?prompt=${encodeURIComponent(trimmed)}`);
   };
 
   // Bấm Enter (không kèm Shift) để gửi
@@ -522,13 +521,6 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
           </div>
         </div>
       )}
-
-      <ChatModal
-        isOpen={chatOpen}
-        onClose={() => setChatOpen(false)}
-        initialPrompt={chatInitialPrompt}
-        onInitialPromptConsumed={() => setChatInitialPrompt(null)}
-      />
     </section>
   );
 };
