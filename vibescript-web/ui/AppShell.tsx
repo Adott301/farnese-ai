@@ -15,6 +15,7 @@ import { PlayerProvider } from './PlayerContext';
 export default function AppShell({ children }: { children: React.ReactNode }) {
     const { user, isAuthenticated, logout } = useAuth();
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [sidebarExpanded, setSidebarExpanded] = useState(false);
     const intlLocale = useLocale();
     const tSidebar = useTranslations('Sidebar');
     const params   = useParams();
@@ -38,8 +39,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         const handleToggleDrawer = () => setMobileOpen((prev) => !prev);
+        const handleSidebarExpand = (e: Event) => {
+            const expanded = Boolean((e as CustomEvent<{ expanded?: boolean }>).detail?.expanded);
+            setSidebarExpanded(expanded);
+        };
         window.addEventListener('toggle-mobile-sidebar', handleToggleDrawer);
-        return () => window.removeEventListener('toggle-mobile-sidebar', handleToggleDrawer);
+        window.addEventListener('farnese-sidebar-expand', handleSidebarExpand);
+        return () => {
+            window.removeEventListener('toggle-mobile-sidebar', handleToggleDrawer);
+            window.removeEventListener('farnese-sidebar-expand', handleSidebarExpand);
+        };
     }, []);
 
     // Kiểm tra trang Auth / Clean pages (Login, Register, Terms, Privacy, Onboarding, Landing Page)
@@ -297,7 +306,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
     return (
         <PlayerProvider>
-        <div className="relative min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-background text-foreground lg:pl-16">
+        <div
+            className={`relative min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-background text-foreground transition-[padding] duration-200 ease-out ${
+                sidebarExpanded ? 'lg:pl-60' : 'lg:pl-16'
+            }`}
+        >
             {mobileDrawer}
 
             {/* ── Fixed Collapsible Desktop Sidebar ───── */}

@@ -64,7 +64,10 @@
     "upgrade": "Upgrade",
     "myLibrary": "My Library",
     "viewAllLibrary": "View All Library",
-    "creditsAvailable": "Available Credits: 150"
+    "creditsAvailable": "Available Credits: 150",
+    "newChat": "Nuevo chat",
+    "chatHistory": "Historial de chat",
+    "deleteChat": "Eliminar chat"
   },
   "Studio": {
     "title": "Podcast Studio",

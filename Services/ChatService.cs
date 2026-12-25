@@ -44,15 +44,16 @@ public class ChatService : IChatService
 
         var chatService = reqKernel.GetRequiredService<IChatCompletionService>();
         var chatHistory = new ChatHistory();
-        chatHistory.AddSystemMessage(systemPrompt);
+        var systemParts = new List<string> { systemPrompt };
         if (!string.IsNullOrWhiteSpace(preferences))
         {
-            chatHistory.AddSystemMessage($"Thông tin xưng hô và phong cách người dùng đã chọn: {preferences.Trim()}");
+            systemParts.Add($"Thông tin xưng hô và phong cách người dùng đã chọn: {preferences.Trim()}");
         }
         if (!userId.HasValue)
         {
-            chatHistory.AddSystemMessage("Lưu ý: Người dùng hiện chưa đăng nhập. Nếu họ hỏi về công việc cá nhân, hãy nhắc họ đăng nhập để xem và cập nhật TaskBoard.");
+            systemParts.Add("Lưu ý: Người dùng hiện chưa đăng nhập. Nếu họ hỏi về công việc cá nhân, hãy nhắc họ đăng nhập để xem và cập nhật TaskBoard.");
         }
+        chatHistory.AddSystemMessage(string.Join("\n\n", systemParts));
         chatHistory.AddUserMessage(message);
 
         var executionSettings = new GeminiPromptExecutionSettings
@@ -60,17 +61,68 @@ public class ChatService : IChatService
             Temperature = 0.6,
             MaxTokens = 1024,
             ToolCallBehavior = userId.HasValue
-                ? GeminiToolCallBehavior.AutoInvokeKernelFunctions
+                ? GeminiToolCallBehavior.EnableKernelFunctions
                 : null
         };
 
-        var result = await chatService.GetChatMessageContentAsync(
-            chatHistory,
-            executionSettings,
-            reqKernel,
-            cancellationToken);
+        ChatMessageContent? result = null;
+        const int maxToolIterations = 5;
 
-        var reply = result.Content?.Trim();
+        for (var iteration = 0; iteration < maxToolIterations; iteration++)
+        {
+            result = await chatService.GetChatMessageContentAsync(
+                chatHistory,
+                executionSettings,
+                reqKernel,
+                cancellationToken);
+
+            chatHistory.Add(result);
+
+            var functionCalls = FunctionCallContent.GetFunctionCalls(result).ToList();
+            if (functionCalls.Count == 0)
+            {
+                break;
+            }
+
+            foreach (var functionCall in functionCalls)
+            {
+                try
+                {
+                    var fnResult = await functionCall.InvokeAsync(reqKernel, cancellationToken);
+                    var rawResult = fnResult.ToString() ?? "OK";
+                    chatHistory.Add(new ChatMessageContent(
+                        AuthorRole.Tool,
+                        new ChatMessageContentItemCollection
+                        {
+                            new FunctionResultContent(
+                                functionCall.FunctionName,
+                                functionCall.PluginName,
+                                functionCall.Id,
+                                rawResult)
+                        }));
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "Lỗi khi thực thi tool {Plugin}.{Function}",
+                        functionCall.PluginName,
+                        functionCall.FunctionName);
+                    chatHistory.Add(new ChatMessageContent(
+                        AuthorRole.Tool,
+                        new ChatMessageContentItemCollection
+                        {
+                            new FunctionResultContent(
+                                functionCall.FunctionName,
+                                functionCall.PluginName,
+                                functionCall.Id,
+                                $"Lỗi thực thi tool: {ex.Message}")
+                        }));
+                }
+            }
+        }
+
+        var reply = result?.Content?.Trim();
         if (string.IsNullOrWhiteSpace(reply))
         {
             _logger.LogWarning("ChatAgent trả về nội dung rỗng từ Gemini.");

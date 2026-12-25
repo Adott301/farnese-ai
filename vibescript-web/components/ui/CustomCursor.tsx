@@ -18,6 +18,9 @@ export function CustomCursor() {
     const cursorYSpring = useSpring(cursorY, springConfig);
 
     useEffect(() => {
+        if (isChatRoute) {
+            return;
+        }
         // Chỉ kích hoạt hiệu ứng trên thiết bị có con trỏ chuột (pointer: fine)
         if (typeof window === 'undefined' || !window.matchMedia('(pointer: fine)').matches) {
             return;
@@ -52,7 +55,7 @@ export function CustomCursor() {
             document.removeEventListener('mouseleave', handleMouseLeave);
             document.removeEventListener('mouseenter', handleMouseEnter);
         };
-    }, [cursorX, cursorY]);
+    }, [cursorX, cursorY, isChatRoute]);
 
     if (isChatRoute) {
         return null;

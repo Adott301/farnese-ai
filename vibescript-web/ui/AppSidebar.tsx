@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
@@ -11,6 +11,7 @@ import {
     LogIn, LogOut, User as UserIcon, ShieldCheck,
     X, Sparkles, Zap, ArrowRight, Play,
     Globe, Check, Menu, PanelLeftClose,
+    Plus, Trash2, MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCredits } from './CreditContext';
@@ -20,6 +21,18 @@ import {
     formatRelativeTime,
     type RecentProject,
 } from '@/hooks/useRecentProjects';
+import {
+    type ChatSession,
+    CHAT_PREFS_STORAGE_KEY,
+    CHAT_SESSIONS_EVENT,
+    CHAT_SESSIONS_STORAGE_KEY,
+    CURRENT_SESSION_ID_KEY,
+    DEFAULT_SESSION_TITLE,
+    createNewChatSession,
+    loadChatState,
+    saveChatState,
+    setCurrentChatSessionId as persistCurrentChatSessionId,
+} from '@/lib/chatSessions';
 
 const LANGUAGES = [
     { code: 'vi', label: 'Tiếng Việt', native: 'Tiếng Việt', flag: '🇻🇳' },
@@ -35,7 +48,7 @@ const LANGUAGES = [
 ];
 
 export default function AppSidebar() {
-    const { user, isAuthenticated, logout } = useAuth();
+    const { user, isAuthenticated, isLoading: isAuthLoading, logout } = useAuth();
     const { credits, isLoadingCredits } = useCredits();
     const t = useTranslations('Sidebar');
     const intlLocale = useLocale();
@@ -48,11 +61,89 @@ export default function AppSidebar() {
     const [langOpen, setLangOpen]       = useState(false);
     const [isHovered, setIsHovered]     = useState(false);
     const [isPinned, setIsPinned]       = useState(false);
+    const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+    const [currentChatId, setCurrentChatId] = useState<string>('');
     const historyRef = useRef<HTMLDivElement>(null);
     const profileRef = useRef<HTMLDivElement>(null);
     const langRef    = useRef<HTMLDivElement>(null);
 
     const isExpanded = isHovered || isPinned;
+    const isChatRoute = Boolean(pathname?.includes('/chat'));
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+                new CustomEvent('farnese-sidebar-expand', { detail: { expanded: isExpanded } })
+            );
+        }
+    }, [isExpanded]);
+
+    const syncChatSessions = useCallback(() => {
+        if (!isChatRoute) return;
+        const state = loadChatState();
+        setChatSessions(state.sessions);
+        setCurrentChatId(state.currentSessionId);
+    }, [isChatRoute]);
+
+    useEffect(() => {
+        if (!isChatRoute) return;
+        const timer = setTimeout(syncChatSessions, 0);
+        const onUpdate = () => syncChatSessions();
+        const onStorage = (e: StorageEvent) => {
+            if (e.key === CHAT_SESSIONS_STORAGE_KEY || e.key === CURRENT_SESSION_ID_KEY) {
+                syncChatSessions();
+            }
+        };
+        window.addEventListener(CHAT_SESSIONS_EVENT, onUpdate);
+        window.addEventListener('storage', onStorage);
+        return () => {
+            clearTimeout(timer);
+            window.removeEventListener(CHAT_SESSIONS_EVENT, onUpdate);
+            window.removeEventListener('storage', onStorage);
+        };
+    }, [isChatRoute, syncChatSessions]);
+
+    function handleNewChatSession() {
+        let hasPrefs = false;
+        try {
+            hasPrefs = Boolean(localStorage.getItem(CHAT_PREFS_STORAGE_KEY));
+        } catch {
+            hasPrefs = false;
+        }
+        const nextSession = createNewChatSession(!hasPrefs);
+        const nextSessions = [nextSession, ...chatSessions];
+        setChatSessions(nextSessions);
+        setCurrentChatId(nextSession.id);
+        saveChatState(nextSessions, nextSession.id, true);
+    }
+
+    function handleSelectChatSession(sessionId: string) {
+        setCurrentChatId(sessionId);
+        persistCurrentChatSessionId(sessionId, true);
+    }
+
+    function handleDeleteChatSession(e: React.MouseEvent, sessionId: string) {
+        e.stopPropagation();
+        const remaining = chatSessions.filter((s) => s.id !== sessionId);
+        if (remaining.length === 0) {
+            let hasPrefs = false;
+            try {
+                hasPrefs = Boolean(localStorage.getItem(CHAT_PREFS_STORAGE_KEY));
+            } catch {
+                hasPrefs = false;
+            }
+            const fresh = createNewChatSession(!hasPrefs);
+            setChatSessions([fresh]);
+            setCurrentChatId(fresh.id);
+            saveChatState([fresh], fresh.id, true);
+            return;
+        }
+        const nextCurrentId =
+            currentChatId === sessionId ? remaining[0].id : currentChatId;
+        setChatSessions(remaining);
+        setCurrentChatId(nextCurrentId);
+        saveChatState(remaining, nextCurrentId, true);
+    }
 
     const pathLocale = pathname?.split('/').filter(Boolean)[0];
     const supportedLocales = ['vi', 'en', 'zh', 'ja', 'ko', 'fr', 'de', 'es', 'pt', 'ru'];
@@ -167,8 +258,8 @@ export default function AppSidebar() {
                     isExpanded ? 'w-60 shadow-2xl' : 'w-16'
                 }`}
             >
-                {/* ── TOP SECTION: LOGO, HAMBURGER PIN & NAV ────────────────── */}
-                <div className="flex flex-col w-full gap-3">
+                {/* ── TOP SECTION: LOGO, HAMBURGER PIN, NAV & CHAT HISTORY ── */}
+                <div className="flex flex-col w-full gap-3 flex-1 min-h-0">
                     {/* Brand Row & Hamburger Toggle */}
                     <div className={`flex items-center w-full ${isExpanded ? 'justify-between px-1.5' : 'flex-col gap-2'}`}>
                         <Link
@@ -406,6 +497,85 @@ export default function AppSidebar() {
                             </div>
                         )}
                     </nav>
+
+                    {/* ── Multi-thread Chat History (visible only on /chat) ── */}
+                    {isChatRoute && (
+                        <>
+                            <div className="w-full h-px bg-border/50 shrink-0" />
+                            <div className="flex flex-col flex-1 min-h-0 gap-2">
+                                {isExpanded ? (
+                                    <>
+                                        <div className="flex items-center justify-between px-2 shrink-0">
+                                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+                                                {t('chatHistory')}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={handleNewChatSession}
+                                                aria-label={t('newChat')}
+                                                title={t('newChat')}
+                                                className="flex size-6 items-center justify-center rounded-lg bg-primary/15 text-primary hover:bg-primary/25 transition cursor-pointer shrink-0"
+                                            >
+                                                <Plus className="size-3.5" />
+                                            </button>
+                                        </div>
+                                        <div className="flex-1 min-h-0 overflow-y-auto space-y-1 pr-0.5">
+                                            {chatSessions.map((item) => {
+                                                const active = item.id === currentChatId;
+                                                return (
+                                                    <div
+                                                        key={item.id}
+                                                        role="button"
+                                                        tabIndex={0}
+                                                        onClick={() => handleSelectChatSession(item.id)}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' || e.key === ' ') {
+                                                                e.preventDefault();
+                                                                handleSelectChatSession(item.id);
+                                                            }
+                                                        }}
+                                                        className={`group flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs transition cursor-pointer ${
+                                                            active
+                                                                ? 'bg-primary/15 text-primary font-semibold ring-1 ring-primary/25'
+                                                                : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+                                                        }`}
+                                                    >
+                                                        <MessageSquare className="size-3.5 shrink-0" />
+                                                        <span className="flex-1 min-w-0 truncate text-left">
+                                                            {item.title || DEFAULT_SESSION_TITLE}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={(e) => handleDeleteChatSession(e, item.id)}
+                                                            aria-label={t('deleteChat')}
+                                                            title={t('deleteChat')}
+                                                            className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-1 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition shrink-0 cursor-pointer"
+                                                        >
+                                                            <Trash2 className="size-3" />
+                                                        </button>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </>
+                                ) : (
+                                    <div className="group relative flex items-center justify-center w-full">
+                                        <button
+                                            type="button"
+                                            onClick={handleNewChatSession}
+                                            aria-label={t('newChat')}
+                                            className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary hover:bg-primary/25 transition cursor-pointer"
+                                        >
+                                            <Plus className="size-4" />
+                                        </button>
+                                        <div className="pointer-events-none absolute left-[calc(100%+12px)] z-50 hidden group-hover:flex items-center px-3 py-1.5 rounded-xl bg-popover/95 text-popover-foreground text-xs font-semibold shadow-xl border border-border/80 whitespace-nowrap animate-in fade-in slide-in-from-left-2 duration-150">
+                                            {t('newChat')}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </>
+                    )}
                 </div>
 
                 {/* ── BOTTOM SECTION: TOKENS, UPGRADE & PROFILE ─ */}
@@ -434,7 +604,9 @@ export default function AppSidebar() {
                     </Link>
 
                     {/* User Avatar / Profile Menu */}
-                    {isAuthenticated && user ? (
+                    {isAuthLoading ? (
+                        <div className="h-10 w-full rounded-xl bg-muted/60 animate-pulse" />
+                    ) : isAuthenticated && user ? (
                         <div className="relative w-full flex justify-center" ref={profileRef}>
                             <button
                                 type="button"

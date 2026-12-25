@@ -130,10 +130,14 @@ geminiModelId ??= step1ModelId!;
 step1ModelId ??= geminiModelId;
 step2ModelId ??= geminiModelId;
 
+var geminiChatHttpClient = VibeScript.Api.Services.GeminiChatHttpClientFactory.Create(
+    LoggerFactory.Create(b => b.AddConsole()).CreateLogger("GeminiChatHttp"));
+
 var kernelBuilder = builder.Services.AddKernel();
 kernelBuilder.AddGoogleAIGeminiChatCompletion(
     modelId: geminiModelId,
-    apiKey: geminiApiKey);
+    apiKey: geminiApiKey,
+    httpClient: geminiChatHttpClient);
 kernelBuilder.AddGoogleAIGeminiChatCompletion(
     modelId: step1ModelId,
     apiKey: geminiApiKey,

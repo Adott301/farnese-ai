@@ -64,7 +64,10 @@
     "upgrade": "Upgrade",
     "myLibrary": "My Library",
     "viewAllLibrary": "View All Library",
-    "creditsAvailable": "Available Credits: 150"
+    "creditsAvailable": "Available Credits: 150",
+    "newChat": "新しいチャット",
+    "chatHistory": "チャット履歴",
+    "deleteChat": "チャットを削除"
   },
   "Studio": {
     "title": "Podcast Studio",

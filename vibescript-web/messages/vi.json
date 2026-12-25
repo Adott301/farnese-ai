@@ -79,7 +79,10 @@
       "es": "Tiếng Tây Ban Nha",
       "pt": "Tiếng Bồ Đào Nha",
       "ru": "Tiếng Nga"
-    }
+    },
+    "newChat": "Cuộc trò chuyện mới",
+    "chatHistory": "Lịch sử trò chuyện",
+    "deleteChat": "Xóa cuộc trò chuyện"
   },
   "Studio": {
     "title": "Podcast Studio",

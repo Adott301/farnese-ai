@@ -79,7 +79,10 @@
       "es": "Spanish",
       "pt": "Portuguese",
       "ru": "Russian"
-    }
+    },
+    "newChat": "New Chat",
+    "chatHistory": "Chat History",
+    "deleteChat": "Delete Chat"
   },
   "Studio": {
     "title": "Podcast Studio",
