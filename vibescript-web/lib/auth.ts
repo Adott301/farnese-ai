@@ -83,94 +83,78 @@ export const authOptions: NextAuthOptions = {
             });
 
             if (account?.provider === 'google') {
+                const idToken = account.id_token;
+                if (!idToken) {
+                    console.error('[NextAuth][signIn] Missing Google id_token in OAuth account response.');
+                    return `/login?error=${encodeURIComponent('Thiếu Google ID token (idToken).')}`;
+                }
+
                 try {
                     const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
-                    const googleProfile = profile as { sub?: string; name?: string; email?: string } | undefined;
-                    const email = user.email || googleProfile?.email || '';
-                    const fullName = user.name || googleProfile?.name || email.split('@')[0] || '';
-                    const googleId = googleProfile?.sub || account.providerAccountId || user.id || '';
-
-                    console.log(`[NextAuth][signIn] Calling backend google-login at: ${backendUrl}/api/auth/google-login for ${email}`);
+                    console.log(`[NextAuth][signIn] Verifying Google idToken with backend at: ${backendUrl}/api/auth/google-login`);
                     const res = await fetch(`${backendUrl}/api/auth/google-login`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({
-                            email,
-                            fullName,
-                            googleId,
-                        }),
+                        body: JSON.stringify({ idToken }),
                     });
 
                     if (!res.ok) {
-                        const errBody = await res.text().catch(() => '');
-                        console.error('[NextAuth][signIn] Backend google-login failed with status', res.status, errBody);
-                        // Vẫn cho phép đăng nhập, không trả về false để tránh lỗi Access Denied
-                        return true;
+                        const errData = await res.json().catch(() => null) as { message?: string } | null;
+                        const errMessage = errData?.message || 'Xác thực đăng nhập Google thất bại.';
+                        console.error('[NextAuth][signIn] Backend google-login failed with status', res.status, errMessage);
+                        return `/login?error=${encodeURIComponent(errMessage)}`;
                     }
 
                     const data = await res.json();
-                    console.log('Google SignIn Response:', data);
-
                     const backendToken = data?.token || data?.accessToken || data?.Token || data?.AccessToken;
-                    if (data && backendToken) {
-                        user.id = data.userId ?? data.UserId ?? data.id ?? user.id;
-                        user.role = data.role ?? data.Role ?? 'Free';
-                        user.credits = Number(data.credits ?? data.Credits ?? 150);
-                        user.token = backendToken;
-                        user.accessToken = backendToken;
-                        user.hasAcceptedTerms = Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false);
-                        user.preferredLanguage = data.preferredLanguage ?? data.PreferredLanguage ?? 'vi';
-                        user.referralSource = data.referralSource ?? data.ReferralSource ?? null;
-                        user.surveyCompleted = Boolean(data.surveyCompleted ?? data.SurveyCompleted ?? false);
-                        user.onboardingCompleted = Boolean(data.onboardingCompleted ?? data.OnboardingCompleted ?? false);
-                        user.avatarUrl = data.avatarUrl ?? data.AvatarUrl ?? null;
-                        if (user.avatarUrl) {
-                            user.image = user.avatarUrl;
-                        }
-                        user.bio = data.bio ?? data.Bio ?? null;
-                        user.defaultVoiceId = data.defaultVoiceId ?? data.DefaultVoiceId ?? null;
-                        user.defaultMood = data.defaultMood ?? data.DefaultMood ?? null;
+                    if (!data || !backendToken) {
+                        return `/login?error=${encodeURIComponent('Máy chủ không trả về mã đăng nhập hợp lệ.')}`;
                     }
+
+                    user.id = data.userId ?? data.UserId ?? data.id ?? user.id;
+                    user.role = data.role ?? data.Role ?? 'Free';
+                    user.credits = Number(data.credits ?? data.Credits ?? 150);
+                    user.token = backendToken;
+                    user.accessToken = backendToken;
+                    user.hasAcceptedTerms = Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false);
+                    user.preferredLanguage = data.preferredLanguage ?? data.PreferredLanguage ?? 'vi';
+                    user.referralSource = data.referralSource ?? data.ReferralSource ?? null;
+                    user.surveyCompleted = Boolean(data.surveyCompleted ?? data.SurveyCompleted ?? false);
+                    user.onboardingCompleted = Boolean(data.onboardingCompleted ?? data.OnboardingCompleted ?? false);
+                    user.avatarUrl = data.avatarUrl ?? data.AvatarUrl ?? null;
+                    if (user.avatarUrl) {
+                        user.image = user.avatarUrl;
+                    }
+                    user.bio = data.bio ?? data.Bio ?? null;
+                    user.defaultVoiceId = data.defaultVoiceId ?? data.DefaultVoiceId ?? null;
+                    user.defaultMood = data.defaultMood ?? data.DefaultMood ?? null;
+                    return true;
                 } catch (error) {
                     console.error('[NextAuth][signIn] Error calling backend google-login:', error);
-                    // Không trả về false khi có lỗi để tránh Access Denied
+                    return `/login?error=${encodeURIComponent('Không thể kết nối máy chủ để xác thực Google.')}`;
                 }
-
-                return true;
             }
 
             return true;
         },
-        async jwt({ token, user, account, profile, trigger, session }) {
-            console.log('JWT Callback - user:', user, ' token:', token);
-
-            // Khi đăng nhập bằng Google OAuth, đồng bộ với backend để lấy JWT Token chính chủ nếu user chưa có accessToken
-            if (account?.provider === 'google' && !(user?.accessToken || user?.token)) {
+        async jwt({ token, user, account, trigger, session }) {
+            // Khi đăng nhập bằng Google OAuth, đồng bộ bằng id_token đã ký nếu user chưa có accessToken
+            if (account?.provider === 'google' && !(user?.accessToken || user?.token) && account.id_token) {
                 try {
                     const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
-                    const googleProfile = profile as { sub?: string; name?: string; email?: string } | undefined;
-                    const email = user?.email || googleProfile?.email || token.email || '';
-                    const fullName = user?.name || googleProfile?.name || token.name || email.split('@')[0] || '';
-                    const googleId = googleProfile?.sub || account.providerAccountId || user?.id || '';
-
-                    console.log(`[NextAuth][jwt] Syncing google-login with backend at: ${backendUrl}/api/auth/google-login for ${email}`);
+                    console.log(`[NextAuth][jwt] Syncing Google idToken with backend at: ${backendUrl}/api/auth/google-login`);
                     const res = await fetch(`${backendUrl}/api/auth/google-login`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
                         },
-                        body: JSON.stringify({
-                            email,
-                            fullName,
-                            googleId,
-                        }),
+                        body: JSON.stringify({ idToken: account.id_token }),
                     });
 
                     if (res.ok) {
                         const data = await res.json();
-                        console.log('Backend Login Response:', data);
                         const backendToken = data.token || data.accessToken || data.Token || data.AccessToken;
                         if (backendToken) {
                             token.accessToken = backendToken;
