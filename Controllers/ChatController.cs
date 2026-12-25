@@ -51,16 +51,28 @@ public sealed record ChatAskResponse(
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class ChatController : ControllerBase
 {
+    private const int ChatMessageCost = 1;
+
     private readonly IChatService _chatService;
     private readonly AppDbContext _db;
+    private readonly ICreditService _creditService;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ChatController> _logger;
 
-    public ChatController(IChatService chatService, AppDbContext db, ILogger<ChatController> logger)
+    public ChatController(
+        IChatService chatService,
+        AppDbContext db,
+        ICreditService creditService,
+        IServiceScopeFactory scopeFactory,
+        ILogger<ChatController> logger)
     {
         _chatService = chatService;
         _db = db;
+        _creditService = creditService;
+        _scopeFactory = scopeFactory;
         _logger = logger;
     }
 
@@ -204,7 +216,6 @@ public class ChatController : ControllerBase
         return Ok(new { id = message.Id, content = message.Content });
     }
 
-    [AllowAnonymous]
     [HttpPost("ask")]
     public async Task<IActionResult> Ask([FromBody] ChatAskRequest? request)
     {
@@ -219,9 +230,30 @@ public class ChatController : ControllerBase
             return BadRequest(new { message = "Vui lòng nhập nội dung câu hỏi hoặc đính kèm tệp." });
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
         try
         {
-            var userId = User.GetUserId();
+            await _creditService.DeductCreditsAsync(userId.Value, ChatMessageCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
+        try
+        {
             var trimmedMessage = request.Message?.Trim() ?? string.Empty;
             var sw = Stopwatch.StartNew();
             var result = await _chatService.AskAsync(
@@ -327,22 +359,24 @@ public class ChatController : ControllerBase
         }
         catch (HttpOperationException httpEx)
         {
-            _logger.LogWarning(httpEx, "Gemini lỗi HTTP khi trả lời ChatAgent (Status={Status})", httpEx.StatusCode);
+            await _creditService.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            _logger.LogWarning(httpEx, "Gemini lỗi HTTP khi trả lời ChatAgent (Status={Status}, RequestId={RequestId})", httpEx.StatusCode, requestId);
             return StatusCode(503, new { code = "AI_BUSY", message = "Trợ lý AI đang bận. Vui lòng thử lại sau ít phút." });
         }
         catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested))
         {
-            _logger.LogWarning(ex, "Timeout khi gọi ChatAgent");
+            await _creditService.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            _logger.LogWarning(ex, "Timeout khi gọi ChatAgent (RequestId={RequestId})", requestId);
             return StatusCode(504, new { code = "AI_TIMEOUT", message = "Trợ lý AI phản hồi quá lâu. Vui lòng thử lại." });
         }
         catch (Exception ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
             _logger.LogError(ex, "Lỗi nội bộ tại ChatController.Ask (RequestId={RequestId})", HttpContext.TraceIdentifier);
             return StatusCode(500, new { code = "INTERNAL_ERROR", message = "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau." });
         }
     }
 
-    [AllowAnonymous]
     [HttpPost("stream")]
     public async Task AskStream([FromBody] ChatAskRequest? request)
     {
@@ -359,6 +393,59 @@ public class ChatController : ControllerBase
             return;
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await Response.WriteAsJsonAsync(new { message = "Không xác thực được danh tính người dùng." });
+            return;
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, ChatMessageCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            Response.StatusCode = StatusCodes.Status402PaymentRequired;
+            await Response.WriteAsJsonAsync(new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return;
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await Response.WriteAsJsonAsync(new { message = ex.Message });
+            return;
+        }
+
+        var streamCompleted = 0;
+        var refundTriggered = 0;
+
+        async Task RefundOnceInNewScopeAsync()
+        {
+            if (Volatile.Read(ref streamCompleted) == 1) return;
+            if (Interlocked.CompareExchange(ref refundTriggered, 1, 0) != 0) return;
+
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var scopedCredit = scope.ServiceProvider.GetRequiredService<ICreditService>();
+                await scopedCredit.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            }
+            catch (Exception refundEx)
+            {
+                _logger.LogError(refundEx, "Lỗi hoàn credit khi stream ChatAgent bị gián đoạn (UserId={UserId}, RequestId={RequestId})", userId.Value, requestId);
+            }
+        }
+
+        using var abortReg = HttpContext.RequestAborted.Register(() =>
+        {
+            _ = RefundOnceInNewScopeAsync();
+        });
+
         Response.Headers.ContentType = "text/event-stream; charset=utf-8";
         Response.Headers.CacheControl = "no-cache";
         Response.Headers.Connection = "keep-alive";
@@ -373,7 +460,6 @@ public class ChatController : ControllerBase
 
         try
         {
-            var userId = User.GetUserId();
             var trimmedMessage = request.Message?.Trim() ?? string.Empty;
             var sw = Stopwatch.StartNew();
 
@@ -499,10 +585,12 @@ public class ChatController : ControllerBase
                 userMessageId = savedUserMessageId,
                 assistantMessageId = savedAssistantMessageId,
             });
+            Interlocked.Exchange(ref streamCompleted, 1);
         }
         catch (HttpOperationException httpEx)
         {
-            _logger.LogWarning(httpEx, "Gemini lỗi HTTP khi stream ChatAgent (Status={Status})", httpEx.StatusCode);
+            await RefundOnceInNewScopeAsync();
+            _logger.LogWarning(httpEx, "Gemini lỗi HTTP khi stream ChatAgent (Status={Status}, RequestId={RequestId})", httpEx.StatusCode, requestId);
             if (!HttpContext.RequestAborted.IsCancellationRequested)
             {
                 await WriteEventAsync(new { type = "error", code = "AI_BUSY", message = "Trợ lý AI đang bận. Vui lòng thử lại sau ít phút." });
@@ -510,14 +598,21 @@ public class ChatController : ControllerBase
         }
         catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested))
         {
-            _logger.LogWarning(ex, "Timeout khi stream ChatAgent");
+            await RefundOnceInNewScopeAsync();
+            _logger.LogWarning(ex, "Timeout khi stream ChatAgent (RequestId={RequestId})", requestId);
             if (!HttpContext.RequestAborted.IsCancellationRequested)
             {
                 await WriteEventAsync(new { type = "error", code = "AI_TIMEOUT", message = "Trợ lý AI phản hồi quá lâu. Vui lòng thử lại." });
             }
         }
+        catch (OperationCanceledException)
+        {
+            await RefundOnceInNewScopeAsync();
+            _logger.LogInformation("Client ngắt kết nối giữa chừng khi stream ChatAgent (RequestId={RequestId}) — đã kích hoạt hoàn credit.", requestId);
+        }
         catch (Exception ex)
         {
+            await RefundOnceInNewScopeAsync();
             if (!HttpContext.RequestAborted.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Lỗi nội bộ tại ChatController.AskStream (RequestId={RequestId})", HttpContext.TraceIdentifier);

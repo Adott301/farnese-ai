@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Check, Loader2, Link2, Mic2, Music2, Pause, Play
 import { useVoiceOver } from '@/hooks/useVoiceOver';
 import { useCredits } from '@/ui/CreditContext';
 import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -134,6 +135,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         const response = await fetch(`${API_BASE}/api/Video/search?query=${encodeURIComponent(query)}`, {
           signal: controller.signal, headers: { Authorization: `Bearer ${token}` },
         });
+        if (handleUnauthorized401(response.status)) return;
         if (!response.ok) throw new Error(await readApiErrorWithCreditCheck(response, t('errors.searchVideoFail'), notifyInsufficientCredits));
         const videos = await response.json() as VideoOption[];
         if (Array.isArray(videos)) setVideoOptions(videos);
@@ -183,6 +185,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ url: sourceUrl.trim() }),
       });
+      if (handleUnauthorized401(response.status)) return;
       if (!response.ok) throw new Error(await readApiErrorWithCreditCheck(response, t('errors.extractUrlFail'), notifyInsufficientCredits));
       const data = await response.json() as { lyrics?: string; status?: string; platform?: string; sourceTitle?: string; video_title?: string };
       if (data.status === 'insufficient' || !data.lyrics?.trim()) throw new Error(t('errors.insufficientLyrics'));
@@ -248,6 +251,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
       const response = await fetch(`${API_BASE}/api/LyricsExtraction/upload`, {
         method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
       });
+      if (handleUnauthorized401(response.status)) return;
       if (!response.ok) throw new Error(await readApiErrorWithCreditCheck(response, t('errors.extractUploadFail'), notifyInsufficientCredits));
       const data = await response.json() as { lyrics?: string; status?: string; sourceTitle?: string; video_title?: string };
       if (data.status === 'insufficient' || !data.lyrics?.trim()) throw new Error(t('errors.noLyricsInFile'));
@@ -274,6 +278,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ text: lyricsText }),
       });
+      if (handleUnauthorized401(response.status)) return;
       if (!response.ok) throw new Error(await readApiErrorWithCreditCheck(response, t('errors.cleanupFail'), notifyInsufficientCredits));
       const data = await response.json() as { text?: string };
       if (!data.text?.trim()) throw new Error(t('errors.emptyCleanup'));
@@ -315,6 +320,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ songLyrics: lyricsText, url: sourceUrl, platform, source_type: 'whisper', mood: 'Dreamy', length: 'Medium', duration: 'Medium', style: 'Indie Pop', language: 'Vietnamese', outputLanguage: 'Vietnamese' }),
       });
+      if (handleUnauthorized401(scriptResponse.status)) return;
       if (!scriptResponse.ok) throw new Error(await readApiErrorWithCreditCheck(scriptResponse, t('errors.createScriptFail'), notifyInsufficientCredits));
       const generated = await scriptResponse.json() as { script?: string };
       const script = generated.script?.trim();
@@ -341,6 +347,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
               musicVolume: 0.25, enableSubtitles: true,
             }),
           });
+          if (handleUnauthorized401(renderResponse.status)) return;
           if (!renderResponse.ok) throw new Error(await readApiErrorWithCreditCheck(renderResponse, t('errors.renderVideoFail'), notifyInsufficientCredits));
           renderedVideoBlob = await renderResponse.blob();
           refreshCredits();

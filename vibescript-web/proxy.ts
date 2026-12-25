@@ -10,7 +10,7 @@ const intlMiddleware = createIntlMiddleware({
 });
 
 // Danh sách các route yêu cầu xác thực
-const protectedPaths = ['/generator/radio', '/library', '/admin'];
+const protectedPaths = ['/generator', '/generator/radio', '/studio', '/library', '/chat', '/profile', '/admin'];
 
 export default async function proxy(req: NextRequest) {
     const pathname = req.nextUrl.pathname;

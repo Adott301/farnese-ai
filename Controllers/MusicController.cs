@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VibeScript.Api.Models;
 
@@ -25,6 +26,7 @@ public class MusicController : ControllerBase
     /// Lấy danh sách toàn bộ bài nhạc hoặc lọc theo thể loại (category).
     /// Endpoint: GET /api/music/list
     /// </summary>
+    [AllowAnonymous]
     [HttpGet("list")]
     public ActionResult<List<MusicTrackDto>> GetMusicList([FromQuery] string? category = null)
     {
@@ -104,6 +106,7 @@ public class MusicController : ControllerBase
     /// Lấy danh sách các thể loại âm nhạc kèm số lượng bài hát.
     /// Endpoint: GET /api/music/categories
     /// </summary>
+    [AllowAnonymous]
     [HttpGet("categories")]
     public ActionResult<List<MusicCategoryDto>> GetCategories()
     {

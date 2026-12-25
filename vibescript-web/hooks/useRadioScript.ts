@@ -164,6 +164,11 @@ export function useRadioScript(messages: UseRadioScriptMessages) {
             });
 
             if (!response.ok) {
+                if (response.status === 401 && typeof window !== 'undefined') {
+                    const seg = window.location.pathname.split('/')[1] || 'vi';
+                    window.location.href = `/${seg}/login?reason=session_expired`;
+                    return;
+                }
                 const errJson = await response.clone().json().catch(() => null);
                 if (response.status === 422 && errJson?.code === 'LYRICS_UNRELIABLE') {
                     const baseMsg = errJson.message || messages.unreliableLyricsFallback || 'The extracted lyrics are not reliable enough yet.';

@@ -60,6 +60,7 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Đăng ký tài khoản người dùng mới.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -88,6 +89,7 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Đăng nhập tài khoản và nhận JWT Token.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
@@ -120,6 +122,7 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Đăng nhập hoặc tạo mới tài khoản qua Google OAuth bằng cách xác thực Google ID Token (JWT) phía server.
     /// </summary>
+    [AllowAnonymous]
     [HttpPost("google-login")]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleTokenLoginRequest? request)
     {

@@ -6,6 +6,7 @@ namespace VibeScript.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class UploadController : ControllerBase
 {
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -23,7 +24,6 @@ public class UploadController : ControllerBase
         _logger = logger;
     }
 
-    [Authorize]
     [HttpPost]
     [RequestSizeLimit(MaxFileSizeBytes)]
     public async Task<IActionResult> Upload([FromForm] IFormFile? file, CancellationToken ct)

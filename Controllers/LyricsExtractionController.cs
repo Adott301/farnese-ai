@@ -13,6 +13,7 @@ namespace VibeScript.Api.Controllers;
 public class LyricsExtractionController : ControllerBase
 {
     private const int ExtractCost = 2;
+    private const int CleanupCost = 2;
 
     private readonly ILyricsExtractionService _service;
     private readonly IAdminService _adminService;
@@ -45,6 +46,28 @@ public class LyricsExtractionController : ControllerBase
             return BadRequest(new { message = "Transcript không được để trống." });
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, CleanupCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
         try
         {
             var cleanedText = await _service.CleanTranscriptAsync(request.Text);
@@ -52,7 +75,8 @@ public class LyricsExtractionController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi làm sạch transcript bằng Gemini.");
+            await _creditService.RefundCreditsAsync(userId.Value, CleanupCost, requestId);
+            _logger.LogError(ex, "Lỗi làm sạch transcript bằng Gemini (requestId={RequestId}).", requestId);
             return StatusCode(503, new { message = "Không thể làm sạch transcript lúc này." });
         }
     }
@@ -209,26 +233,26 @@ public class LyricsExtractionController : ControllerBase
         }
         catch (ArgumentException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
-            _logger.LogWarning(ex, "File upload không hợp lệ: {FileName}", file.FileName);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
+            _logger.LogWarning(ex, "File upload không hợp lệ: {FileName} (requestId={RequestId})", file.FileName, requestId);
             return BadRequest(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
-            _logger.LogWarning(ex, "Lỗi trích xuất file upload: {FileName}", file.FileName);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
+            _logger.LogWarning(ex, "Lỗi trích xuất file upload: {FileName} (requestId={RequestId})", file.FileName, requestId);
             return BadRequest(ex.Message);
         }
         catch (OperationCanceledException)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
-            _logger.LogWarning("Yêu cầu trích xuất file upload đã bị hủy bởi client.");
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
+            _logger.LogWarning("Yêu cầu trích xuất file upload đã bị hủy bởi client (requestId={RequestId}).", requestId);
             return StatusCode(499, "Yêu cầu đã bị hủy.");
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost);
-            _logger.LogError(ex, "Lỗi không xác định khi xử lý file upload: {FileName}", file.FileName);
+            await _creditService.RefundCreditsAsync(userId.Value, ExtractCost, requestId);
+            _logger.LogError(ex, "Lỗi không xác định khi xử lý file upload: {FileName} (requestId={RequestId})", file.FileName, requestId);
             return StatusCode(500, ex.Message);
         }
     }

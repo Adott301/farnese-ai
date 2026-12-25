@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { saveRecentProject } from './useRecentProjects';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 
 export const generatorOptions = {
     mood:     ['Dreamy', 'Energetic', 'Melancholic', 'Hopeful', 'Mysterious'],
@@ -33,18 +34,27 @@ interface UseGeneratorMessages {
 }
 
 /* ── Core fetch helper (reusable cho multi-variant) ─── */
-export async function fetchGeneratedScript(payload: {
-    songLyrics:     string;
-    mood:           string;
-    length:         string;
-    style:          string;
-    outputLanguage: string;
-}): Promise<string> {
+export async function fetchGeneratedScript(
+    payload: {
+        songLyrics:     string;
+        mood:           string;
+        length:         string;
+        style:          string;
+        outputLanguage: string;
+    },
+    token?: string | null
+): Promise<string> {
     const response = await fetch(API_URL, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body:    JSON.stringify(payload),
     });
+    if (handleUnauthorized401(response.status)) {
+        throw new Error('Phiên đăng nhập đã hết hạn.');
+    }
     if (!response.ok) {
         let errorMessage = `Lỗi từ server: ${response.status}`;
         try {
@@ -111,7 +121,7 @@ export function useGenerator(messages: UseGeneratorMessages) {
         setIsLoading(true);
         setError(null);
         try {
-            const script = await fetchGeneratedScript(buildPayload());
+            const script = await fetchGeneratedScript(buildPayload(), session?.accessToken);
             setResult(script);
             await saveRecentProject('lyric', script, undefined, session?.accessToken, session?.user?.id);
         } catch (err) {
@@ -130,7 +140,7 @@ export function useGenerator(messages: UseGeneratorMessages) {
             songLyrics: `[REWRITE REQUEST - Tone: ${tone}]\n${selectedText}`,
             length:     'Short',
         };
-        return fetchGeneratedScript(rewritePayload);
+        return fetchGeneratedScript(rewritePayload, session?.accessToken);
     }
 
     async function handleCopy() {

@@ -129,6 +129,7 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
             });
 
             if (!res.ok) {
+                if (handleUnauthorized401(res.status)) return null;
                 const errMsg = await readApiErrorWithCreditCheck(
                     res,
                     messages?.formatServerError ? messages.formatServerError(res.status) : `Server error: ${res.status}`,

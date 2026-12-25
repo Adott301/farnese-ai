@@ -276,6 +276,11 @@ export function LyricsSourceTabs({
             });
 
             if (!res.ok) {
+                if (res.status === 401 && typeof window !== 'undefined') {
+                    const seg = window.location.pathname.split('/')[1] || 'vi';
+                    window.location.href = `/${seg}/login?reason=session_expired`;
+                    return;
+                }
                 const errMsg = await readApiErrorWithCreditCheck(
                     res,
                     tSource('errorUploadGeneric'),
@@ -335,6 +340,11 @@ export function LyricsSourceTabs({
             });
 
             if (!res.ok) {
+                if (res.status === 401 && typeof window !== 'undefined') {
+                    const seg = window.location.pathname.split('/')[1] || 'vi';
+                    window.location.href = `/${seg}/login?reason=session_expired`;
+                    return;
+                }
                 const errClone = await res.clone().json().catch(() => null);
                 if (errClone?.code === 'SOURCE_NOT_AVAILABLE') {
                     setExtractError(tSource('errorSourceNotAvailable'));
