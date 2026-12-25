@@ -39,18 +39,16 @@ export const DashboardPreview: React.FC<DashboardPreviewProps> = ({
 
       {/* Khung Retina Studio Display với viền sáng & bóng đổ tách biệt nổi bật */}
       <div
-        className="relative rounded-[22px] sm:rounded-[32px] p-[3px] sm:p-[5px] transition-all duration-300 shadow-2xl border border-white/20 ring-1 ring-white/10"
+        className="relative rounded-[22px] sm:rounded-[32px] p-[3px] sm:p-[5px] transition-all duration-300 shadow-[0_30px_60px_-15px_rgba(0,0,0,0.2)] dark:shadow-[0_28px_90px_-15px_rgba(0,0,0,0.65)] border border-black/5 dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10"
         style={{
           background: isDark
             ? 'linear-gradient(145deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.16) 100%)'
             : 'linear-gradient(145deg, rgba(255,255,255,0.85) 0%, rgba(240,240,245,0.35) 50%, rgba(255,255,255,0.75) 100%)',
-          boxShadow:
-            '0 28px 90px -15px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.15)',
         }}
       >
         {/* Vành màn hình bên trong */}
         <div
-          className="relative rounded-[19px] sm:rounded-[28px] bg-card/90 dark:bg-[#121214] p-1.5 sm:p-2.5 overflow-hidden backdrop-blur-md border border-white/15 dark:border-white/10"
+          className="relative rounded-[19px] sm:rounded-[28px] bg-white/95 dark:bg-[#121214] p-1.5 sm:p-2.5 overflow-hidden backdrop-blur-xl border border-black/5 dark:border-white/10"
           style={{
             boxShadow: isDark
               ? 'inset 0 1px 0 rgba(255,255,255,0.12)'

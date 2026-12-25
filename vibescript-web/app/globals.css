@@ -404,3 +404,24 @@ input[type='range']::-moz-range-track              { height: 3px; border-radius:
 
 /* BubbleMenu container */
 .tippy-box { background: transparent; }
+
+/* ── Dynamic Seasonal Glowing Border ─────────────── */
+@keyframes seasonal-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-seasonal-gradient {
+  background-size: 200% 200%;
+  animation: seasonal-gradient 3s ease infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-seasonal-gradient {
+    animation: none;
+  }
+}

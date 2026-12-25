@@ -1,0 +1,294 @@
+'use client';
+
+import React from 'react';
+import {
+  Film,
+  Type,
+  Music,
+  Sparkles,
+  Wand2,
+  Plus,
+  Check,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import type { StudioAssetItem, TimelineClip, ToolTabId } from './types';
+
+interface ToolSidebarProps {
+  activeTab: ToolTabId;
+  onSelectTab: (tab: ToolTabId) => void;
+  clips: TimelineClip[];
+  onAddAsset: (asset: StudioAssetItem) => void;
+  isDrawerCollapsed: boolean;
+  onToggleDrawer: () => void;
+}
+
+const STUDIO_ASSETS: Record<ToolTabId, StudioAssetItem[]> = {
+  media: [
+    {
+      id: 'asset-media-1',
+      tab: 'media',
+      title: 'Studio Mic Close-up.mp4',
+      meta: '00:15 • 1080p',
+      track: 'video',
+      durationSec: 8,
+      accentClass: 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
+    },
+    {
+      id: 'asset-media-2',
+      tab: 'media',
+      title: 'City Night Rain.mp4',
+      meta: '00:24 • 4K',
+      track: 'video',
+      durationSec: 10,
+      accentClass: 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
+    },
+    {
+      id: 'asset-media-3',
+      tab: 'media',
+      title: 'Coffee Morning Desk.mp4',
+      meta: '00:12 • 1080p',
+      track: 'video',
+      durationSec: 7,
+      accentClass: 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
+    },
+    {
+      id: 'asset-media-4',
+      tab: 'media',
+      title: 'Neon Abstract Wave.mp4',
+      meta: '00:20 • 1080p',
+      track: 'video',
+      durationSec: 9,
+      accentClass: 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
+    },
+  ],
+  text: [
+    {
+      id: 'asset-text-1',
+      tab: 'text',
+      title: 'Podcast Title Serif',
+      meta: 'Playfair Display',
+      track: 'text',
+      durationSec: 6,
+      content: 'Farnese Podcast Session',
+      accentClass: 'bg-pink-500/15 border-pink-500/50 text-pink-950 dark:bg-pink-500/20 dark:border-pink-400/50 dark:text-pink-100',
+    },
+    {
+      id: 'asset-text-2',
+      tab: 'text',
+      title: 'Animated Karaoke Caption',
+      meta: 'Word Highlight',
+      track: 'text',
+      durationSec: 8,
+      content: 'Auto-synced karaoke subtitle',
+      accentClass: 'bg-pink-500/15 border-pink-500/50 text-pink-950 dark:bg-pink-500/20 dark:border-pink-400/50 dark:text-pink-100',
+    },
+    {
+      id: 'asset-text-3',
+      tab: 'text',
+      title: 'Guest Lower Third',
+      meta: 'Minimal Clean',
+      track: 'text',
+      durationSec: 5,
+      content: 'Host · Farnese Studio',
+      accentClass: 'bg-pink-500/15 border-pink-500/50 text-pink-950 dark:bg-pink-500/20 dark:border-pink-400/50 dark:text-pink-100',
+    },
+  ],
+  audio: [
+    {
+      id: 'asset-audio-1',
+      tab: 'audio',
+      title: 'Lofi Rainy Midnight.mp3',
+      meta: '02:30 • Chill',
+      track: 'music',
+      durationSec: 14,
+      accentClass: 'bg-teal-500/15 border-teal-500/50 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/50 dark:text-teal-100',
+    },
+    {
+      id: 'asset-audio-2',
+      tab: 'audio',
+      title: 'Warm Acoustic Guitar.wav',
+      meta: '01:45 • Acoustic',
+      track: 'music',
+      durationSec: 12,
+      accentClass: 'bg-teal-500/15 border-teal-500/50 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/50 dark:text-teal-100',
+    },
+    {
+      id: 'asset-audio-3',
+      tab: 'audio',
+      title: 'Soft Intro Voiceover.wav',
+      meta: '00:10 • Voice',
+      track: 'voice',
+      durationSec: 10,
+      accentClass: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-950 dark:bg-emerald-500/20 dark:border-emerald-400/50 dark:text-emerald-100',
+    },
+  ],
+  effects: [
+    {
+      id: 'asset-fx-1',
+      tab: 'effects',
+      title: 'Film Grain Vintage',
+      meta: 'Color & Texture',
+      track: 'video',
+      durationSec: 6,
+      accentClass: 'bg-purple-500/15 border-purple-500/50 text-purple-950 dark:bg-purple-500/20 dark:border-purple-400/50 dark:text-purple-100',
+    },
+    {
+      id: 'asset-fx-2',
+      tab: 'effects',
+      title: 'Soft Dreamy Glow',
+      meta: 'Light Leak',
+      track: 'video',
+      durationSec: 6,
+      accentClass: 'bg-purple-500/15 border-purple-500/50 text-purple-950 dark:bg-purple-500/20 dark:border-purple-400/50 dark:text-purple-100',
+    },
+  ],
+  ai: [
+    {
+      id: 'asset-ai-1',
+      tab: 'ai',
+      title: 'Auto Subtitles (Whisper)',
+      meta: 'Speech-to-Text',
+      track: 'text',
+      durationSec: 10,
+      content: 'Generated Whisper captions',
+      accentClass: 'bg-pink-500/15 border-pink-500/50 text-pink-950 dark:bg-pink-500/20 dark:border-pink-400/50 dark:text-pink-100',
+    },
+    {
+      id: 'asset-ai-2',
+      tab: 'ai',
+      title: 'Voice Isolation & Denoise',
+      meta: 'Audio Enhance',
+      track: 'voice',
+      durationSec: 8,
+      accentClass: 'bg-emerald-500/15 border-emerald-500/50 text-emerald-950 dark:bg-emerald-500/20 dark:border-emerald-400/50 dark:text-emerald-100',
+    },
+  ],
+};
+
+export function ToolSidebar({
+  activeTab,
+  onSelectTab,
+  clips,
+  onAddAsset,
+  isDrawerCollapsed,
+  onToggleDrawer,
+}: ToolSidebarProps) {
+  const t = useTranslations('StudioEditor.tools');
+
+  const toolTabs: { id: ToolTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'media', label: t('tabs.media'), icon: Film },
+    { id: 'text', label: t('tabs.text'), icon: Type },
+    { id: 'audio', label: t('tabs.audio'), icon: Music },
+    { id: 'effects', label: t('tabs.effects'), icon: Sparkles },
+    { id: 'ai', label: t('tabs.ai'), icon: Wand2 },
+  ];
+
+  const items = STUDIO_ASSETS[activeTab];
+  const addedLabels = new Set(clips.map((c) => c.label));
+
+  return (
+    <aside className="flex shrink-0 border-r border-border bg-card/50">
+      {/* Vertical Icon Rail */}
+      <div className="w-16 sm:w-[72px] flex flex-col items-center py-3 gap-1.5 border-r border-border/60 bg-card/80">
+        {toolTabs.map(({ id, label, icon: Icon }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                if (isActive && isDrawerCollapsed) {
+                  onToggleDrawer();
+                } else {
+                  onSelectTab(id);
+                }
+              }}
+              className={`flex flex-col items-center justify-center gap-1 w-14 py-2 rounded-xl text-[10px] font-medium transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-pink-500/15 text-pink-600 dark:text-pink-400 ring-1 ring-pink-500/30'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
+              }`}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="truncate max-w-full px-0.5">{label}</span>
+            </button>
+          );
+        })}
+
+        <div className="mt-auto pt-2">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={onToggleDrawer}
+                  aria-label={isDrawerCollapsed ? t('expandDrawer') : t('collapseDrawer')}
+                  className="flex size-9 items-center justify-center rounded-xl border border-border/60 bg-background/70 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  {isDrawerCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                {isDrawerCollapsed ? t('expandDrawer') : t('collapseDrawer')}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      </div>
+
+      {/* Collapsible Asset Drawer */}
+      {!isDrawerCollapsed && (
+        <div className="hidden md:flex w-56 xl:w-64 flex-col p-3 gap-3 bg-background/60 overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              {toolTabs.find((tab) => tab.id === activeTab)?.label}
+            </h3>
+            <span className="text-[11px] tabular-nums text-muted-foreground">
+              {t('itemsCount', { count: items.length })}
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {items.map((item) => {
+              const isAdded = addedLabels.has(item.title);
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/90 p-2.5 transition-colors hover:border-border"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-medium text-foreground truncate">{item.title}</p>
+                    <p className="text-[10px] text-muted-foreground truncate">{item.meta}</p>
+                  </div>
+                  {isAdded ? (
+                    <button
+                      type="button"
+                      disabled
+                      aria-label={t('added')}
+                      className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-700 dark:text-emerald-400 shrink-0 cursor-default"
+                    >
+                      <Check className="size-3" />
+                      <span>{t('added')}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onAddAsset(item)}
+                      aria-label={`${t('add')} ${item.title}`}
+                      className="inline-flex size-7 items-center justify-center rounded-lg border border-border bg-muted/70 text-muted-foreground hover:bg-zinc-200 dark:hover:bg-zinc-700 hover:text-foreground transition-colors shrink-0 cursor-pointer"
+                    >
+                      <Plus className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}

@@ -2,12 +2,17 @@ export interface ChatMessage {
     id: string;
     role: 'user' | 'assistant';
     content: string;
+    editHistory?: string[];
+    attachmentUrl?: string;
+    attachmentName?: string;
     createdAt: number;
     filterTag?: string;
     tasksUpdated?: boolean;
+    thinkingTime?: number;
     isLoading?: boolean;
     isError?: boolean;
     liked?: boolean;
+    disliked?: boolean;
 }
 
 export interface ChatSession {
@@ -16,6 +21,7 @@ export interface ChatSession {
     messages: ChatMessage[];
     createdAt: number;
     updatedAt: number;
+    isPinned?: boolean;
 }
 
 export const CHAT_SESSIONS_STORAGE_KEY = 'farnese_chat_sessions_v1';
@@ -52,11 +58,16 @@ export function createNewChatSession(seedOnboarding = false): ChatSession {
             : [],
         createdAt: now,
         updatedAt: now,
+        isPinned: false,
     };
 }
 
 export function sortSessionsByUpdated(sessions: ChatSession[]): ChatSession[] {
-    return [...sessions].sort((a, b) => b.updatedAt - a.updatedAt);
+    return [...sessions].sort((a, b) => {
+        const pinDiff = Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned));
+        if (pinDiff !== 0) return pinDiff;
+        return b.updatedAt - a.updatedAt;
+    });
 }
 
 export function notifyChatSessionsChanged(source?: string): void {
@@ -217,4 +228,217 @@ export function setCurrentChatSessionId(sessionId: string, emit = true): void {
     if (emit) {
         notifyChatSessionsChanged();
     }
+}
+
+const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isServerSessionId(id: string | undefined | null): boolean {
+    return Boolean(id && GUID_REGEX.test(id));
+}
+
+export function renameSession(sessionId: string, newTitle: string): ChatSession[] {
+    const trimmed = newTitle.trim();
+    if (!trimmed) {
+        return loadChatState().sessions;
+    }
+    const state = loadChatState();
+    const updated = state.sessions.map((s) =>
+        s.id === sessionId ? { ...s, title: trimmed } : s
+    );
+    saveChatState(updated, state.currentSessionId, true);
+    return sortSessionsByUpdated(updated);
+}
+
+/**
+ * Generates a clean 3–6 word chat title in the user's language while preserving diacritics.
+ */
+export function generateCleanChatTitle(
+    rawText: string,
+    fallback = DEFAULT_SESSION_TITLE,
+    maxWords = 6
+): string {
+    const cleaned = rawText
+        .replace(/[`*_~#>]+/g, ' ')
+        .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+        .replace(/https?:\/\/\S+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^[.,;:!?\-–—"'“”‘’()[\]{}]+|[.,;:!?\-–—"'“”‘’()[\]{}]+$/g, '')
+        .trim();
+
+    if (!cleaned) return fallback;
+
+    const words = cleaned.split(' ').filter(Boolean);
+    const sliced = words.length > maxWords ? words.slice(0, maxWords).join(' ') : words.join(' ');
+    const title = sliced.replace(/[.,;:!?]+$/, '').trim();
+    if (!title) return fallback;
+
+    // Capitalize only the first character, preserving user's language diacritics & casing
+    return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
+function isDefaultOrEmptyTitle(title: string | undefined): boolean {
+    if (!title) return true;
+    const normalized = title.trim().toLowerCase();
+    return (
+        !normalized ||
+        normalized === DEFAULT_SESSION_TITLE.toLowerCase() ||
+        normalized === 'cuộc trò chuyện mới' ||
+        normalized === 'new conversation' ||
+        normalized === 'neuer chat' ||
+        normalized === 'nouvelle discussion'
+    );
+}
+
+/**
+ * Deduplicates chat sessions:
+ * - Drops duplicate sessions with the same id (keeping the one with more messages / newer updatedAt)
+ * - Drops redundant empty sessions (keeping the currently active empty session or at most one)
+ * - Merges/keeps only the richer/newer session when two non-pinned sessions share the exact same normalized title & empty-or-identical message count
+ */
+export function deduplicateChatSessions(
+    sessions: ChatSession[],
+    activeSessionId?: string
+): ChatSession[] {
+    const byId = new Map<string, ChatSession>();
+    for (const s of sessions) {
+        if (!s || !s.id) continue;
+        const existing = byId.get(s.id);
+        if (
+            !existing ||
+            s.messages.length > existing.messages.length ||
+            (s.messages.length === existing.messages.length && s.updatedAt > existing.updatedAt)
+        ) {
+            byId.set(s.id, s);
+        }
+    }
+
+    const sorted = sortSessionsByUpdated(Array.from(byId.values()));
+    const result: ChatSession[] = [];
+    let keptEmpty = false;
+    const seenTitleKeys = new Map<string, number>();
+
+    for (const s of sorted) {
+        const hasUserMessage = s.messages.some((m) => m.role === 'user');
+        const isEmpty = s.messages.length === 0 || (!hasUserMessage && isDefaultOrEmptyTitle(s.title));
+
+        if (isEmpty && !s.isPinned) {
+            if (s.id === activeSessionId) {
+                if (!keptEmpty) {
+                    keptEmpty = true;
+                    result.push(s);
+                }
+                continue;
+            }
+            if (!keptEmpty && !isServerSessionId(s.id)) {
+                keptEmpty = true;
+                result.push(s);
+            }
+            continue;
+        }
+
+        const normTitle = (s.title || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (normTitle && !isDefaultOrEmptyTitle(normTitle) && !s.isPinned) {
+            const firstUser = s.messages.find((m) => m.role === 'user')?.content.trim().toLowerCase() || '';
+            const dedupeKey = `${normTitle}::${firstUser.slice(0, 80)}`;
+            const existingIdx = seenTitleKeys.get(dedupeKey);
+            if (existingIdx !== undefined) {
+                const existing = result[existingIdx];
+                if (s.id === activeSessionId || s.messages.length > existing.messages.length) {
+                    result[existingIdx] = s;
+                }
+                continue;
+            }
+            seenTitleKeys.set(dedupeKey, result.length);
+        }
+
+        result.push(s);
+    }
+
+    return sortSessionsByUpdated(result);
+}
+
+export type DateBucket = 'today' | 'yesterday' | 'previous7Days' | 'older';
+
+export function getDateBucket(timestamp: number, now = new Date()): DateBucket {
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000;
+    const startOf7Days = startOfToday - 7 * 24 * 60 * 60 * 1000;
+
+    if (timestamp >= startOfToday) return 'today';
+    if (timestamp >= startOfYesterday) return 'yesterday';
+    if (timestamp >= startOf7Days) return 'previous7Days';
+    return 'older';
+}
+
+export function groupChatSessionsByDate(
+    sessions: ChatSession[],
+    now = new Date()
+): Record<DateBucket, ChatSession[]> {
+    const groups: Record<DateBucket, ChatSession[]> = {
+        today: [],
+        yesterday: [],
+        previous7Days: [],
+        older: [],
+    };
+    for (const s of sessions) {
+        const bucket = getDateBucket(s.updatedAt || s.createdAt || now.getTime(), now);
+        groups[bucket].push(s);
+    }
+    return groups;
+}
+
+export function getMessageDateKey(timestamp: number): string {
+    const d = new Date(timestamp);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function formatMessageDateLabel(
+    timestamp: number,
+    locale: string,
+    labels: { today: string; yesterday: string }
+): string {
+    const bucket = getDateBucket(timestamp);
+    if (bucket === 'today') return labels.today;
+    if (bucket === 'yesterday') return labels.yesterday;
+    try {
+        return new Date(timestamp).toLocaleDateString(locale, {
+            month: 'short',
+            day: 'numeric',
+            year: new Date(timestamp).getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined,
+        });
+    } catch {
+        return new Date(timestamp).toLocaleDateString();
+    }
+}
+
+export function formatMessageTimestamp(
+    timestamp: number,
+    locale: string,
+    labels: { today: string; yesterday: string }
+): string {
+    const dateLabel = formatMessageDateLabel(timestamp, locale, labels);
+    let timeStr = '';
+    try {
+        timeStr = new Date(timestamp).toLocaleTimeString(locale, {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    } catch {
+        timeStr = new Date(timestamp).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+        });
+    }
+    return `${dateLabel} ${timeStr}`;
+}
+
+
+export function togglePinSession(sessionId: string): ChatSession[] {
+    const state = loadChatState();
+    const updated = state.sessions.map((s) =>
+        s.id === sessionId ? { ...s, isPinned: !s.isPinned } : s
+    );
+    saveChatState(updated, state.currentSessionId, true);
+    return sortSessionsByUpdated(updated);
 }

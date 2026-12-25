@@ -68,11 +68,11 @@ export function TaskBoard({ refreshTrigger = 0 }: TaskBoardProps) {
                 setTasks(data);
             }
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to load tasks');
+            setError(err instanceof Error ? err.message : t('loadError'));
         } finally {
             setIsLoading(false);
         }
-    }, [apiBase, token]);
+    }, [apiBase, token, t]);
 
     useEffect(() => {
         if (authStatus === 'loading') return;
@@ -110,7 +110,7 @@ export function TaskBoard({ refreshTrigger = 0 }: TaskBoardProps) {
             setNewDueDate('');
             setIsAdding(false);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Failed to create task');
+            setError(err instanceof Error ? err.message : t('createError'));
         } finally {
             setIsSubmitting(false);
         }
@@ -201,7 +201,8 @@ export function TaskBoard({ refreshTrigger = 0 }: TaskBoardProps) {
                                 type="button"
                                 onClick={() => void fetchTasks()}
                                 disabled={isLoading}
-                                title="Refresh"
+                                title={t('refresh')}
+                                aria-label={t('refresh')}
                                 className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition cursor-pointer disabled:opacity-50"
                             >
                                 <RefreshCw className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`} />
@@ -319,7 +320,7 @@ export function TaskBoard({ refreshTrigger = 0 }: TaskBoardProps) {
                                         type="button"
                                         onClick={() => void handleDeleteTask(task.id)}
                                         className="opacity-0 group-hover:opacity-100 rounded p-1 text-muted-foreground hover:text-destructive transition cursor-pointer shrink-0"
-                                        aria-label="Delete task"
+                                        aria-label={t('deleteTaskAria')}
                                     >
                                         <Trash2 className="size-3.5" />
                                     </button>

@@ -109,9 +109,15 @@ builder.Services.AddAuthorization();
 builder.Services.AddOpenApi();
 
 // 3. Cấu hình Semantic Kernel với Google Gemini
-var geminiApiKey = builder.Configuration["Gemini:ApiKey"]
-    ?? builder.Configuration["GoogleAI:ApiKey"]
-    ?? throw new InvalidOperationException("Thiếu Gemini API Key");
+var geminiApiKey = builder.Configuration["Gemini:ApiKey"];
+if (string.IsNullOrWhiteSpace(geminiApiKey))
+{
+    geminiApiKey = builder.Configuration["GoogleAI:ApiKey"];
+}
+if (string.IsNullOrWhiteSpace(geminiApiKey))
+{
+    throw new InvalidOperationException("Thiếu Gemini API Key. Hãy cấu hình Gemini:ApiKey hoặc GoogleAI:ApiKey trong user secrets/environment.");
+}
 var geminiModelId = builder.Configuration["Gemini:ModelId"]
     ?? builder.Configuration["GoogleAI:ModelId"];
 if (string.IsNullOrWhiteSpace(geminiModelId) && !builder.Environment.IsDevelopment())
@@ -149,6 +155,7 @@ kernelBuilder.AddGoogleAIGeminiChatCompletion(
 
 // 4. Đăng ký các Service
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<ICreditService, CreditService>();
 builder.Services.AddSingleton<IPromptService, PromptService>();

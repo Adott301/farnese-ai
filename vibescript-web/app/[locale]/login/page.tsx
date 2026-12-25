@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { signIn, getSession, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Mail, Lock, LogIn, Loader2, AlertCircle, WandSparkles, Clock } from 'lucide-react';
+import { AppLogo } from '@/components/ui/app-logo';
+import { Mail, Lock, LogIn, Loader2, AlertCircle, WandSparkles, Clock, Eye, EyeOff } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 function GoogleIcon() {
     return (
@@ -31,6 +33,7 @@ function GoogleIcon() {
 }
 
 export default function LoginPage() {
+    const t = useTranslations('Login');
     const router = useRouter();
     const params = useParams();
     const searchParams = useSearchParams();
@@ -66,20 +69,37 @@ export default function LoginPage() {
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
     const [imageError, setImageError] = useState(false);
-    const [errorMessage, setErrorMessage] = useState(
-        oauthError ? 'Đăng nhập Google thất bại hoặc bị từ chối truy cập.' : ''
-    );
+    const [errorMessage, setErrorMessage] = useState(oauthError ? t('oauthError') : '');
+    const [emailError, setEmailError] = useState('');
+    const [passwordError, setPasswordError] = useState('');
+    const submitLockRef = useRef(false);
+
+    const validateEmail = (value: string) => {
+        if (!value.trim()) return t('emailRequired');
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) ? '' : t('emailInvalid');
+    };
+
+    const validatePassword = (value: string) => {
+        if (!value) return t('passwordRequired');
+        return value.length < 8 ? t('passwordTooShort') : '';
+    };
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
+        if (submitLockRef.current || isGoogleLoading) return;
         setErrorMessage('');
 
-        if (!email.trim() || !password) {
-            setErrorMessage('Vui lòng điền đầy đủ Email và Mật khẩu.');
+        const nextEmailError = validateEmail(email);
+        const nextPasswordError = validatePassword(password);
+        setEmailError(nextEmailError);
+        setPasswordError(nextPasswordError);
+        if (nextEmailError || nextPasswordError) {
             return;
         }
 
+        submitLockRef.current = true;
         setIsLoading(true);
         try {
             const res = await signIn('credentials', {
@@ -89,8 +109,7 @@ export default function LoginPage() {
             });
 
             if (res?.error) {
-                setErrorMessage(res.error || 'Email hoặc mật khẩu không chính xác.');
-                setIsLoading(false);
+                setErrorMessage(t('invalidCredentials'));
                 return;
             }
 
@@ -100,7 +119,9 @@ export default function LoginPage() {
             router.push(targetPath);
             router.refresh();
         } catch {
-            setErrorMessage('Đã xảy ra lỗi kết nối. Vui lòng thử lại sau.');
+            setErrorMessage(t('connectionError'));
+        } finally {
+            submitLockRef.current = false;
             setIsLoading(false);
         }
     }
@@ -111,7 +132,7 @@ export default function LoginPage() {
         try {
             await signIn('google', { callbackUrl: `/${locale}/login?authSuccess=1` });
         } catch {
-            setErrorMessage('Đã có lỗi xảy ra khi kết nối với Google.');
+            setErrorMessage(t('googleError'));
             setIsGoogleLoading(false);
         }
     }
@@ -120,7 +141,7 @@ export default function LoginPage() {
         return (
             <div className="min-h-[100dvh] w-full flex flex-col items-center justify-center gap-3 bg-background text-foreground">
                 <Loader2 className="size-7 animate-spin text-primary" />
-                <p className="text-sm font-medium text-muted-foreground">Đang chuyển hướng...</p>
+                <p className="text-sm font-medium text-muted-foreground">{t('redirecting')}</p>
             </div>
         );
     }
@@ -128,25 +149,21 @@ export default function LoginPage() {
     return (
         <div className="min-h-[100dvh] w-full grid grid-cols-1 lg:grid-cols-2 bg-background text-foreground">
             {/* Cột trái (Form) - Leonardo.ai style */}
-            <div className="flex flex-col justify-center items-center px-4 py-10 sm:px-8 lg:px-12 xl:px-16 min-h-[100dvh] relative">
-                <div className="w-full max-w-md space-y-6 rounded-3xl border border-border/80 bg-card/90 backdrop-blur-sm p-6 sm:p-8 shadow-2xl">
+            <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-muted/20 px-4 py-12 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-8 lg:px-12 xl:px-16">
+                <div className="w-full max-w-md space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm">
                     {/* Brand header */}
                     <div className="text-center space-y-2.5">
                         <Link href={`/${locale}`} className="inline-flex items-center gap-2 group mx-auto focus:outline-none">
-                            <Image
-                                src="/logo.png"
+                            <AppLogo
                                 alt="FARNESE.AI Logo"
                                 width={44}
                                 height={44}
-                                priority
-                                className="size-11 rounded-2xl object-cover shadow-md ring-1 ring-border/50 group-hover:scale-105 transition-transform"
+                                className="size-11 shadow-md ring-1 ring-border/50 group-hover:scale-105 transition-transform"
                             />
                         </Link>
-                        <h1 className="text-[clamp(1.25rem,2.5vw+0.5rem,1.75rem)] font-bold tracking-tight text-foreground font-mono">
-                            Đăng nhập FARNESE.AI
-                        </h1>
+                        <h1 className="text-[clamp(1.25rem,2.5vw+0.5rem,1.75rem)] font-semibold tracking-tight text-foreground">{t('title')}</h1>
                         <p className="text-xs text-zinc-600 dark:text-muted-foreground font-medium">
-                            Khám phá kho tàng kịch bản podcast và âm thanh AI
+                            {t('subtitle')}
                         </p>
                     </div>
 
@@ -154,13 +171,13 @@ export default function LoginPage() {
                     {isExpired && !errorMessage && (
                         <div className="flex items-center gap-2.5 rounded-xl border border-red-300 bg-red-50/90 dark:border-red-900/40 dark:bg-red-950/30 p-3.5 text-xs text-red-800 dark:text-red-300 shadow-xs animate-in fade-in duration-200">
                             <Clock className="size-4 shrink-0 text-red-600 dark:text-red-400" />
-                            <span className="font-semibold">Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.</span>
+                            <span className="font-semibold">{t('expiredMessage')}</span>
                         </div>
                     )}
 
                     {/* Error alert */}
                     {errorMessage && (
-                        <div className="flex items-center gap-2.5 rounded-xl border border-red-300 bg-red-50/90 dark:border-destructive/30 dark:bg-destructive/10 p-3.5 text-xs text-red-800 dark:text-destructive shadow-xs animate-in fade-in duration-200">
+                        <div role="alert" className="flex items-center gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-xs text-destructive animate-in fade-in duration-200">
                             <AlertCircle className="size-4 shrink-0 text-red-600 dark:text-destructive" />
                             <span className="font-semibold">{errorMessage}</span>
                         </div>
@@ -171,17 +188,17 @@ export default function LoginPage() {
                         type="button"
                         onClick={handleGoogleSignIn}
                         disabled={isGoogleLoading || isLoading}
-                        className="w-full flex items-center justify-center gap-3 rounded-xl border border-zinc-200 bg-white hover:bg-zinc-50 dark:border-border dark:bg-secondary/60 dark:hover:bg-secondary py-2.5 px-4 text-sm font-semibold text-zinc-800 dark:text-foreground shadow-xs transition hover:border-primary/40 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:hover:translate-y-0"
+                        className="w-full flex items-center justify-center gap-3 rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 dark:border-white/10 dark:bg-transparent dark:text-white dark:hover:bg-white/5 disabled:opacity-60"
                     >
                         {isGoogleLoading ? (
                             <>
                                 <Loader2 className="size-4 animate-spin text-accent" />
-                                <span>Đang kết nối Google...</span>
+                                <span>{t('googleLoading')}</span>
                             </>
                         ) : (
                             <>
                                 <GoogleIcon />
-                                <span>Đăng nhập bằng Google</span>
+                                <span>{t('googleSignIn')}</span>
                             </>
                         )}
                     </button>
@@ -191,61 +208,73 @@ export default function LoginPage() {
                         <div className="absolute inset-0 flex items-center">
                             <div className="w-full border-t border-border" />
                         </div>
-                        <span className="relative bg-card px-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-muted-foreground">
-                            hoặc tiếp tục với email
+                        <span className="relative bg-card px-3 text-xs font-medium text-muted-foreground">
+                            {t('divider')}
                         </span>
                     </div>
 
                     {/* Form */}
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form noValidate onSubmit={handleSubmit} className="space-y-4">
                         <div className="space-y-1.5">
-                            <label className="text-xs font-semibold text-zinc-800 dark:text-foreground/90">Email</label>
+                            <label htmlFor="login-email" className="text-sm font-medium text-foreground">{t('emailLabel')}</label>
                             <div className="relative">
                                 <Mail className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-muted-foreground/60" />
                                 <input
                                     type="email"
+                                    id="login-email"
                                     value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
+                                    onChange={(e) => { setEmail(e.target.value); setEmailError(''); setErrorMessage(''); }}
+                                    onBlur={() => setEmailError(validateEmail(email))}
                                     placeholder="name@example.com"
-                                    required
                                     disabled={isLoading || isGoogleLoading}
-                                    className="w-full rounded-xl border border-input bg-background/50 pl-10 pr-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-zinc-400 dark:placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+                                    aria-invalid={Boolean(emailError)}
+                                    aria-describedby={emailError ? 'login-email-error' : undefined}
+                                    className={`w-full rounded-xl border bg-background py-2.5 pl-10 pr-4 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:ring-2 disabled:opacity-50 ${emailError ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30' : 'border-input focus-visible:border-primary focus-visible:ring-primary/30'}`}
                                 />
                             </div>
+                            <p id="login-email-error" aria-live="polite" className="min-h-4 text-xs text-destructive">{emailError || '\u00a0'}</p>
                         </div>
 
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <label className="text-xs font-semibold text-zinc-800 dark:text-foreground/90">Mật khẩu</label>
+                                <label htmlFor="login-password" className="text-sm font-medium text-foreground">{t('passwordLabel')}</label>
+                                <Link href={`/${locale}/forgot-password`} className="text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">{t('forgotPassword')}</Link>
                             </div>
                             <div className="relative">
                                 <Lock className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 dark:text-muted-foreground/60" />
                                 <input
-                                    type="password"
+                                    type={showPassword ? 'text' : 'password'}
+                                    id="login-password"
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={(e) => { setPassword(e.target.value); setPasswordError(''); setErrorMessage(''); }}
+                                    onBlur={() => setPasswordError(validatePassword(password))}
                                     placeholder="••••••••"
-                                    required
                                     disabled={isLoading || isGoogleLoading}
-                                    className="w-full rounded-xl border border-input bg-background/50 pl-10 pr-4 py-2.5 text-sm text-foreground outline-none transition placeholder:text-zinc-400 dark:placeholder:text-muted-foreground/50 focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:opacity-50"
+                                    aria-invalid={Boolean(passwordError)}
+                                    aria-describedby={passwordError ? 'login-password-error' : undefined}
+                                    className={`w-full rounded-xl border bg-background py-2.5 pl-10 pr-11 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus-visible:ring-2 disabled:opacity-50 ${passwordError ? 'border-destructive focus-visible:border-destructive focus-visible:ring-destructive/30' : 'border-input focus-visible:border-primary focus-visible:ring-primary/30'}`}
                                 />
+                                <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? t('hidePassword') : t('showPassword')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+                                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                                </button>
                             </div>
+                            <p id="login-password-error" aria-live="polite" className="min-h-4 text-xs text-destructive">{passwordError || '\u00a0'}</p>
                         </div>
 
                         <button
                             type="submit"
                             disabled={isLoading || isGoogleLoading}
-                            className="w-full mt-2 flex items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-bold text-primary-foreground shadow-[0_0_20px_var(--glow)] transition-all hover:brightness-110 hover:shadow-[0_0_28px_var(--glow)] hover:-translate-y-0.5 active:scale-[0.98] disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:scale-100"
+                            className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {isLoading ? (
                                 <>
                                     <Loader2 className="size-4 animate-spin text-accent" />
-                                    <span>Đang đăng nhập...</span>
+                                    <span>{t('submitLoading')}</span>
                                 </>
                             ) : (
                                 <>
                                     <LogIn className="size-4" />
-                                    <span>Đăng nhập</span>
+                                    <span>{t('signIn')}</span>
                                 </>
                             )}
                         </button>
@@ -253,40 +282,40 @@ export default function LoginPage() {
 
                     {/* Footer link */}
                     <div className="text-center pt-2 space-y-4">
-                        <p className="text-xs text-zinc-600 dark:text-muted-foreground font-medium">
-                            Chưa có tài khoản?{' '}
+                        <p className="text-xs text-muted-foreground">
+                            {t('noAccount')}{' '}
                             <Link
                                 href={`/${locale}/register`}
                                 className="font-bold text-primary hover:text-accent transition underline-offset-4 hover:underline"
                             >
-                                Đăng ký ngay
+                                {t('register')}
                             </Link>
                         </p>
 
                         {/* Terms & Privacy note */}
-                        <p className="text-[11px] leading-relaxed text-zinc-600 dark:text-muted-foreground/80 px-2 font-medium">
-                            Bằng việc tiếp tục, bạn đồng ý với{' '}
+                        <p className="px-2 text-[11px] leading-relaxed text-muted-foreground">
+                            {t('termsLead')}{' '}
                             <Link
                                 href={`/${locale}/terms`}
                                 className="text-zinc-900 dark:text-foreground font-semibold underline underline-offset-2 hover:text-primary transition"
                             >
-                                Điều khoản dịch vụ
+                                {t('terms')}
                             </Link>{' '}
-                            và{' '}
+                            {t('and')}{' '}
                             <Link
                                 href={`/${locale}/privacy`}
                                 className="text-zinc-900 dark:text-foreground font-semibold underline underline-offset-2 hover:text-primary transition"
                             >
-                                Chính sách bảo mật
+                                {t('privacy')}
                             </Link>{' '}
-                            của chúng tôi.
+                            {t('termsTail')}
                         </p>
                     </div>
                 </div>
             </div>
 
             {/* Cột phải (Ảnh studio - Leonardo.ai style) */}
-            <div className="hidden lg:relative lg:block h-full min-h-[100dvh] w-full overflow-hidden bg-muted/20 border-l border-border/40">
+            <div className="hidden lg:relative lg:block h-full min-h-[100dvh] w-full overflow-hidden bg-black">
                 {!imageError ? (
                     <div className="relative h-full w-full">
                         <Image
@@ -302,35 +331,35 @@ export default function LoginPage() {
                         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-black/10 to-transparent pointer-events-none" />
 
                         {/* Khung thông tin overlay (Apple frosted glass style, hiển thị hoàn hảo trên cả Light Mode và Dark Mode) */}
-                        <div className="absolute bottom-10 left-10 right-10 z-10 space-y-2.5 p-6 sm:p-7 rounded-2xl bg-white/90 dark:bg-black/65 backdrop-blur-md border border-black/10 ring-1 ring-black/5 dark:ring-0 dark:border-white/15 shadow-2xl shadow-black/10 dark:shadow-2xl dark:shadow-black/50 overflow-hidden">
+                        <div className="absolute bottom-8 left-8 right-8 z-10 space-y-2 rounded-xl border border-white/10 bg-black/55 p-5 text-white backdrop-blur-md sm:p-6">
                             {/* Đường viền ánh sáng phản chiếu cạnh trên */}
                             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-black/10 dark:via-white/20 to-transparent pointer-events-none" />
 
                             <h2
-                                className="text-xl sm:text-2xl font-bold text-zinc-950 dark:text-white leading-snug font-serif"
+                                className="text-xl font-semibold leading-snug text-white sm:text-2xl"
                                 style={{ fontFamily: '"Playfair Display", var(--font-playfair), Georgia, serif' }}
                             >
-                                Biến ý tưởng thành kịch bản &amp; podcast đỉnh cao
+                                {t('captionTitle')}
                             </h2>
-                            <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed font-sans">
-                                Tự động phối thanh đa giọng đọc, sản xuất radio show chuyên nghiệp với âm thanh sống động chỉ trong vài giây.
+                            <p className="text-xs leading-relaxed text-white/70 sm:text-sm">
+                                {t('captionDescription')}
                             </p>
                         </div>
                     </div>
                 ) : (
                     /* Placeholder gradient fallback khi không tải được ảnh */
-                    <div className="relative h-full w-full flex flex-col items-center justify-center bg-gradient-to-br from-primary/15 via-background to-secondary/30 p-12 text-center">
-                        <div className="size-20 rounded-3xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary shadow-[0_0_30px_var(--glow)] mb-6">
+                    <div className="relative flex h-full w-full flex-col items-center justify-center bg-zinc-950 p-12 text-center text-white">
+                        <div className="mb-6 flex size-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-white/80">
                             <WandSparkles className="size-10" />
                         </div>
                         <h2
                             className="text-2xl font-bold text-foreground mb-2 font-serif"
                             style={{ fontFamily: '"Playfair Display", var(--font-playfair), Georgia, serif' }}
                         >
-                            FARNESE.AI Studio
+                            {t('studioTitle')}
                         </h2>
                         <p className="text-sm text-muted-foreground max-w-sm">
-                            Nền tảng kiến tạo kịch bản radio và giọng đọc AI thông minh.
+                            {t('studioDescription')}
                         </p>
                     </div>
                 )}

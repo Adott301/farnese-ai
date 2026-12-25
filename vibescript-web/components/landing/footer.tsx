@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { AppLogo } from "@/components/ui/app-logo";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -56,13 +56,11 @@ export const FooterSection = () => {
               href={`/${locale}`}
               className="flex items-center gap-2.5 font-bold tracking-tight mb-4 group"
             >
-              <Image
-                src="/logo.png"
+              <AppLogo
                 alt="FARNESE.AI Logo"
                 width={36}
                 height={36}
-                className="size-9 rounded-xl object-cover shadow-sm ring-1 ring-border/50"
-                style={{ transition: 'transform 160ms cubic-bezier(0.23,1,0.32,1)' }}
+                className="size-9 shadow-sm ring-1 ring-border/50 group-hover:scale-105 transition-transform"
               />
               <span
                 className="text-xl font-bold font-serif font-heading tracking-tight text-foreground"

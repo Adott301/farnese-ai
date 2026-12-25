@@ -45,7 +45,10 @@ public class VoiceService : IVoiceService
     private record ElevenLabsVoice(
         [property: JsonPropertyName("voice_id")] string VoiceId,
         [property: JsonPropertyName("name")]     string Name,
-        [property: JsonPropertyName("category")] string? Category
+        [property: JsonPropertyName("category")] string? Category,
+        [property: JsonPropertyName("description")] string? Description = null,
+        [property: JsonPropertyName("preview_url")] string? PreviewUrl = null,
+        [property: JsonPropertyName("labels")] Dictionary<string, string>? Labels = null
     );
 
     public VoiceService(HttpClient httpClient, IConfiguration configuration, ILogger<VoiceService> logger)
@@ -94,6 +97,9 @@ public class VoiceService : IVoiceService
                 {
                     VoiceId   = v.VoiceId,
                     Name      = v.Name,
+                    Description = v.Description,
+                    Gender = v.Labels?.GetValueOrDefault("gender"),
+                    PreviewUrl = v.PreviewUrl,
                     // "premade" = giọng hệ thống miễn phí; các loại khác (generated, cloned) có thể cần trả phí
                     IsPremium = v.Category != null && v.Category != "premade",
                 })

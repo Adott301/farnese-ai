@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
-import Image from 'next/image';
+import { AppLogo } from '@/components/ui/app-logo';
 import { WandSparkles, Menu, X, Home, PenLine, Radio, Library, LogIn, LogOut, User as UserIcon, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { getNextOnboardingRoute } from '@/lib/onboardingRedirect';
@@ -119,6 +119,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         normalizedPath.startsWith('/admin/') ||
         pathname?.endsWith('/admin');
 
+    const isChatPage =
+        normalizedPath === '/chat' ||
+        normalizedPath.startsWith('/chat/');
+
     const mobileDrawer = mobileOpen ? (
         <div className="lg:hidden fixed inset-0 z-50 flex">
             {/* Backdrop */}
@@ -130,12 +134,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <nav className="relative z-10 w-64 h-full bg-card border-r border-border flex flex-col p-4 gap-1 shadow-2xl animate-in slide-in-from-left duration-200">
                 <div className="flex items-center justify-between px-2 pb-3 mb-1 border-b border-border/60">
                     <Link href={`/${locale}`} onClick={() => setMobileOpen(false)} className="flex items-center gap-2.5">
-                        <Image
-                            src="/logo.jpg"
+                        <AppLogo
                             alt="FARNESE.AI Logo"
                             width={28}
                             height={28}
-                            className="size-7 rounded-lg object-cover ring-1 ring-border/50"
+                            className="size-7 ring-1 ring-border/50"
                         />
                         <span className="font-extrabold text-sm tracking-tight text-foreground">
                             FARNESE.AI
@@ -245,7 +248,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <PlayerProvider>
                 {mobileDrawer}
                 <AppSidebar />
-                <div className="min-h-screen w-full bg-background text-foreground lg:pl-16 transition-[padding] duration-200">
+                <div className="min-h-screen w-full bg-background text-foreground lg:pl-28 transition-[padding] duration-200">
                     {children}
                 </div>
             </PlayerProvider>
@@ -307,9 +310,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return (
         <PlayerProvider>
         <div
-            className={`relative min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-background text-foreground transition-[padding] duration-200 ease-out ${
-                sidebarExpanded ? 'lg:pl-60' : 'lg:pl-16'
-            }`}
+            className="relative min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-background text-foreground lg:pl-28 transition-[padding] duration-200 ease-out"
         >
             {mobileDrawer}
 
@@ -318,45 +319,23 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
             {/* ── Main Content Area ─── */}
             <div className="min-w-0 w-full flex flex-col min-h-screen overflow-y-auto overflow-x-hidden">
-                {/* Mobile top bar (hidden on lg+) */}
-                <header className="flex lg:hidden items-center justify-between px-4 py-3 border-b border-border bg-card/60 backdrop-blur-xl shrink-0 z-30 min-w-0 sticky top-0">
-                    <Link href={`/${locale}`} className="flex items-center gap-2.5 group">
-                        <Image
-                            src="/logo.jpg"
-                            alt="FARNESE.AI Logo"
-                            width={28}
-                            height={28}
-                            className="size-7 rounded-lg object-cover ring-1 ring-border/50 group-hover:scale-105 transition-transform"
-                            priority
-                        />
-                        <span className="font-extrabold text-sm tracking-tight text-foreground">
-                            FARNESE.AI
-                        </span>
-                    </Link>
-                    <div className="flex items-center gap-2">
-                        <ThemeToggle />
-                        <button
-                            onClick={() => setMobileOpen(o => !o)}
-                            className="rounded-lg p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition"
-                            aria-label="Toggle menu"
-                        >
-                            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-                        </button>
-                    </div>
-                </header>
+                {!isChatPage && (
+                    <>
+                        {/* Mobile top bar (hidden on lg+) */}
+                        <header className="flex lg:hidden items-center px-4 py-3 shrink-0 z-30 min-w-0 sticky top-0 bg-transparent">
+                            <Link href={`/${locale}`} className="font-extrabold text-sm tracking-tight text-foreground">
+                                FARNESE
+                            </Link>
+                        </header>
 
-                {/* Desktop top header bar with ThemeToggle */}
-                <header className="hidden lg:flex items-center justify-end px-8 py-3.5 border-b border-border/40 bg-background/60 backdrop-blur-md shrink-0 gap-3 z-20 sticky top-0">
-                    <ThemeToggle />
-                    {isAuthenticated && user && (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground border-l border-border pl-3">
-                            <span className="font-medium text-foreground">{user.name || user.email?.split('@')[0]}</span>
-                            <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[0.5625rem] font-semibold text-accent border border-accent/25">
-                                {user.role || 'Free'}
-                            </span>
-                        </div>
-                    )}
-                </header>
+                        {/* Desktop brand bar */}
+                        <header className="hidden lg:flex items-center px-8 py-3.5 shrink-0 z-20 sticky top-0 bg-transparent">
+                            <Link href={`/${locale}`} className="font-extrabold text-sm tracking-tight text-foreground">
+                                FARNESE
+                            </Link>
+                        </header>
+                    </>
+                )}
 
                 {/* Main scrollable body (Leonardo.ai style: min-w-0, overflow-y-auto) */}
                 <main className="flex-1 min-w-0 flex flex-col scroll-smooth overflow-y-auto" id="main-content">

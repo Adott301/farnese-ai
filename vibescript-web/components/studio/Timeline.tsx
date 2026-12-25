@@ -1,0 +1,364 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { DndContext, PointerSensor, useDraggable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
+import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
+import { Film, Mic, Music, Type, Scissors, ZoomIn, ZoomOut } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import type { TimelineClip, TrackType } from './types';
+
+interface TimelineProps {
+  clips: TimelineClip[];
+  selectedClipId: string | null;
+  onSelectClip: (clipId: string) => void;
+  onUpdateClip: (clipId: string, patch: Pick<TimelineClip, 'startSec' | 'durationSec'>) => void;
+  onDeleteClip: (clipId: string) => void;
+  onSplitClip: (clipId: string, atSec: number) => void;
+  totalDurationSec?: number;
+  currentTimeSec?: number;
+  onCurrentTimeChange: (timeSec: number) => void;
+}
+
+const TRACK_ORDER: { id: TrackType; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'video', icon: Film },
+  { id: 'voice', icon: Mic },
+  { id: 'music', icon: Music },
+  { id: 'text', icon: Type },
+];
+
+const WAVEFORM_BARS = [28, 52, 76, 40, 88, 64, 34, 72, 92, 56, 44, 80, 62, 36, 86, 48, 70, 94, 50, 38, 74, 60, 42, 82];
+
+function AudioWaveformSvg({ seed }: { seed: string }) {
+  const offset = seed.length % WAVEFORM_BARS.length;
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 24"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-x-1.5 bottom-1 h-4 w-[calc(100%-0.75rem)] opacity-35 dark:opacity-45"
+    >
+      {WAVEFORM_BARS.map((_, index) => {
+        const heightPct = WAVEFORM_BARS[(index + offset) % WAVEFORM_BARS.length];
+        const barH = Math.max(3, (heightPct / 100) * 20);
+        const y = (24 - barH) / 2;
+        return (
+          <rect
+            key={index}
+            x={index * 5 + 0.5}
+            y={y}
+            width={2.5}
+            height={barH}
+            rx={1}
+            fill="currentColor"
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+function TimelineBlock({
+  clip,
+  selected,
+  totalDurationSec,
+  onSelect,
+  onUpdate,
+}: {
+  clip: TimelineClip;
+  selected: boolean;
+  totalDurationSec: number;
+  onSelect: () => void;
+  onUpdate: TimelineProps['onUpdateClip'];
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: clip.id });
+  const resizeRef = useRef<{ edge: 'left' | 'right'; pointerX: number; start: number; duration: number; width: number } | null>(null);
+  const leftPct = (clip.startSec / totalDurationSec) * 100;
+  const widthPct = (clip.durationSec / totalDurationSec) * 100;
+  const isAudioTrack = clip.track === 'voice' || clip.track === 'music';
+
+  const startResize = (edge: 'left' | 'right', event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const track = event.currentTarget.parentElement?.parentElement;
+    if (!track) return;
+    resizeRef.current = {
+      edge,
+      pointerX: event.clientX,
+      start: clip.startSec,
+      duration: clip.durationSec,
+      width: track.getBoundingClientRect().width,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    onSelect();
+  };
+
+  const resize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const initial = resizeRef.current;
+    if (!initial || initial.width <= 0) return;
+    const deltaSec = ((event.clientX - initial.pointerX) / initial.width) * totalDurationSec;
+    const minimum = 0.25;
+    if (initial.edge === 'left') {
+      const end = initial.start + initial.duration;
+      const nextStart = Math.max(0, Math.min(end - minimum, initial.start + deltaSec));
+      onUpdate(clip.id, { startSec: nextStart, durationSec: end - nextStart });
+    } else {
+      const nextDuration = Math.max(minimum, Math.min(totalDurationSec - initial.start, initial.duration + deltaSec));
+      onUpdate(clip.id, { startSec: initial.start, durationSec: nextDuration });
+    }
+  };
+
+  const finishResize = () => { resizeRef.current = null; };
+
+  return (
+    <div
+      ref={setNodeRef}
+      data-draggable-id={clip.id}
+      aria-label={`${clip.label}, ${clip.startSec.toFixed(1)}s - ${(clip.startSec + clip.durationSec).toFixed(1)}s`}
+      onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); }
+      }}
+      {...attributes}
+      {...listeners}
+      style={{
+        left: `${leftPct}%`,
+        width: `${widthPct}%`,
+        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
+        touchAction: 'none',
+      }}
+      className={`absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium cursor-grab active:cursor-grabbing transition-shadow ${clip.accentClass} ${
+        selected ? 'ring-2 ring-pink-600 dark:ring-pink-400 shadow-md z-10' : 'hover:brightness-95 dark:hover:brightness-110'
+      } ${isDragging ? 'opacity-80 z-20' : ''}`}
+    >
+      <div
+        role="presentation"
+        onPointerDown={(event) => startResize('left', event)}
+        onPointerMove={resize}
+        onPointerUp={finishResize}
+        onPointerCancel={finishResize}
+        className="absolute left-0 top-0 bottom-0 z-20 w-2 cursor-ew-resize rounded-l-lg hover:bg-pink-500/40"
+        aria-label="Resize clip start"
+      />
+      <span className="relative z-10 block w-full truncate leading-tight pointer-events-none">
+        {clip.label}
+      </span>
+      {isAudioTrack && <AudioWaveformSvg seed={clip.id} />}
+      <div
+        role="presentation"
+        onPointerDown={(event) => startResize('right', event)}
+        onPointerMove={resize}
+        onPointerUp={finishResize}
+        onPointerCancel={finishResize}
+        className="absolute right-0 top-0 bottom-0 z-20 w-2 cursor-ew-resize rounded-r-lg hover:bg-pink-500/40"
+        aria-label="Resize clip end"
+      />
+    </div>
+  );
+}
+
+export function Timeline({
+  clips,
+  selectedClipId,
+  onSelectClip,
+  onUpdateClip,
+  onDeleteClip,
+  onSplitClip,
+  totalDurationSec = 30,
+  currentTimeSec = 4,
+  onCurrentTimeChange,
+}: TimelineProps) {
+  const t = useTranslations('StudioEditor.timeline');
+  const [zoomScale, setZoomScale] = useState(1);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
+  const ticks = [0, 5, 10, 15, 20, 25, 30].filter((sec) => sec <= totalDurationSec);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const rulerRef = useRef<HTMLDivElement>(null);
+
+  const selectedClip = clips.find((c) => c.id === selectedClipId) || null;
+  const canSplit = Boolean(
+    selectedClip &&
+      currentTimeSec > selectedClip.startSec + 0.25 &&
+      currentTimeSec < selectedClip.startSec + selectedClip.durationSec - 0.25
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Delete' || !selectedClipId) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) return;
+      event.preventDefault();
+      onDeleteClip(selectedClipId);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedClipId, onDeleteClip]);
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (!event.active || event.delta.x === 0) return;
+    const clip = clips.find((item) => item.id === String(event.active.id));
+    const block = document.querySelector(`[data-draggable-id="${event.active.id}"]`);
+    const track = block?.parentElement;
+    const width = track?.getBoundingClientRect().width ?? 0;
+    if (!clip || width <= 0) return;
+    const startSec = Math.max(0, Math.min(totalDurationSec - clip.durationSec, clip.startSec + (event.delta.x / width) * totalDurationSec));
+    onUpdateClip(clip.id, { startSec, durationSec: clip.durationSec });
+  };
+
+  const seekFromClientX = (clientX: number) => {
+    if (!rulerRef.current) return;
+    const rect = rulerRef.current.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    onCurrentTimeChange(ratio * totalDurationSec);
+  };
+
+  const playheadPct = Math.min(100, Math.max(0, (currentTimeSec / totalDurationSec) * 100));
+
+  return (
+    <div className="h-64 sm:h-72 shrink-0 border-t border-border bg-zinc-50 dark:bg-zinc-950/90 flex flex-col select-none">
+      {/* Timeline Toolbar */}
+      <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-zinc-100/90 dark:bg-zinc-900/90">
+        <div className="flex items-center gap-2 text-xs font-medium">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span tabIndex={canSplit ? undefined : 0} className="inline-flex">
+                  <button
+                    type="button"
+                    disabled={!canSplit}
+                    onClick={() => selectedClip && onSplitClip(selectedClip.id, currentTimeSec)}
+                    aria-label={t('split')}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <Scissors className="size-3.5" />
+                    <span>{t('split')}</span>
+                  </button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent side="top">
+                {canSplit ? t('splitTooltip') : t('splitDisabledTooltip')}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-muted-foreground">
+          <button
+            type="button"
+            onClick={() => setZoomScale((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
+            aria-label={t('zoomOut')}
+            title={t('zoomOut')}
+            className="p-1.5 rounded-md hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ZoomOut className="size-3.5" />
+          </button>
+          <div className="w-16 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 overflow-hidden">
+            <div
+              className="h-full bg-pink-600 dark:bg-pink-500 rounded-full transition-all"
+              style={{ width: `${((zoomScale - 1) / 1.5) * 70 + 30}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setZoomScale((z) => Math.min(2.5, Number((z + 0.25).toFixed(2))))}
+            aria-label={t('zoomIn')}
+            title={t('zoomIn')}
+            className="p-1.5 rounded-md hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+          >
+            <ZoomIn className="size-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Ruler + Tracks */}
+      <div className="flex-1 overflow-y-auto overflow-x-auto relative">
+        <div style={{ minWidth: `${Math.round(680 * zoomScale)}px` }}>
+          {/* Time Ruler */}
+          <div className="flex border-b border-border bg-zinc-100/95 dark:bg-zinc-900/95 sticky top-0 z-20">
+            <div className="w-28 shrink-0 border-r border-border px-3 py-1.5 text-[11px] font-semibold text-foreground/80">
+              {t('tracksLabel')}
+            </div>
+            <div
+              ref={rulerRef}
+              onPointerDown={(e) => {
+                setIsScrubbing(true);
+                e.currentTarget.setPointerCapture(e.pointerId);
+                seekFromClientX(e.clientX);
+              }}
+              onPointerMove={(e) => {
+                if (isScrubbing) seekFromClientX(e.clientX);
+              }}
+              onPointerUp={() => setIsScrubbing(false)}
+              onPointerCancel={() => setIsScrubbing(false)}
+              role="slider"
+              aria-label={t('playheadAria')}
+              aria-valuemin={0}
+              aria-valuemax={totalDurationSec}
+              aria-valuenow={currentTimeSec}
+              tabIndex={0}
+              className="flex-1 relative h-7 flex items-center cursor-ew-resize"
+            >
+              {ticks.map((sec) => (
+                <div
+                  key={sec}
+                  style={{ left: `${(sec / totalDurationSec) * 100}%` }}
+                  className="absolute top-0 bottom-0 flex flex-col justify-between -translate-x-1/2 pointer-events-none"
+                >
+                  <span className="text-[10px] font-mono tabular-nums text-zinc-600 dark:text-zinc-400 px-1">
+                    00:{String(sec).padStart(2, '0')}
+                  </span>
+                  <span className="w-px h-2 bg-zinc-400/70 dark:bg-zinc-600 mx-auto" />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Tracks & Playhead */}
+          <DndContext sensors={sensors} modifiers={[restrictToHorizontalAxis]} onDragEnd={handleDragEnd}>
+            <div className="relative divide-y divide-border/70">
+              {/* Continuous high-contrast Playhead */}
+              <div
+                style={{ left: `calc(7rem + ${playheadPct}% - ${(playheadPct / 100) * 7}rem)` }}
+                className="absolute -top-3 bottom-0 w-0.5 bg-pink-600 dark:bg-pink-400 z-30 pointer-events-none shadow-[0_0_8px_rgba(219,39,119,0.5)]"
+              >
+                <div className="size-3 bg-pink-600 dark:bg-pink-400 rotate-45 -translate-x-[5px] rounded-[2px] border border-white dark:border-zinc-950 shadow-xs" />
+              </div>
+
+              {TRACK_ORDER.map(({ id, icon: Icon }, idx) => (
+                <div
+                  key={id}
+                  className={`flex items-center min-h-[54px] ${
+                    idx % 2 === 0
+                      ? 'bg-white dark:bg-zinc-950/60'
+                      : 'bg-zinc-50/90 dark:bg-zinc-900/45'
+                  }`}
+                >
+                  <div className="w-28 shrink-0 border-r border-border px-3 py-2 flex items-center gap-2 text-xs font-medium text-foreground/85 bg-zinc-100/70 dark:bg-zinc-900/70 self-stretch">
+                    <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                    <span className="truncate">{t(`tracks.${id}`)}</span>
+                  </div>
+                  <div className="flex-1 relative h-13">
+                    {clips
+                      .filter((clip) => clip.track === id)
+                      .map((clip) => (
+                        <TimelineBlock
+                          key={clip.id}
+                          clip={clip}
+                          selected={clip.id === selectedClipId}
+                          totalDurationSec={totalDurationSec}
+                          onSelect={() => onSelectClip(clip.id)}
+                          onUpdate={onUpdateClip}
+                        />
+                      ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </DndContext>
+        </div>
+      </div>
+    </div>
+  );
+}

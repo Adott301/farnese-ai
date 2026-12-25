@@ -2,86 +2,63 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useParams, useRouter } from 'next/navigation';
-import { useSession, signOut } from 'next-auth/react';
+import { useParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
+import { useTranslations } from 'next-intl';
 import {
     User,
     Mail,
-    Shield,
     Crown,
-    Sparkles,
     Camera,
     Loader2,
     Save,
-    Sliders,
-    Lock,
-    Eye,
-    EyeOff,
     CheckCircle2,
     AlertCircle,
-    ArrowLeft,
-    LogOut,
-    Radio,
-    Volume2,
+    CreditCard,
+    Zap,
+    AlertTriangle,
+    Trash2,
     X,
 } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
-import { radioScriptOptions } from '@/hooks/useRadioScript';
+import { useCredits } from '@/ui/CreditContext';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
-
-interface VoiceOption {
-    voiceId: string;
-    name: string;
-    isPremium: boolean;
-}
 
 interface ToastState {
     type: 'success' | 'error';
     message: string;
 }
 
+type SettingsTab = 'profile' | 'subscription' | 'tokens';
+type PrimaryUseId = 'personal' | 'work' | 'content' | 'explore';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
+const PRIMARY_USE_STORAGE_KEY = 'farnese_primary_use_v1';
 
 export default function ProfileSettingsPage() {
+    const t = useTranslations('Settings');
     const { data: session, status, update: updateSession } = useSession();
+    const { credits, isLoadingCredits } = useCredits();
     const params = useParams();
-    const router = useRouter();
     const locale = (params?.locale as string) || 'vi';
     const isVi = locale === 'vi';
 
     const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-    // Loading state
+    const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
     const [isProfileLoading, setIsProfileLoading] = useState(true);
     const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
     const [isSavingBasic, setIsSavingBasic] = useState(false);
-    const [isSavingAI, setIsSavingAI] = useState(false);
-    const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
-    // Basic info state
     const [displayName, setDisplayName] = useState('');
     const [email, setEmail] = useState('');
     const [bio, setBio] = useState('');
     const [avatarUrl, setAvatarUrl] = useState('');
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
     const [avatarError, setAvatarError] = useState(false);
+    const [primaryUse, setPrimaryUse] = useState<PrimaryUseId>('personal');
 
-    // AI Default Preferences state
-    const [voices, setVoices] = useState<VoiceOption[]>([]);
-    const [voicesLoading, setVoicesLoading] = useState(true);
-    const [defaultVoiceId, setDefaultVoiceId] = useState('');
-    const [defaultMood, setDefaultMood] = useState('Dreamy');
-
-    // Security / Change Password state
-    const [currentPassword, setCurrentPassword] = useState('');
-    const [newPassword, setNewPassword] = useState('');
-    const [confirmPassword, setConfirmPassword] = useState('');
-    const [showCurrentPw, setShowCurrentPw] = useState(false);
-    const [showNewPw, setShowNewPw] = useState(false);
-    const [showConfirmPw, setShowConfirmPw] = useState(false);
-    const [passwordError, setPasswordError] = useState<string | null>(null);
-
-    // Toast feedback
     const [toast, setToast] = useState<ToastState | null>(null);
     const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -101,94 +78,68 @@ export default function ProfileSettingsPage() {
         if (res.status === 401) {
             return isVi ? 'Phiên đăng nhập đã hết hạn (401). Vui lòng đăng nhập lại.' : 'Unauthorized (401). Please sign in again.';
         }
-        if (res.status === 404) {
-            return isVi ? 'API máy chủ chưa khả dụng (404).' : 'Endpoint not found (404).';
-        }
         return `${fallback} (${res.status})`;
     };
 
     const token = session?.accessToken || (session as unknown as { token?: string })?.token;
 
-    // Fetch voice presets
     useEffect(() => {
-        if (!token) {
-            setVoicesLoading(false);
-            return;
-        }
-        const controller = new AbortController();
-        setVoicesLoading(true);
-        fetch(`${API_BASE}/api/Voice/voices`, {
-            signal: controller.signal,
-            headers: { Authorization: `Bearer ${token}` },
-        })
-            .then((res) => {
-                if (handleUnauthorized401(res.status)) return [];
-                return res.ok ? res.json() : [];
-            })
-            .then((data: VoiceOption[]) => {
-                if (Array.isArray(data)) {
-                    setVoices(data);
+        const timer = setTimeout(() => {
+            try {
+                const saved = localStorage.getItem(PRIMARY_USE_STORAGE_KEY) as PrimaryUseId | null;
+                if (saved && ['personal', 'work', 'content', 'explore'].includes(saved)) {
+                    setPrimaryUse(saved);
                 }
-            })
-            .catch(() => {
-                // ignore abort/offline
-            })
-            .finally(() => setVoicesLoading(false));
+            } catch {
+                // ignore
+            }
+        }, 0);
+        return () => clearTimeout(timer);
+    }, []);
 
-        return () => controller.abort();
-    }, [token]);
-
-    // Fetch current user profile & AI preferences
     useEffect(() => {
         if (status === 'loading') return;
-        if (!session?.user) {
-            setIsProfileLoading(false);
-            return;
-        }
+        const timer = setTimeout(() => {
+            if (!session?.user) {
+                setIsProfileLoading(false);
+                return;
+            }
 
-        // Seed from session immediately
-        setDisplayName(session.user.name || '');
-        setEmail(session.user.email || '');
-        setAvatarUrl(session.user.avatarUrl || session.user.image || '');
-        setBio(session.user.bio || '');
-        setDefaultVoiceId(session.user.defaultVoiceId || '');
-        setDefaultMood(session.user.defaultMood || 'Dreamy');
+            setDisplayName(session.user.name || '');
+            setEmail(session.user.email || '');
+            setAvatarUrl(session.user.avatarUrl || session.user.image || '');
+            setBio(session.user.bio || '');
 
-        if (!token) {
-            setIsProfileLoading(false);
-            return;
-        }
+            if (!token) {
+                setIsProfileLoading(false);
+                return;
+            }
 
-        const controller = new AbortController();
-        setIsProfileLoading(true);
-
-        fetch(`${API_BASE}/api/users/profile`, {
-            headers: { Authorization: `Bearer ${token}` },
-            signal: controller.signal,
-        })
-            .then(async (res) => {
-                if (handleUnauthorized401(res.status)) return null;
-                if (!res.ok) return null;
-                return res.json();
+            setIsProfileLoading(true);
+            fetch(`${API_BASE}/api/users/profile`, {
+                headers: { Authorization: `Bearer ${token}` },
             })
-            .then((data) => {
-                if (!data) return;
-                setDisplayName(data.fullName ?? data.FullName ?? session.user?.name ?? '');
-                setEmail(data.email ?? data.Email ?? session.user?.email ?? '');
-                setBio(data.bio ?? data.Bio ?? '');
-                setAvatarUrl(data.avatarUrl ?? data.AvatarUrl ?? session.user?.image ?? '');
-                setDefaultVoiceId(data.defaultVoiceId ?? data.DefaultVoiceId ?? '');
-                setDefaultMood(data.defaultMood ?? data.DefaultMood ?? 'Dreamy');
-            })
-            .catch(() => {
-                // fallback to session values
-            })
-            .finally(() => setIsProfileLoading(false));
+                .then(async (res) => {
+                    if (handleUnauthorized401(res.status)) return null;
+                    if (!res.ok) return null;
+                    return res.json();
+                })
+                .then((data) => {
+                    if (!data) return;
+                    setDisplayName(data.fullName ?? data.FullName ?? session.user?.name ?? '');
+                    setEmail(data.email ?? data.Email ?? session.user?.email ?? '');
+                    setBio(data.bio ?? data.Bio ?? '');
+                    setAvatarUrl(data.avatarUrl ?? data.AvatarUrl ?? session.user?.image ?? '');
+                })
+                .catch(() => {
+                    // fallback to session values
+                })
+                .finally(() => setIsProfileLoading(false));
+        }, 0);
 
-        return () => controller.abort();
-    }, [status, session?.user?.id, token]);
+        return () => clearTimeout(timer);
+    }, [status, session?.user, token]);
 
-    // Cleanup local preview blob URL
     useEffect(() => {
         return () => {
             if (avatarPreview?.startsWith('blob:')) {
@@ -199,21 +150,14 @@ export default function ProfileSettingsPage() {
 
     if (status === 'loading' || (status === 'authenticated' && isProfileLoading)) {
         return (
-            <div className="min-h-full bg-zinc-100 dark:bg-zinc-950">
-                <div className="max-w-4xl mx-auto p-4 md:p-8 space-y-6">
-                    <div className="h-9 w-56 rounded-xl bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
-                    <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 space-y-5 shadow-md">
-                        <div className="flex items-center gap-4">
-                            <div className="size-20 rounded-full bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
-                            <div className="space-y-2.5 flex-1">
-                                <div className="h-4 w-40 rounded bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
-                                <div className="h-3 w-64 rounded bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
-                            </div>
-                        </div>
-                        <div className="h-10 w-full rounded-xl bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
-                        <div className="h-24 w-full rounded-xl bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
+            <div className="min-h-full bg-background p-4 md:p-8">
+                <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <div className="h-80 rounded-3xl bg-muted/50 animate-pulse" />
+                    <div className="lg:col-span-3 space-y-5">
+                        <div className="h-10 w-48 rounded-xl bg-muted/50 animate-pulse" />
+                        <div className="h-56 rounded-2xl bg-muted/50 animate-pulse" />
+                        <div className="h-40 rounded-2xl bg-muted/50 animate-pulse" />
                     </div>
-                    <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 h-48 animate-pulse shadow-md" />
                 </div>
             </div>
         );
@@ -221,9 +165,9 @@ export default function ProfileSettingsPage() {
 
     if (status === 'unauthenticated' || !session?.user) {
         return (
-            <div className="min-h-full bg-zinc-100 dark:bg-zinc-950 flex items-center justify-center p-4">
+            <div className="min-h-full bg-background flex items-center justify-center p-4">
                 <Card className="w-full max-w-md p-8 text-center space-y-4">
-                    <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-pink-500/10 text-pink-500">
                         <User className="size-6" />
                     </div>
                     <h1 className="text-lg font-bold text-foreground">
@@ -231,12 +175,12 @@ export default function ProfileSettingsPage() {
                     </h1>
                     <p className="text-xs text-muted-foreground">
                         {isVi
-                            ? 'Vui lòng đăng nhập để cài đặt hồ sơ cá nhân và tùy chọn AI.'
-                            : 'Please sign in to manage your profile and AI preferences.'}
+                            ? 'Vui lòng đăng nhập để cài đặt hồ sơ cá nhân.'
+                            : 'Please sign in to manage your profile settings.'}
                     </p>
                     <Link
                         href={`/${locale}/login`}
-                        className="inline-flex items-center justify-center rounded-xl bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground hover:brightness-110 transition"
+                        className="inline-flex items-center justify-center rounded-xl bg-pink-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-pink-500 transition"
                     >
                         {isVi ? 'Đăng nhập ngay' : 'Sign in'}
                     </Link>
@@ -245,8 +189,8 @@ export default function ProfileSettingsPage() {
         );
     }
 
-    const role = session.user.role || 'Free';
-    const isFreePlan = role.toLowerCase() === 'free';
+    const role = session.user.role || 'Personal';
+    const accountTier = role.toLowerCase() === 'free' ? 'Personal' : role;
     const effectiveAvatar = avatarPreview || avatarUrl;
     const initial = (displayName.trim().charAt(0) || email.trim().charAt(0) || 'U').toUpperCase();
 
@@ -259,7 +203,6 @@ export default function ProfileSettingsPage() {
             return;
         }
 
-        // Instant preview
         const localBlobUrl = URL.createObjectURL(file);
         setAvatarPreview(localBlobUrl);
         setAvatarError(false);
@@ -271,9 +214,7 @@ export default function ProfileSettingsPage() {
 
             const res = await fetch(`${API_BASE}/api/users/avatar`, {
                 method: 'POST',
-                headers: {
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { Authorization: `Bearer ${token}` },
                 body: formData,
             });
 
@@ -311,7 +252,7 @@ export default function ProfileSettingsPage() {
     const handleSaveBasicInfo = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!displayName.trim()) {
-            showToast('error', isVi ? 'Tên hiển thị không được để trống.' : 'Display name is required.');
+            showToast('error', isVi ? 'Tên hiển thị không được để trống.' : 'Username is required.');
             return;
         }
         if (!token) {
@@ -359,606 +300,316 @@ export default function ProfileSettingsPage() {
         }
     };
 
-    const handleSaveAIPreferences = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!token) {
-            showToast('error', isVi ? 'Phiên đăng nhập đã hết hạn.' : 'Session expired.');
-            return;
-        }
-
-        setIsSavingAI(true);
+    const handleSelectPrimaryUse = (useId: PrimaryUseId) => {
+        setPrimaryUse(useId);
         try {
-            const res = await fetch(`${API_BASE}/api/users/profile`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    defaultVoiceId,
-                    defaultMood,
-                }),
-            });
-
-            const data = await res.json().catch(() => null);
-            if (!res.ok) {
-                throw new Error(extractApiError(res, data, isVi ? 'Không thể lưu cấu hình AI' : 'Failed to save AI preferences'));
-            }
-
-            await updateSession({
-                ...session,
-                user: {
-                    ...session.user,
-                    defaultVoiceId: defaultVoiceId || null,
-                    defaultMood: defaultMood || null,
-                },
-            });
-
-            showToast('success', isVi ? 'Đã lưu cấu hình AI mặc định.' : 'AI preferences saved successfully.');
-        } catch (err) {
-            const msg = err instanceof Error ? err.message : (isVi ? 'Lưu cấu hình AI thất bại.' : 'Save failed.');
-            showToast('error', msg);
-        } finally {
-            setIsSavingAI(false);
+            localStorage.setItem(PRIMARY_USE_STORAGE_KEY, useId);
+        } catch {
+            // ignore
         }
     };
 
-    const handleChangePassword = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setPasswordError(null);
+    const primaryUseOptions: { id: PrimaryUseId; label: string }[] = [
+        { id: 'personal', label: t('usePersonal') },
+        { id: 'work', label: t('useWork') },
+        { id: 'content', label: t('useContent') },
+        { id: 'explore', label: t('useExplore') },
+    ];
 
-        if (!currentPassword || !newPassword || !confirmPassword) {
-            const msg = isVi ? 'Vui lòng điền đầy đủ 3 ô mật khẩu.' : 'Please fill in all password fields.';
-            setPasswordError(msg);
-            showToast('error', msg);
-            return;
-        }
-
-        if (newPassword.length < 6) {
-            const msg = isVi ? 'Mật khẩu mới phải có ít nhất 6 ký tự.' : 'New password must be at least 6 characters.';
-            setPasswordError(msg);
-            showToast('error', msg);
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            const msg = isVi ? 'Xác nhận mật khẩu mới không khớp.' : 'New password confirmation does not match.';
-            setPasswordError(msg);
-            showToast('error', msg);
-            return;
-        }
-
-        if (!token) {
-            showToast('error', isVi ? 'Phiên đăng nhập đã hết hạn.' : 'Session expired.');
-            return;
-        }
-
-        setIsChangingPassword(true);
-        try {
-            const res = await fetch(`${API_BASE}/api/auth/change-password`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                    currentPassword,
-                    newPassword,
-                }),
-            });
-
-            const data = await res.json().catch(() => null);
-            if (!res.ok) {
-                const msg = extractApiError(res, data, isVi ? 'Không thể đổi mật khẩu' : 'Failed to change password');
-                setPasswordError(msg);
-                showToast('error', msg);
-                return;
-            }
-
-            setCurrentPassword('');
-            setNewPassword('');
-            setConfirmPassword('');
-            setPasswordError(null);
-            showToast('success', data?.message || (isVi ? 'Cập nhật mật khẩu thành công.' : 'Password updated successfully.'));
-        } catch (err) {
-            const msg = err instanceof Error ? err.message : (isVi ? 'Lỗi kết nối máy chủ.' : 'Server connection error.');
-            setPasswordError(msg);
-            showToast('error', msg);
-        } finally {
-            setIsChangingPassword(false);
-        }
-    };
-
-    const handleLogout = async () => {
-        await signOut({ redirect: false });
-        router.push(`/${locale}`);
-        router.refresh();
-    };
+    const settingsNav: { id: SettingsTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+        { id: 'profile', label: t('yourProfile'), icon: User },
+        { id: 'subscription', label: t('subscription'), icon: CreditCard },
+        { id: 'tokens', label: t('tokenHistory'), icon: Zap },
+    ];
 
     return (
-        <div className="min-h-full bg-zinc-100 dark:bg-zinc-950 min-w-0">
-            {/* Floating Toast Notification */}
+        <div className="min-h-full bg-background text-foreground">
+            {/* Toast */}
             {toast && (
-                <div className="fixed top-6 right-6 z-50 max-w-sm animate-in fade-in slide-in-from-top-3 duration-200">
-                    <div
-                        className={`flex items-center gap-3 rounded-2xl border px-4 py-3 shadow-xl backdrop-blur-md ${
-                            toast.type === 'success'
-                                ? 'border-emerald-200 dark:border-emerald-800/70 bg-white dark:bg-zinc-900 text-emerald-700 dark:text-emerald-300'
-                                : 'border-red-200 dark:border-red-900/70 bg-white dark:bg-zinc-900 text-red-700 dark:text-red-300'
-                        }`}
-                    >
-                        {toast.type === 'success' ? (
-                            <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
-                        ) : (
-                            <AlertCircle className="size-5 shrink-0 text-red-500" />
-                        )}
-                        <p className="text-xs font-semibold flex-1">{toast.message}</p>
-                        <button
-                            type="button"
-                            onClick={() => setToast(null)}
-                            className="rounded-lg p-1 opacity-70 hover:opacity-100 transition cursor-pointer"
-                            aria-label="Close notification"
-                        >
-                            <X className="size-3.5" />
-                        </button>
-                    </div>
+                <div
+                    role="status"
+                    className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium shadow-xl border backdrop-blur-xl animate-in fade-in slide-in-from-top-3 duration-200 ${
+                        toast.type === 'success'
+                            ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-500'
+                            : 'bg-destructive/15 border-destructive/30 text-destructive'
+                    }`}
+                >
+                    {toast.type === 'success' ? <CheckCircle2 className="size-4 shrink-0" /> : <AlertCircle className="size-4 shrink-0" />}
+                    <span>{toast.message}</span>
+                    <button type="button" onClick={() => setToast(null)} className="ml-1 opacity-70 hover:opacity-100 cursor-pointer">
+                        <X className="size-3.5" />
+                    </button>
                 </div>
             )}
 
-            <div className="max-w-4xl mx-auto p-4 md:p-8 pb-16 space-y-6">
-                {/* Page Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-zinc-200/80 dark:border-zinc-800 pb-5">
-                    <div className="space-y-1">
-                        <Link
-                            href={`/${locale}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition mb-1"
-                        >
-                            <ArrowLeft className="size-3.5" />
-                            <span>{isVi ? 'Về trang chủ' : 'Back to home'}</span>
-                        </Link>
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                                {isVi ? 'Cài đặt Hồ sơ & AI' : 'Profile & AI Settings'}
-                            </h1>
-                            <span
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold border ${
-                                    role === 'Admin'
-                                        ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/25'
-                                        : role === 'Premium'
-                                        ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
-                                        : 'bg-white dark:bg-zinc-900 text-muted-foreground border-zinc-200 dark:border-zinc-700'
-                                }`}
-                            >
-                                {role === 'Premium' ? (
-                                    <Crown className="size-3" />
-                                ) : role === 'Admin' ? (
-                                    <Shield className="size-3" />
-                                ) : (
-                                    <Sparkles className="size-3" />
-                                )}
-                                {role}
-                            </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                            {isVi
-                                ? 'Quản lý thông tin tài khoản, tùy chọn giọng đọc/phong cách AI mặc định cho Studio và bảo mật.'
-                                : 'Manage your personal profile, default Studio AI preferences, and password security.'}
-                        </p>
-                    </div>
-
-                    <div className="flex items-center gap-2 self-start sm:self-auto">
-                        <Link
-                            href={`/${locale}/generator/radio`}
-                            className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-foreground shadow-xs hover:border-primary/40 hover:text-primary transition"
-                        >
-                            <Radio className="size-3.5 text-primary" />
-                            <span>Studio</span>
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={handleLogout}
-                            className="inline-flex items-center gap-2 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-3.5 py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition cursor-pointer"
-                        >
-                            <LogOut className="size-3.5" />
-                            <span>{isVi ? 'Đăng xuất' : 'Sign Out'}</span>
-                        </button>
-                    </div>
-                </div>
-
-                {/* ── CARD 1: THÔNG TIN CƠ BẢN (BASIC INFO) ── */}
-                <Card>
-                    <form onSubmit={handleSaveBasicInfo}>
-                        <CardHeader className="border-b border-zinc-100 dark:border-zinc-800/80 pb-4 mb-5">
-                            <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                                    <User className="size-4" />
-                                </div>
-                                <div>
-                                    <CardTitle>{isVi ? 'Thông tin cơ bản' : 'Basic Information'}</CardTitle>
-                                    <CardDescription>
-                                        {isVi
-                                            ? 'Cập nhật ảnh đại diện, tên hiển thị và tiểu sử cá nhân của bạn.'
-                                            : 'Update your avatar, display name, and short bio.'}
-                                    </CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
-
-                        <CardContent className="space-y-6">
-                            {/* Avatar Upload Row */}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                                <div className="relative size-20 shrink-0">
-                                    <div
-                                        className={`size-full rounded-full transition-all duration-300 ${
-                                            isFreePlan
-                                                ? ''
-                                                : role.toLowerCase() === 'admin'
-                                                ? 'p-[3px] bg-gradient-to-tr from-purple-500 via-pink-500 to-indigo-500 shadow-md shadow-purple-500/20'
-                                                : 'p-[3px] bg-gradient-to-tr from-amber-400 via-pink-500 to-rose-500 shadow-md shadow-amber-500/25'
-                                        }`}
-                                    >
-                                        <div
-                                            className={`relative size-full rounded-full overflow-hidden flex items-center justify-center text-2xl font-bold ${
-                                                effectiveAvatar && !avatarError
-                                                    ? 'bg-zinc-100 dark:bg-zinc-800 text-foreground'
-                                                    : 'bg-gradient-to-br from-pink-500 to-rose-600 text-white'
-                                            } ${isFreePlan ? '' : 'ring-2 ring-white dark:ring-zinc-900'}`}
-                                        >
-                                            {effectiveAvatar && !avatarError ? (
-                                                // eslint-disable-next-line @next/next/no-img-element
-                                                <img
-                                                    src={effectiveAvatar}
-                                                    alt={displayName}
-                                                    className="size-full object-cover"
-                                                    onError={() => setAvatarError(true)}
-                                                />
-                                            ) : (
-                                                <span>{initial}</span>
-                                            )}
-
-                                            {isUploadingAvatar && (
-                                                <div className="absolute inset-0 bg-black/55 flex items-center justify-center">
-                                                    <Loader2 className="size-6 animate-spin text-white" />
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {!isFreePlan && (
-                                        <span
-                                            title={role}
-                                            className={`absolute -bottom-0.5 -right-0.5 flex size-6 items-center justify-center rounded-full border-2 border-white dark:border-zinc-900 shadow-xs ${
-                                                role.toLowerCase() === 'admin'
-                                                    ? 'bg-purple-600 text-white'
-                                                    : 'bg-amber-400 text-zinc-950'
-                                            }`}
-                                        >
-                                            {role.toLowerCase() === 'admin' ? (
-                                                <Shield className="size-3" />
-                                            ) : (
-                                                <Crown className="size-3" />
-                                            )}
-                                        </span>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
+                    {/* ── Cột trái: Floating Settings Sidebar ── */}
+                    <aside className="lg:col-span-1 rounded-3xl border border-black/10 dark:border-white/10 bg-white/85 dark:bg-zinc-900/50 backdrop-blur-xl p-5 shadow-xl space-y-6 lg:sticky lg:top-8">
+                        {/* User Summary */}
+                        <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-black/10 dark:border-white/10">
+                            <div className="relative group">
+                                <div className="size-20 rounded-full overflow-hidden ring-2 ring-pink-500/40 bg-gradient-to-br from-pink-500 to-fuchsia-600 flex items-center justify-center text-white text-xl font-bold shadow-md">
+                                    {effectiveAvatar && !avatarError ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={effectiveAvatar}
+                                            alt={displayName || 'Avatar'}
+                                            onError={() => setAvatarError(true)}
+                                            className="size-full object-cover"
+                                        />
+                                    ) : (
+                                        <span>{initial}</span>
                                     )}
                                 </div>
+                                <input
+                                    ref={fileInputRef}
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    onChange={handleAvatarFileChange}
+                                    className="hidden"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => fileInputRef.current?.click()}
+                                    disabled={isUploadingAvatar}
+                                    aria-label="Upload avatar"
+                                    className="absolute -bottom-1 -right-1 flex size-7 items-center justify-center rounded-full bg-pink-600 hover:bg-pink-500 text-white shadow-md ring-2 ring-background transition cursor-pointer disabled:opacity-60"
+                                >
+                                    {isUploadingAvatar ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />}
+                                </button>
+                            </div>
 
-                                <div className="space-y-2">
-                                    <div className="flex flex-wrap items-center gap-2.5">
-                                        <input
-                                            ref={fileInputRef}
-                                            type="file"
-                                            accept="image/png,image/jpeg,image/webp,image/gif"
-                                            onChange={handleAvatarFileChange}
-                                            className="hidden"
-                                        />
-                                        <button
-                                            type="button"
-                                            disabled={isUploadingAvatar}
-                                            onClick={() => fileInputRef.current?.click()}
-                                            className="inline-flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 px-4 py-2 text-xs font-semibold text-foreground hover:border-primary/50 hover:bg-primary/5 transition cursor-pointer disabled:opacity-60"
-                                        >
-                                            {isUploadingAvatar ? (
-                                                <>
-                                                    <Loader2 className="size-3.5 animate-spin text-primary" />
-                                                    <span>{isVi ? 'Đang tải ảnh lên...' : 'Uploading...'}</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Camera className="size-3.5 text-primary" />
-                                                    <span>{isVi ? 'Tải ảnh đại diện mới' : 'Upload new avatar'}</span>
-                                                </>
-                                            )}
-                                        </button>
-                                    </div>
-                                    <p className="text-[11px] text-muted-foreground">
+                            <div className="min-w-0 w-full space-y-1">
+                                <p className="text-sm font-bold text-foreground truncate">
+                                    {displayName || email.split('@')[0]}
+                                </p>
+                                <span className="inline-flex items-center gap-1 rounded-full bg-pink-500/15 border border-pink-500/30 px-2.5 py-0.5 text-[10px] font-semibold text-pink-500">
+                                    <Crown className="size-3" />
+                                    <span>{accountTier}</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Settings Nav Tabs */}
+                        <nav className="flex flex-col gap-1.5">
+                            {settingsNav.map(({ id, label, icon: Icon }) => {
+                                const active = activeTab === id;
+                                return (
+                                    <button
+                                        key={id}
+                                        type="button"
+                                        onClick={() => setActiveTab(id)}
+                                        className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition cursor-pointer text-left ${
+                                            active
+                                                ? 'bg-pink-500/15 text-pink-600 dark:text-pink-400 font-semibold ring-1 ring-pink-500/30'
+                                                : 'text-muted-foreground hover:bg-muted/80 hover:text-foreground'
+                                        }`}
+                                    >
+                                        <Icon className="size-4 shrink-0" />
+                                        <span className="truncate">{label}</span>
+                                    </button>
+                                );
+                            })}
+                        </nav>
+                    </aside>
+
+                    {/* ── Cột phải: Nội dung chính ── */}
+                    <main className="lg:col-span-3 space-y-6 min-w-0">
+                        {activeTab === 'profile' && (
+                            <>
+                                <div>
+                                    <h1 className="text-2xl font-bold tracking-tight">{t('yourProfile')}</h1>
+                                    <p className="text-xs text-muted-foreground mt-1">
                                         {isVi
-                                            ? 'Hỗ trợ JPG, PNG, WEBP hoặc GIF (tối đa 5MB). Ảnh sẽ được xem trước ngay lập tức.'
-                                            : 'Supports JPG, PNG, WEBP, or GIF up to 5MB.'}
+                                            ? 'Quản lý thông tin tài khoản và tùy chọn sử dụng Farnese.AI'
+                                            : 'Manage your account details and preferences'}
                                     </p>
                                 </div>
-                            </div>
 
-                            {/* Form Fields */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold text-foreground">
-                                        {isVi ? 'Tên hiển thị' : 'Display Name'}
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        maxLength={256}
-                                        value={displayName}
-                                        onChange={(e) => setDisplayName(e.target.value)}
-                                        placeholder={isVi ? 'Nhập tên của bạn...' : 'Your display name...'}
-                                        className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                    />
-                                </div>
+                                {/* Card 1: Email (read-only) & Username */}
+                                <form onSubmit={handleSaveBasicInfo}>
+                                    <Card className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/85 dark:bg-zinc-900/50 shadow-sm">
+                                        <CardHeader>
+                                            <CardTitle className="text-base">{t('yourProfile')}</CardTitle>
+                                            <CardDescription>
+                                                {isVi ? 'Thông tin định danh tài khoản của bạn' : 'Your account identity details'}
+                                            </CardDescription>
+                                        </CardHeader>
+                                        <CardContent className="space-y-4">
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                                                    <Mail className="size-3.5" />
+                                                    <span>{t('emailLabel')}</span>
+                                                </label>
+                                                <input
+                                                    type="email"
+                                                    value={email}
+                                                    readOnly
+                                                    disabled
+                                                    className="w-full rounded-xl border border-border bg-muted/50 px-3.5 py-2.5 text-sm text-muted-foreground cursor-not-allowed"
+                                                />
+                                            </div>
 
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold text-foreground">Email</label>
-                                    <div className="relative">
-                                        <Mail className="size-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                                        <input
-                                            type="email"
-                                            disabled
-                                            value={email}
-                                            className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-800/40 pl-10 pr-3.5 py-2.5 text-sm text-muted-foreground cursor-not-allowed"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-xs font-medium text-foreground flex items-center gap-1.5">
+                                                    <User className="size-3.5 text-pink-500" />
+                                                    <span>{t('usernameLabel')}</span>
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={displayName}
+                                                    onChange={(e) => setDisplayName(e.target.value)}
+                                                    placeholder={isVi ? 'Nhập tên hiển thị...' : 'Enter username...'}
+                                                    className="w-full rounded-xl border border-input bg-background/80 px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 transition"
+                                                />
+                                            </div>
+                                        </CardContent>
+                                        <CardFooter className="justify-end border-t border-black/5 dark:border-white/5 pt-4">
+                                            <button
+                                                type="submit"
+                                                disabled={isSavingBasic}
+                                                className="inline-flex items-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white shadow-sm shadow-pink-600/25 transition disabled:opacity-50 cursor-pointer"
+                                            >
+                                                {isSavingBasic ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+                                                <span>{t('save')}</span>
+                                            </button>
+                                        </CardFooter>
+                                    </Card>
+                                </form>
 
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-foreground">
-                                    {isVi ? 'Tiểu sử ngắn (Bio)' : 'Short Bio'}
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    maxLength={1000}
-                                    value={bio}
-                                    onChange={(e) => setBio(e.target.value)}
-                                    placeholder={
-                                        isVi
-                                            ? 'Giới thiệu đôi nét về phong cách sáng tạo podcast của bạn...'
-                                            : 'Tell us briefly about your podcasting style...'
-                                    }
-                                    className="w-full resize-none rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                />
-                                <p className="text-[11px] text-right font-mono text-muted-foreground">
-                                    {bio.length}/1000
-                                </p>
-                            </div>
-                        </CardContent>
+                                {/* Card 2: What are you primarily using Farnese.AI for? */}
+                                <Card className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/85 dark:bg-zinc-900/50 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="text-base">{t('primaryUseTitle')}</CardTitle>
+                                        <CardDescription>
+                                            {isVi
+                                                ? 'Giúp Farnese cá nhân hóa trải nghiệm phù hợp nhất với bạn'
+                                                : 'Helps Farnese personalize your studio experience'}
+                                        </CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="flex flex-wrap gap-2.5">
+                                            {primaryUseOptions.map((opt) => {
+                                                const active = primaryUse === opt.id;
+                                                return (
+                                                    <button
+                                                        key={opt.id}
+                                                        type="button"
+                                                        onClick={() => handleSelectPrimaryUse(opt.id)}
+                                                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium border transition cursor-pointer ${
+                                                            active
+                                                                ? 'bg-pink-600 text-white border-pink-500 shadow-sm shadow-pink-600/25'
+                                                                : 'bg-background/60 text-foreground/80 border-border hover:bg-muted hover:text-foreground'
+                                                        }`}
+                                                    >
+                                                        {opt.label}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-                        <CardFooter className="justify-end border-t border-zinc-100 dark:border-zinc-800/80 pt-4">
-                            <button
-                                type="submit"
-                                disabled={isSavingBasic || isUploadingAvatar}
-                                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
-                            >
-                                {isSavingBasic ? (
-                                    <>
-                                        <Loader2 className="size-4 animate-spin" />
-                                        <span>{isVi ? 'Đang lưu...' : 'Saving...'}</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Save className="size-4" />
-                                        <span>{isVi ? 'Lưu thay đổi' : 'Save changes'}</span>
-                                    </>
-                                )}
-                            </button>
-                        </CardFooter>
-                    </form>
-                </Card>
+                                {/* Card 3: Danger Zone */}
+                                <Card className="rounded-2xl border border-rose-500/30 bg-rose-500/5 dark:bg-zinc-900/50 shadow-sm">
+                                    <CardHeader>
+                                        <CardTitle className="text-base text-rose-500 flex items-center gap-2">
+                                            <AlertTriangle className="size-4" />
+                                            <span>{t('dangerZone')}</span>
+                                        </CardTitle>
+                                        <CardDescription>{t('dangerDesc')}</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        {!deleteConfirmOpen ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => setDeleteConfirmOpen(true)}
+                                                className="inline-flex items-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition cursor-pointer"
+                                            >
+                                                <Trash2 className="size-4" />
+                                                <span>{t('deleteAccount')}</span>
+                                            </button>
+                                        ) : (
+                                            <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                                                <p className="text-xs text-rose-500 font-medium">
+                                                    {isVi
+                                                        ? 'Tính năng tự xóa tài khoản đang được bảo vệ trong bản Beta. Vui lòng liên hệ quản trị viên nếu cần hỗ trợ.'
+                                                        : 'Self-serve account deletion is protected during Beta. Please contact support for assistance.'}
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setDeleteConfirmOpen(false)}
+                                                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition cursor-pointer"
+                                                >
+                                                    {isVi ? 'Đóng' : 'Close'}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            </>
+                        )}
 
-                {/* ── CARD 2: CẤU HÌNH AI MẶC ĐỊNH (AI PREFERENCES) ── */}
-                <Card>
-                    <form onSubmit={handleSaveAIPreferences}>
-                        <CardHeader className="border-b border-zinc-100 dark:border-zinc-800/80 pb-4 mb-5">
-                            <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 items-center justify-center rounded-xl bg-pink-500/10 text-pink-600 dark:text-pink-400">
-                                    <Sliders className="size-4" />
-                                </div>
-                                <div>
-                                    <CardTitle>{isVi ? 'Cấu hình AI Mặc định' : 'AI Default Preferences'}</CardTitle>
+                        {activeTab === 'subscription' && (
+                            <Card className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/85 dark:bg-zinc-900/50 shadow-sm">
+                                <CardHeader>
+                                    <CardTitle className="text-lg">{t('subscription')}</CardTitle>
                                     <CardDescription>
-                                        {isVi
-                                            ? 'Podcast Studio sẽ tự động điền sẵn giọng đọc và tâm trạng mặc định mỗi khi bạn tạo mới.'
-                                            : 'Podcast Studio automatically pre-selects these defaults when you create a new script.'}
+                                        {isVi ? 'Thông tin gói dịch vụ hiện tại của bạn' : 'Your current plan and billing overview'}
                                     </CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-background/60 p-4">
+                                        <div>
+                                            <p className="text-xs text-muted-foreground">{isVi ? 'Gói hiện tại' : 'Current Plan'}</p>
+                                            <p className="text-lg font-bold text-foreground mt-0.5">{accountTier}</p>
+                                        </div>
+                                        <Link
+                                            href={`/${locale}/#pricing`}
+                                            className="inline-flex items-center gap-2 rounded-xl bg-pink-600 hover:bg-pink-500 px-4 py-2 text-xs font-semibold text-white transition"
+                                        >
+                                            <Crown className="size-4" />
+                                            <span>{isVi ? 'Xem bảng giá' : 'View Plans'}</span>
+                                        </Link>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        )}
 
-                        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div className="space-y-1.5">
-                                <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                                    <Volume2 className="size-3.5 text-primary" />
-                                    <span>{isVi ? 'Giọng đọc mặc định' : 'Default Voice'}</span>
-                                </label>
-                                {voicesLoading ? (
-                                    <div className="h-10 w-full rounded-xl bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
-                                ) : (
-                                    <select
-                                        value={defaultVoiceId}
-                                        onChange={(e) => setDefaultVoiceId(e.target.value)}
-                                        className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                    >
-                                        <option value="">
-                                            {isVi ? '-- Tự động chọn giọng đầu tiên --' : '-- Auto select first voice --'}
-                                        </option>
-                                        {voices.map((v) => (
-                                            <option key={v.voiceId} value={v.voiceId}>
-                                                {v.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                )}
-                            </div>
-
-                            <div className="space-y-1.5">
-                                <label className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                                    <Sparkles className="size-3.5 text-primary" />
-                                    <span>{isVi ? 'Tâm trạng / Phong cách mặc định' : 'Default Mood / Style'}</span>
-                                </label>
-                                <select
-                                    value={defaultMood}
-                                    onChange={(e) => setDefaultMood(e.target.value)}
-                                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                >
-                                    {radioScriptOptions.mood.map((m) => (
-                                        <option key={m} value={m}>
-                                            {m}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                        </CardContent>
-
-                        <CardFooter className="justify-end border-t border-zinc-100 dark:border-zinc-800/80 pt-4">
-                            <button
-                                type="submit"
-                                disabled={isSavingAI}
-                                className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 disabled:opacity-60 cursor-pointer"
-                            >
-                                {isSavingAI ? (
-                                    <>
-                                        <Loader2 className="size-4 animate-spin" />
-                                        <span>{isVi ? 'Đang lưu...' : 'Saving...'}</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Save className="size-4" />
-                                        <span>{isVi ? 'Lưu cấu hình' : 'Save preferences'}</span>
-                                    </>
-                                )}
-                            </button>
-                        </CardFooter>
-                    </form>
-                </Card>
-
-                {/* ── CARD 3: BẢO MẬT (SECURITY - ĐỔI MẬT KHẨU) ── */}
-                <Card>
-                    <form onSubmit={handleChangePassword}>
-                        <CardHeader className="border-b border-zinc-100 dark:border-zinc-800/80 pb-4 mb-5">
-                            <div className="flex items-center gap-2.5">
-                                <div className="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                                    <Lock className="size-4" />
-                                </div>
-                                <div>
-                                    <CardTitle>{isVi ? 'Bảo mật & Mật khẩu' : 'Security & Password'}</CardTitle>
+                        {activeTab === 'tokens' && (
+                            <Card className="rounded-2xl border border-black/10 dark:border-white/10 bg-white/85 dark:bg-zinc-900/50 shadow-sm">
+                                <CardHeader>
+                                    <CardTitle className="text-lg">{t('tokenHistory')}</CardTitle>
                                     <CardDescription>
-                                        {isVi
-                                            ? 'Thay đổi mật khẩu đăng nhập định kỳ để bảo vệ tài khoản của bạn.'
-                                            : 'Update your account password to keep your account secure.'}
+                                        {isVi ? 'Số dư Credit hiện có trong tài khoản' : 'Available credit balance in your workspace'}
                                     </CardDescription>
-                                </div>
-                            </div>
-                        </CardHeader>
-
-                        <CardContent className="space-y-4">
-                            {passwordError && (
-                                <div className="flex items-center gap-2.5 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3 text-xs font-medium text-red-700 dark:text-red-300">
-                                    <AlertCircle className="size-4 shrink-0 text-red-500" />
-                                    <span>{passwordError}</span>
-                                </div>
-                            )}
-
-                            <div className="space-y-1.5">
-                                <label className="text-xs font-semibold text-foreground">
-                                    {isVi ? 'Mật khẩu hiện tại' : 'Current Password'}
-                                </label>
-                                <div className="relative">
-                                    <input
-                                        type={showCurrentPw ? 'text' : 'password'}
-                                        value={currentPassword}
-                                        onChange={(e) => setCurrentPassword(e.target.value)}
-                                        placeholder="••••••••"
-                                        className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 pr-10 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowCurrentPw((v) => !v)}
-                                        aria-label="Toggle current password visibility"
-                                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                                    >
-                                        {showCurrentPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold text-foreground">
-                                        {isVi ? 'Mật khẩu mới' : 'New Password'}
-                                    </label>
-                                    <div className="relative">
-                                        <input
-                                            type={showNewPw ? 'text' : 'password'}
-                                            value={newPassword}
-                                            onChange={(e) => setNewPassword(e.target.value)}
-                                            placeholder="••••••••"
-                                            className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 pr-10 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowNewPw((v) => !v)}
-                                            aria-label="Toggle new password visibility"
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                                </CardHeader>
+                                <CardContent className="space-y-4">
+                                    <div className="flex items-center justify-between rounded-xl border border-border bg-background/60 p-4">
+                                        <div className="flex items-center gap-3">
+                                            <div className="flex size-10 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
+                                                <Zap className="size-5 fill-amber-500/30" />
+                                            </div>
+                                            <div>
+                                                <p className="text-xs text-muted-foreground">Credits</p>
+                                                <p className="text-xl font-bold font-mono">
+                                                    {credits !== null ? credits : (isLoadingCredits ? '...' : (session.user.credits ?? 0))}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <Link
+                                            href={`/${locale}/library`}
+                                            className="rounded-xl border border-border px-3.5 py-2 text-xs font-medium hover:bg-muted transition"
                                         >
-                                            {showNewPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                                        </button>
+                                            {isVi ? 'Mở thư viện' : 'Open Library'}
+                                        </Link>
                                     </div>
-                                </div>
-
-                                <div className="space-y-1.5">
-                                    <label className="text-xs font-semibold text-foreground">
-                                        {isVi ? 'Xác nhận mật khẩu mới' : 'Confirm New Password'}
-                                    </label>
-                                    <div className="relative">
-                                        <input
-                                            type={showConfirmPw ? 'text' : 'password'}
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            placeholder="••••••••"
-                                            className="w-full rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/70 px-3.5 py-2.5 pr-10 text-sm text-foreground outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowConfirmPw((v) => !v)}
-                                            aria-label="Toggle confirm password visibility"
-                                            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                                        >
-                                            {showConfirmPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </CardContent>
-
-                        <CardFooter className="justify-end border-t border-zinc-100 dark:border-zinc-800/80 pt-4">
-                            <button
-                                type="submit"
-                                disabled={isChangingPassword}
-                                className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 dark:bg-zinc-100 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white dark:text-zinc-900 shadow-sm transition hover:opacity-90 disabled:opacity-60 cursor-pointer"
-                            >
-                                {isChangingPassword ? (
-                                    <>
-                                        <Loader2 className="size-4 animate-spin" />
-                                        <span>{isVi ? 'Đang cập nhật...' : 'Updating...'}</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Lock className="size-4" />
-                                        <span>{isVi ? 'Cập nhật mật khẩu' : 'Update password'}</span>
-                                    </>
-                                )}
-                            </button>
-                        </CardFooter>
-                    </form>
-                </Card>
+                                </CardContent>
+                            </Card>
+                        )}
+                    </main>
+                </div>
             </div>
         </div>
     );

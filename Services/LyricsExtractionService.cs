@@ -16,6 +16,7 @@ namespace VibeScript.Api.Services;
 public interface ILyricsExtractionService
 {
     Task<ExtractLyricsResponse> ExtractFromUrlAsync(string url, string? language = null);
+    Task<string> CleanTranscriptAsync(string transcript);
     Task<ExtractLyricsResponse> ExtractFromFileAsync(IFormFile file, CancellationToken cancellationToken = default);
     Task<ExtractLyricsResponse> ExtractFromFileAsync(IFormFile file, string? language, CancellationToken cancellationToken = default);
 }
@@ -250,11 +251,12 @@ public class LyricsExtractionService : ILyricsExtractionService
             // =========================================================================
             // BƯỚC 3: TẠO lyrics_raw (REGEX) + HẬU XỬ LÝ GEMINI ĐỂ HIỂN THỊ
             // =========================================================================
+            var geminiCleanedTranscript = await CleanTechnicalTranscriptWithGeminiAsync(cleanedRawLyrics);
             var lyricsRaw = PrepareRawLyricsRegexOnly(cleanedRawLyrics);
             _logger.LogInformation("Bắt đầu hậu xử lý hiển thị (sourceType={SourceType}, realWords={RawWords})...",
                 sourceType, LyricsAnalysisService.CountWords(lyricsRaw));
 
-            var finalLyrics = CleanExtractionArtifacts(await PostProcessLyricsAsync(cleanedRawLyrics));
+            var finalLyrics = CleanExtractionArtifacts(FormatLyricsLocally(CorrectCommonSpellingMistakes(geminiCleanedTranscript)));
             var realFinalWordCount = LyricsAnalysisService.CountWords(finalLyrics);
             if (realFinalWordCount < minimumExtractedWords)
             {
@@ -329,6 +331,8 @@ public class LyricsExtractionService : ILyricsExtractionService
             }
         }
     }
+
+    public Task<string> CleanTranscriptAsync(string transcript) => CleanTechnicalTranscriptWithGeminiAsync(transcript);
 
     private sealed record SubtitleExtractionAttemptResult(
         string Lyrics,
@@ -542,6 +546,42 @@ public class LyricsExtractionService : ILyricsExtractionService
         if (string.IsNullOrWhiteSpace(rawLyrics)) return string.Empty;
         var preCleaned = CorrectCommonSpellingMistakes(rawLyrics);
         return FormatLyricsLocally(preCleaned);
+    }
+
+    private async Task<string> CleanTechnicalTranscriptWithGeminiAsync(string rawTranscript)
+    {
+        if (string.IsNullOrWhiteSpace(rawTranscript) || _kernel == null) return rawTranscript;
+
+        try
+        {
+            var chatService = _kernel.GetRequiredService<IChatCompletionService>();
+            var systemPrompt = """
+                Đây là một đoạn transcript được trích xuất tự động từ video về chủ đề Công nghệ, AI và Podcast. Có một số từ bị lỗi thành ký tự `[?]`. Hãy dựa vào ngữ cảnh của câu để sửa lại các từ bị lỗi này thành từ tiếng Anh/tiếng Việt chính xác (ví dụ: các tên model AI như Llama, Gemini, GPT, Open-source...). Trả về văn bản đã được sửa hoàn chỉnh, không giải thích dài dòng.
+
+                Chỉ sửa các từ nhận diện sai hoặc ký tự `[?]` bằng cách khôi phục hợp lý theo ngữ cảnh. Giữ nguyên ý nghĩa, thứ tự câu, ngôn ngữ và mọi nội dung khác; không thêm thông tin mới, tiêu đề hay lời dẫn.
+                """;
+            var history = new ChatHistory(systemPrompt);
+            history.AddUserMessage(rawTranscript);
+            var settings = new PromptExecutionSettings
+            {
+                ExtensionData = new Dictionary<string, object>
+                {
+                    ["maxTokens"] = 8192,
+                    ["temperature"] = 0.0
+                }
+            };
+
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var response = await chatService.GetChatMessageContentAsync(history, settings, cancellationToken: timeout.Token);
+            var cleaned = response.Content?.Trim();
+            if (!string.IsNullOrWhiteSpace(cleaned)) return cleaned;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Gemini transcript cleanup failed; falling back to extracted transcript.");
+        }
+
+        return rawTranscript;
     }
 
     /// <summary>

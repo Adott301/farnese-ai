@@ -35,6 +35,29 @@ public class LyricsExtractionController : ControllerBase
     }
 
     /// <summary>
+    /// Hậu xử lý transcript đã được người dùng chỉnh sửa bằng Gemini.
+    /// </summary>
+    [HttpPost("cleanup")]
+    public async Task<IActionResult> CleanTranscript([FromBody] CleanTranscriptRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Text))
+        {
+            return BadRequest(new { message = "Transcript không được để trống." });
+        }
+
+        try
+        {
+            var cleanedText = await _service.CleanTranscriptAsync(request.Text);
+            return Ok(new { text = cleanedText });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi làm sạch transcript bằng Gemini.");
+            return StatusCode(503, new { message = "Không thể làm sạch transcript lúc này." });
+        }
+    }
+
+    /// <summary>
     /// Trích xuất nội dung bài hát/audio từ URL (YouTube, TikTok, Facebook, Instagram...) và chuyển thành text qua Whisper
     /// Hỗ trợ cả 2 endpoint: /from-url (frontend hiện tại) và /extract (chuẩn mới)
     /// </summary>

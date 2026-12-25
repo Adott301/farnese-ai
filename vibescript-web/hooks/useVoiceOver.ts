@@ -10,9 +10,12 @@ interface VoiceOption {
     voiceId: string;
     name: string;
     isPremium: boolean;
+    description?: string;
+    gender?: string;
+    previewUrl?: string;
 }
 
-const API_BASE = 'http://127.0.0.1:5167/api/Voice';
+const API_BASE = `${(process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167').replace(/\/$/, '')}/api/Voice`;
 
 interface UseVoiceOverMessages {
     formatServerError?: (status: number) => string;
@@ -25,6 +28,7 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
     const token = session?.accessToken || (session as unknown as { token?: string })?.token;
 
     const [voices,          setVoices]          = useState<VoiceOption[]>([]);
+    const [isLoadingVoices, setIsLoadingVoices] = useState(false);
     const [selectedVoiceId, setSelectedVoiceId] = useState('');
     const [audioUrl,        setAudioUrl]        = useState<string | null>(null);
     const [duration,        setDuration]        = useState<string | null>(null);
@@ -45,8 +49,12 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
        Cleanup abort() khi component unmount để tránh setState
        trên unmounted component                                      */
     useEffect(() => {
-        if (!token) return;
+        if (!token) {
+            setIsLoadingVoices(false);
+            return;
+        }
         const controller = new AbortController();
+        setIsLoadingVoices(true);
 
         fetch(`${API_BASE}/voices`, {
             signal: controller.signal,
@@ -69,6 +77,9 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
             .catch((err) => {
                 if (err instanceof Error && err.name === 'AbortError') return;
                 setVoices([]);
+            })
+            .finally(() => {
+                if (!controller.signal.aborted) setIsLoadingVoices(false);
             });
 
         return () => controller.abort();
@@ -98,8 +109,8 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
     }, [audioUrl]);
 
     /* ── Generate voice-over ─────────────────────────────────────── */
-    async function generateVoiceOver(text: string) {
-        if (!text.trim() || !selectedVoiceId) return;
+    async function generateVoiceOver(text: string): Promise<{ blob: Blob; durationSeconds: number | null } | null> {
+        if (!text.trim() || !selectedVoiceId) return null;
 
         setIsSynthesizing(true);
         setAudioUrl(null);   // cleanup useEffect trên sẽ revoke URL cũ tự động
@@ -161,12 +172,14 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
             setDurationSeconds(durSec);
             setAudioUrl(objUrl);
             refreshCredits();
+            return { blob, durationSeconds: durSec };
         } catch (err) {
             const message =
                 err instanceof Error
                     ? err.message
                     : (messages?.synthesizeError || 'Unable to generate voice-over. Please try again later.');
             setError(message);
+            return null;
         } finally {
             setIsSynthesizing(false);
         }
@@ -174,6 +187,7 @@ export function useVoiceOver(defaultVoiceId?: string | null, messages?: UseVoice
 
     return {
         voices,
+        isLoadingVoices,
         selectedVoiceId,
         setSelectedVoiceId: handleSelectVoiceId,
         audioUrl,

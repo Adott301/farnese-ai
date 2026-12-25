@@ -6,6 +6,15 @@ import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
+import { AnimatePresence, motion } from 'framer-motion';
+import { getEasternSeason, SEASONAL_THEMES, type Season } from '@/lib/season';
+import { SeasonalParticles } from './SeasonalParticles';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import {
   Mic,
   FileText,
@@ -17,7 +26,7 @@ import {
   Wand2,
   Paperclip,
   ArrowRight,
-  Sparkles,
+  X,
 } from 'lucide-react';
 
 export type HeroSearchMode =
@@ -33,6 +42,14 @@ export type HeroSearchMode =
 export interface HeroSearchSubmitData {
   mode: HeroSearchMode;
   prompt: string;
+  fileName?: string;
+  fileContent?: string;
+}
+
+interface AttachedFileState {
+  name: string;
+  content: string;
+  size: number;
 }
 
 export interface HeroSearchProps {
@@ -176,22 +193,16 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
   const generateText = tLanding ? tLanding('heroSearch.generate') : 'Tạo';
   const attachTooltip = tLanding ? tLanding('heroSearch.attachFile') : 'Đính kèm file lời bài hát / text';
   const comingSoonText = tLanding ? tLanding('heroSearch.comingSoon') : 'Soon';
+  const emptyPromptTooltipText = tLanding
+    ? tLanding('heroSearch.emptyPromptTooltip')
+    : 'Vui lòng nhập câu lệnh';
+  const comingSoonTooltipText = tLanding
+    ? tLanding('heroSearch.comingSoonTooltip')
+    : 'Tính năng đang phát triển';
   const defaultDevNotice = tLanding ? tLanding('heroSearch.featureInDev') : 'Tính năng đang được phát triển - Sắp ra mắt!';
   const directToStudioText = tLanding
     ? tLanding('heroSearch.directToStudio')
     : 'Hoặc đi thẳng vào Studio làm việc →';
-  const quickToolsLabel = tLanding
-    ? tLanding('heroSearch.quickToolsLabel')
-    : 'Truy cập nhanh';
-  const extractLyricsText = tLanding
-    ? tLanding('heroSearch.quickTools.extractLyrics')
-    : 'Extract Lyrics';
-  const voiceOverText = tLanding
-    ? tLanding('heroSearch.quickTools.voiceOver')
-    : 'Voice-Over AI';
-  const videoText = tLanding
-    ? tLanding('heroSearch.quickTools.video')
-    : 'Video Podcast';
 
   // Theo dõi theme để chỉ render duy nhất 1 ảnh (Light hoặc Dark)
   const { theme, resolvedTheme } = useTheme();
@@ -208,7 +219,50 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
   const [activeMode, setActiveMode] = useState<HeroSearchMode>(defaultMode);
   const [inputValue, setInputValue] = useState('');
+  const [attachedFile, setAttachedFile] = useState<AttachedFileState | null>(null);
   const [disabledNotice, setDisabledNotice] = useState<string | null>(null);
+  const [season, setSeason] = useState<Season>('winter');
+  const [isEffectEnabled, setIsEffectEnabled] = useState(true);
+  const [isFocused, setIsFocused] = useState(false);
+
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        chatContainerRef.current &&
+        !chatContainerRef.current.contains(e.target as Node) &&
+        !inputValue.trim() &&
+        !attachedFile
+      ) {
+        setIsFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [inputValue, attachedFile]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSeason(getEasternSeason());
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const seasonalTheme = SEASONAL_THEMES[season];
+  const seasonalEffectLabel = (() => {
+    const map: Record<Season, { hideKey: string; showKey: string; hideFallback: string; showFallback: string }> = {
+      winter: { hideKey: 'heroSearch.seasonalEffects.hideSnow', showKey: 'heroSearch.seasonalEffects.showSnow', hideFallback: 'Hide snow', showFallback: 'Show snow' },
+      autumn: { hideKey: 'heroSearch.seasonalEffects.hideLeaves', showKey: 'heroSearch.seasonalEffects.showLeaves', hideFallback: 'Hide leaves', showFallback: 'Show leaves' },
+      spring: { hideKey: 'heroSearch.seasonalEffects.hidePetals', showKey: 'heroSearch.seasonalEffects.showPetals', hideFallback: 'Hide petals', showFallback: 'Show petals' },
+      summer: { hideKey: 'heroSearch.seasonalEffects.hideSun', showKey: 'heroSearch.seasonalEffects.showSun', hideFallback: 'Hide sun', showFallback: 'Show sun' },
+    };
+    const cfg = map[season];
+    if (tLanding) {
+      return tLanding(isEffectEnabled ? cfg.hideKey : cfg.showKey);
+    }
+    return isEffectEnabled ? cfg.hideFallback : cfg.showFallback;
+  })();
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -231,17 +285,31 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     e?.preventDefault();
     e?.stopPropagation();
     const trimmed = inputValue.trim();
-    if (!trimmed) return;
+    if (!trimmed && !attachedFile) return;
+
+    const currentFile = attachedFile;
+    setAttachedFile(null);
 
     if (onSubmit) {
-      onSubmit({ mode: activeMode, prompt: trimmed });
+      onSubmit({
+        mode: activeMode,
+        prompt: trimmed,
+        fileName: currentFile?.name,
+        fileContent: currentFile?.content,
+      });
       return;
     }
+
+    const combinedPrompt = currentFile
+      ? trimmed
+        ? `${trimmed}\n\n[Tệp đính kèm: ${currentFile.name}]\n${currentFile.content}`
+        : `[Tệp đính kèm: ${currentFile.name}]\n${currentFile.content}`
+      : trimmed;
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('farnese:page-transition-start'));
     }
-    router.push(`/${locale}/chat?prompt=${encodeURIComponent(trimmed)}`);
+    router.push(`/${locale}/chat?prompt=${encodeURIComponent(combinedPrompt)}`);
   };
 
   // Bấm Enter (không kèm Shift) để gửi
@@ -252,7 +320,7 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     }
   };
 
-  // Đính kèm file text/lyrics
+  // Đính kèm file text/lyrics dạng Chip thu gọn (không đổ vào ô nhập)
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -260,8 +328,12 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;
-      if (content) {
-        setInputValue(content);
+      if (typeof content === 'string') {
+        setAttachedFile({
+          name: file.name,
+          content,
+          size: file.size,
+        });
         if (textareaRef.current) {
           textareaRef.current.focus();
         }
@@ -285,31 +357,41 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
     }
   };
 
-  const isButtonDisabled = !inputValue.trim();
+  const isButtonDisabled = !inputValue.trim() && !attachedFile;
 
   return (
     <section
       id="hero-search"
-      className={`relative w-full min-h-[70vh] sm:min-h-[78vh] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 py-12 sm:py-20 overflow-hidden ${className}`}
+      className={`relative w-full min-h-[calc(100dvh-2.75rem)] flex flex-col items-center justify-start px-4 sm:px-6 lg:px-8 pt-8 sm:pt-10 pb-6 sm:pb-8 overflow-hidden bg-zinc-50 dark:bg-black text-zinc-900 dark:text-white transition-colors duration-300 ${className}`}
     >
-      {/* ── 1. BACKGROUND (NỀN ẢNH PHÒNG THU VỚI MẶT NẠ MỜ DẦN VÀO NỀN) ── */}
+      {/* ── 1. BACKGROUND (LIGHT: STUDIO SÁNG | DARK: PHÒNG THU NEON) ── */}
       <div
         className="absolute inset-0 z-0 pointer-events-none"
         style={{
-          maskImage: 'linear-gradient(to bottom, black 0%, black 65%, transparent 100%)',
-          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 65%, transparent 100%)',
+          maskImage: 'linear-gradient(to bottom, black 0%, black 84%, transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, black 0%, black 84%, transparent 100%)',
         }}
       >
+        {/* Light Mode Studio Background */}
         <Image
-          src={backgroundImage}
-          alt="Studio Background"
+          src="/landing/lightmodestudio.jpg"
+          alt="Light Studio Background"
           fill
           priority
-          sizes="100vw"
-          className="object-cover object-center"
+          sizes="(max-width: 1023px) 100vw, calc(100vw - 7rem)"
+          className="object-cover object-center absolute inset-0 z-0 dark:hidden"
         />
-        {/* Lớp Overlay tối giúp giữ độ sâu và làm nổi bật nội dung Hero */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/60 to-black/80 pointer-events-none" />
+        {/* Dark Mode Studio Background */}
+        <Image
+          src={backgroundImage}
+          alt="Dark Studio Background"
+          fill
+          priority
+          sizes="(max-width: 1023px) 100vw, calc(100vw - 7rem)"
+          className="object-cover object-center absolute inset-0 z-0 hidden dark:block"
+        />
+        {/* Lớp phủ Gradient giúp ảnh nền mờ ảo, sang trọng và đảm bảo độ tương phản cho chữ */}
+        <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/10 to-black/10 dark:from-black/55 dark:via-black/30 dark:to-black/40 pointer-events-none" />
       </div>
 
       {/* ── NỘI DUNG CHÍNH (FOREGROUND) ── */}
@@ -317,67 +399,211 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
         {/* Tiêu đề chính */}
         {resolvedTitle && (
           <h1
-            className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-6 sm:mb-8 drop-shadow-md font-serif"
+            className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-zinc-950 dark:text-white mb-5 sm:mb-6 drop-shadow-[0_1px_3px_rgba(255,255,255,0.65)] dark:drop-shadow-[0_1px_3px_rgba(0,0,0,0.55)] font-serif"
             style={{ fontFamily: '"Playfair Display", var(--font-playfair), Georgia, serif', letterSpacing: '-0.02em' }}
           >
             {resolvedTitle}
           </h1>
         )}
 
-        {/* ── 2. THANH SEARCH (CORE COMPONENT) ── */}
-        <div className="w-full rounded-2xl border border-white/20 shadow-2xl bg-black/50 backdrop-blur-md transition-all duration-300 focus-within:border-pink-500/70 focus-within:ring-2 focus-within:ring-pink-500/20 p-2 sm:p-3">
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Nút Upload đính kèm file */}
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileUpload}
-              accept=".txt,.lrc,.md,.doc,.docx"
-              className="hidden"
-            />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              aria-label={attachTooltip}
-              className="flex items-center justify-center size-10 rounded-xl text-gray-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all duration-150 shrink-0 cursor-pointer"
-            >
-              <Paperclip className="size-5" />
-            </button>
+        {/* ── 2. THANH SEARCH (CORE COMPONENT - EXPAND ON FOCUS + SEASONAL PARTICLES) ── */}
+        <TooltipProvider>
+        <div
+          ref={chatContainerRef}
+          onClick={() => setIsFocused(true)}
+          onFocusCapture={() => setIsFocused(true)}
+          className="relative group w-full pt-3"
+        >
+          {/* Hover Toggle Button (floating cleanly above the chat box) */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsEffectEnabled((prev) => !prev);
+            }}
+            className="absolute -top-10 right-2 z-20 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity duration-300 bg-white dark:bg-zinc-800 shadow-md border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-300 px-3 py-1 rounded-full cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-700"
+          >
+            {seasonalEffectLabel}
+          </button>
 
-            {/* Ô Textarea tự động giãn nở (Auto-resize) */}
-            <textarea
-              ref={textareaRef}
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder={currentConfig.placeholder}
-              rows={1}
-              className="flex-1 bg-transparent resize-none outline-none text-white placeholder:text-gray-400 text-sm sm:text-base leading-relaxed py-2 px-1 min-h-[44px] max-h-[200px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/20"
+          <div
+            data-season={season}
+            className={`relative w-full p-[2px] rounded-2xl overflow-hidden transition-shadow duration-500 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] ${seasonalTheme.glowClass}`}
+          >
+            {/* Layer 1: Animated Seasonal Gradient Border */}
+            <div
+              aria-hidden="true"
+              className={`absolute inset-0 bg-gradient-to-r ${seasonalTheme.gradientClass} animate-seasonal-gradient z-0 opacity-90 dark:opacity-100`}
             />
 
-            {/* Nút "Tạo" (Generate) màu hồng nổi bật */}
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isButtonDisabled}
-              aria-label={generateText}
-              className={`flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 shrink-0 ${
-                isButtonDisabled
-                  ? 'opacity-50 cursor-not-allowed bg-pink-600/60 text-white/70'
-                  : 'bg-pink-600 hover:bg-pink-500 text-white shadow-lg shadow-pink-600/30 active:scale-95 cursor-pointer'
-              }`}
-            >
-              <span>{generateText}</span>
-              <ArrowRight className="size-4" />
-            </button>
+          {/* Layer 2: Inner Input Surface (Masks center of border, hosts particles + input + expanded modes) */}
+          <div className="relative z-10 rounded-[14px] bg-white/95 dark:bg-zinc-950/95 backdrop-blur-md transition-colors duration-300 overflow-hidden p-2 sm:p-3">
+            {/* Layer 2a: Physics Box Seasonal Particles */}
+            <SeasonalParticles season={season} isEnabled={isEffectEnabled} />
+
+            {/* Compact Attached File Chip */}
+            {attachedFile && (
+              <div className="relative z-10 flex items-center pb-2 px-1">
+                <div className="inline-flex items-center gap-2 max-w-[260px] rounded-lg bg-pink-500/10 border border-pink-500/25 px-2.5 py-1 text-xs font-medium text-zinc-800 dark:text-zinc-100">
+                  <FileText className="size-3.5 text-pink-500 shrink-0" />
+                  <span className="truncate">{attachedFile.name}</span>
+                  <span className="text-[10px] text-zinc-500 dark:text-zinc-400 shrink-0">
+                    ({Math.max(1, Math.round(attachedFile.size / 1024))} KB)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAttachedFile(null)}
+                    aria-label="Remove attached file"
+                    className="rounded-full p-0.5 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white hover:bg-pink-500/20 transition cursor-pointer shrink-0"
+                  >
+                    <X className="size-3" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Layer 2b: Input Controls */}
+            <div className="relative z-10 flex items-center gap-2 sm:gap-3">
+              {/* Nút Upload đính kèm file */}
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileUpload}
+                accept=".txt,.lrc,.md,.doc,.docx"
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                aria-label={attachTooltip}
+                className="flex items-center justify-center size-10 rounded-xl text-zinc-500 dark:text-gray-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-white/10 active:scale-95 transition-all duration-150 shrink-0 cursor-pointer"
+              >
+                <Paperclip className="size-5" />
+              </button>
+
+              {/* Ô Textarea tự động giãn nở (Auto-resize) */}
+              <textarea
+                ref={textareaRef}
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                onKeyDown={handleKeyDown}
+                onFocus={() => setIsFocused(true)}
+                placeholder={currentConfig.placeholder}
+                rows={1}
+                className="flex-1 bg-transparent resize-none outline-none text-zinc-900 dark:text-white placeholder:text-zinc-400 dark:placeholder:text-gray-400 text-sm sm:text-base leading-relaxed py-2 px-1 min-h-[44px] max-h-[200px] overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-300 dark:scrollbar-thumb-white/20"
+              />
+
+              {/* Nút "Tạo" (Generate) kèm Tooltip khi trống */}
+              {isButtonDisabled ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span tabIndex={0} className="inline-flex shrink-0">
+                      <button
+                        type="button"
+                        disabled
+                        aria-label={generateText}
+                        className="flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 opacity-50 cursor-default bg-pink-600/60 text-white/80"
+                      >
+                        <span>{generateText}</span>
+                        <ArrowRight className="size-4" />
+                      </button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{emptyPromptTooltipText}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  aria-label={generateText}
+                  className="flex items-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 shrink-0 bg-pink-600 hover:bg-pink-500 text-white shadow-lg shadow-pink-600/30 active:scale-95 cursor-pointer"
+                >
+                  <span>{generateText}</span>
+                  <ArrowRight className="size-4" />
+                </button>
+              )}
+            </div>
+
+            {/* ── Expand on Focus: Mode Selector Pills ── */}
+            <AnimatePresence initial={false}>
+              {isFocused && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0, y: -6 }}
+                  animate={{ opacity: 1, height: 'auto', y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative z-10 overflow-hidden"
+                >
+                  <div className="flex flex-wrap items-center justify-center gap-2 pt-4">
+                    {actionModes.map((mode) => {
+                      const Icon = mode.icon;
+                      const isActive = activeMode === mode.id && mode.isEnabled;
+
+                      if (!mode.isEnabled) {
+                        return (
+                          <Tooltip key={mode.id}>
+                            <TooltipTrigger asChild>
+                              <span tabIndex={0} className="hidden sm:inline-flex">
+                                <button
+                                  type="button"
+                                  disabled
+                                  aria-label={comingSoonTooltipText}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-200/70 dark:border-white/5 text-zinc-400 dark:text-gray-500 bg-zinc-100/70 dark:bg-black/25 opacity-65 dark:opacity-50 text-xs font-medium cursor-default"
+                                >
+                                  <span className="flex items-center justify-center size-4 text-zinc-400 dark:text-gray-600">
+                                    <Icon className="size-3.5" />
+                                  </span>
+                                  <span>{mode.label}</span>
+                                  <span className="text-[9px] uppercase font-semibold px-1.5 py-0.5 rounded-full bg-zinc-200/80 dark:bg-white/10 text-zinc-600 dark:text-gray-400 border border-zinc-300/60 dark:border-white/10">
+                                    {comingSoonText}
+                                  </span>
+                                </button>
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">{comingSoonTooltipText}</TooltipContent>
+                          </Tooltip>
+                        );
+                      }
+
+                      return (
+                        <button
+                          key={mode.id}
+                          type="button"
+                          onClick={() => handleModeClick(mode)}
+                          aria-label={`Chọn chế độ ${mode.label}`}
+                          className={`group relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-all duration-200 cursor-pointer active:scale-95 ${
+                            isActive
+                              ? 'border-pink-500 text-pink-700 dark:text-white bg-pink-500/10 dark:bg-pink-600/20 shadow-sm ring-1 ring-pink-500/35'
+                              : 'border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-gray-300 bg-white/85 dark:bg-black/40 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-950 dark:hover:text-white'
+                          }`}
+                        >
+                          <span
+                            className={`flex items-center justify-center size-4 transition-colors ${
+                              isActive
+                                ? 'text-pink-600 dark:text-pink-400'
+                                : 'text-zinc-500 dark:text-gray-400 group-hover:text-zinc-900 dark:group-hover:text-white'
+                            }`}
+                          >
+                            <Icon className="size-3.5" />
+                          </span>
+                          <span>{mode.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
           </div>
         </div>
+        </TooltipProvider>
 
         {/* ── NÚT VÀO STUDIO TRỰC TIẾP (DIRECT TO STUDIO) ── */}
-        <div className="mt-3.5 flex items-center justify-center">
+        <div className="mt-4 flex items-center justify-center">
           <Link
             href={`/${locale}/generator/radio`}
-            className="group inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-gray-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 hover:border-white/25 backdrop-blur-sm transition-all duration-200 cursor-pointer active:scale-95 shadow-sm"
+            className="group inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium text-zinc-700 dark:text-gray-300 hover:text-zinc-950 dark:hover:text-white bg-white/90 dark:bg-white/[0.06] hover:bg-zinc-100 dark:hover:bg-white/[0.14] border border-zinc-200 dark:border-white/10 hover:border-zinc-300 dark:hover:border-white/25 backdrop-blur-sm transition-all duration-200 cursor-pointer active:scale-95 shadow-xs"
           >
             <span>{directToStudioText}</span>
           </Link>
@@ -385,96 +611,15 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
         {/* Thông báo tính năng chưa khả dụng nếu người dùng bấm vào các mục disabled */}
         {disabledNotice && (
-          <div className="mt-3 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-medium animate-in fade-in duration-200">
+          <div className="mt-3 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-medium animate-in fade-in duration-200">
             {disabledNotice}
           </div>
         )}
-
-        {/* ── 3. CÁC NÚT QUICK ACTIONS (ICON TRÒN DƯỚI THANH SEARCH) ── */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mt-5 sm:mt-6 w-full max-w-3xl mx-auto px-2">
-          {actionModes.map((mode) => {
-            const Icon = mode.icon;
-            const isActive = activeMode === mode.id && mode.isEnabled;
-
-            return (
-              <button
-                key={mode.id}
-                type="button"
-                onClick={() => handleModeClick(mode)}
-                disabled={!mode.isEnabled}
-                aria-label={mode.isEnabled ? `Chọn chế độ ${mode.label}` : mode.tooltip}
-                className={`group relative items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full border text-xs sm:text-sm font-medium transition-all duration-200 ${
-                  !mode.isEnabled ? 'hidden sm:inline-flex' : 'inline-flex'
-                } ${
-                  mode.isEnabled
-                    ? isActive
-                      ? 'border-pink-500 text-white bg-pink-600/20 shadow-md shadow-pink-500/20 ring-1 ring-pink-500/40 cursor-pointer active:scale-95'
-                      : 'border-white/10 text-gray-300 bg-black/40 hover:bg-white/10 hover:border-white/25 hover:text-white cursor-pointer active:scale-95'
-                    : 'border-white/5 text-gray-500 bg-black/25 opacity-50 cursor-not-allowed'
-                }`}
-              >
-                <span
-                  className={`flex items-center justify-center size-5 sm:size-6 rounded-full transition-colors ${
-                    isActive
-                      ? 'text-pink-400'
-                      : mode.isEnabled
-                      ? 'text-gray-400 group-hover:text-white'
-                      : 'text-gray-600'
-                  }`}
-                >
-                  <Icon className="size-3.5 sm:size-4" />
-                </span>
-                <span>{mode.label}</span>
-
-                {/* Nhãn "Soon" cho các tính năng chưa khả dụng (Agent, Image, 3D, Upscaler) */}
-                {!mode.isEnabled && (
-                  <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded-full bg-white/10 text-gray-400 border border-white/10 ml-0.5">
-                    {comingSoonText}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* ── CÁC LIÊN KẾT NHANH TRỰC TIẾP ĐẾN TÍNH NĂNG (QUICK LINKS) ── */}
-        <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 mt-4 sm:mt-5 text-xs text-gray-400">
-          <span className="text-gray-400 font-medium hidden sm:inline-flex items-center gap-1 mr-1">
-            <Sparkles className="size-3.5 text-pink-400" />
-            {quickToolsLabel}:
-          </span>
-          <Link
-            href={`/${locale}/generator/radio?tab=radio`}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-300 hover:text-white bg-black/40 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all duration-150 active:scale-95 cursor-pointer"
-            aria-label="Mở công cụ trích xuất lời bài hát / audio / video"
-          >
-            <FileText className="size-3.5 text-blue-400" />
-            <span>{extractLyricsText}</span>
-          </Link>
-          <span className="text-gray-600 hidden sm:inline">•</span>
-          <Link
-            href={`/${locale}/generator/radio?tab=radio&section=voiceover`}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-300 hover:text-white bg-black/40 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all duration-150 active:scale-95 cursor-pointer"
-            aria-label="Mở phòng thu Voice-Over giọng đọc AI"
-          >
-            <Mic className="size-3.5 text-pink-400" />
-            <span>{voiceOverText}</span>
-          </Link>
-          <span className="text-gray-600 hidden sm:inline">•</span>
-          <Link
-            href={`/${locale}/generator/radio?tab=radio&section=video`}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium text-gray-300 hover:text-white bg-black/40 hover:bg-white/10 border border-white/10 hover:border-white/25 transition-all duration-150 active:scale-95 cursor-pointer"
-            aria-label="Mở công cụ ghép nhạc và dựng Video Podcast"
-          >
-            <Video className="size-3.5 text-purple-400" />
-            <span>{videoText}</span>
-          </Link>
-        </div>
       </div>
 
       {/* ── 4. DASHBOARD PREVIEW (MOCKUP RETINA STUDIO DISPLAY) ── */}
       {showPreview && (
-        <div className="relative z-10 w-full max-w-6xl xl:max-w-7xl mx-auto mt-12 sm:mt-16 px-2 sm:px-4">
+        <div className="relative z-10 w-full max-w-6xl mx-auto mt-7 sm:mt-8 px-1 sm:px-4 pb-1">
           {/* Ambient Glow phía sau Dashboard Preview */}
           <div
             className="absolute -top-8 left-1/2 -translate-x-1/2 w-[90%] h-48 sm:h-72 rounded-full pointer-events-none"
@@ -487,13 +632,14 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
 
           {/* Khung Retina Studio Display với viền sáng & bóng đổ tách biệt nổi bật */}
           <div
-            className="relative rounded-[22px] sm:rounded-[32px] p-[3px] sm:p-[5px] transition-all duration-300 shadow-2xl border border-white/20 ring-1 ring-white/10"
+            className="relative rounded-[22px] sm:rounded-[32px] p-[3px] sm:p-[5px] transition-all duration-300 shadow-2xl border border-zinc-200/90 dark:border-white/20 ring-1 ring-black/5 dark:ring-white/10"
             style={{
               background: isDark
                 ? 'linear-gradient(145deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.06) 50%, rgba(255,255,255,0.16) 100%)'
-                : 'linear-gradient(145deg, rgba(255,255,255,0.85) 0%, rgba(240,240,245,0.35) 50%, rgba(255,255,255,0.75) 100%)',
-              boxShadow:
-                '0 28px 90px -15px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.15)',
+                : 'linear-gradient(145deg, rgba(255,255,255,0.95) 0%, rgba(244,244,245,0.65) 50%, rgba(255,255,255,0.90) 100%)',
+              boxShadow: isDark
+                ? '0 28px 90px -15px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.15)'
+                : '0 24px 70px -15px rgba(15,23,42,0.14), 0 0 0 1px rgba(0,0,0,0.05)',
             }}
           >
             {/* Vành màn hình bên trong */}
@@ -508,12 +654,12 @@ export const HeroSearch: React.FC<HeroSearchProps> = ({
               {/* Render DUY NHẤT 1 ảnh Dashboard tương ứng với Theme (Dark hoặc Light) */}
               <Image
                 key={isDark ? 'dashboard-preview-dark' : 'dashboard-preview-light'}
-                src={isDark ? '/landing/hero-image-dark.jpeg' : '/landing/hero-image-light.jpeg'}
-                width={1400}
-                height={820}
+                src={currentHeroImageSrc}
+                width={1250}
+                height={isDark ? 863 : 859}
                 alt={isDark ? 'FARNESE.AI Studio Dark Preview' : 'FARNESE.AI Studio Light Preview'}
                 priority
-                sizes="(max-width: 768px) 100vw, (max-width: 1400px) 95vw, 1400px"
+                sizes="(max-width: 768px) 100vw, (max-width: 1400px) calc(95vw - 7rem), 1250px"
                 className="w-full h-auto rounded-[15px] sm:rounded-[22px] object-cover block transition-opacity duration-300 select-none pointer-events-none"
                 style={{ width: '100%', height: 'auto', display: 'block' }}
               />

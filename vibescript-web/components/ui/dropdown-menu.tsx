@@ -102,28 +102,36 @@ DropdownMenuTrigger.displayName = 'DropdownMenuTrigger';
 
 export interface DropdownMenuContentProps extends React.HTMLAttributes<HTMLDivElement> {
     align?: 'start' | 'center' | 'end';
+    side?: 'bottom' | 'top' | 'right';
     sideOffset?: number;
 }
 
 export const DropdownMenuContent = React.forwardRef<HTMLDivElement, DropdownMenuContentProps>(
-    ({ className = '', align = 'end', sideOffset = 8, children, style, ...props }, ref) => {
+    ({ className = '', align = 'end', side = 'bottom', sideOffset = 8, children, style, ...props }, ref) => {
         const ctx = React.useContext(DropdownMenuContext);
 
         if (!ctx?.open) return null;
 
-        const alignClass =
-            align === 'start'
-                ? 'left-0 origin-top-left'
-                : align === 'center'
-                ? 'left-1/2 -translate-x-1/2 origin-top'
-                : 'right-0 origin-top-right';
+        const positionClass =
+            side === 'right'
+                ? 'left-full bottom-0 origin-bottom-left'
+                : side === 'top'
+                ? `${align === 'start' ? 'left-0' : align === 'center' ? 'left-1/2 -translate-x-1/2' : 'right-0'} bottom-full origin-bottom`
+                : `${align === 'start' ? 'left-0 origin-top-left' : align === 'center' ? 'left-1/2 -translate-x-1/2 origin-top' : 'right-0 origin-top-right'} top-full`;
+
+        const offsetStyle: React.CSSProperties =
+            side === 'right'
+                ? { marginLeft: sideOffset, ...style }
+                : side === 'top'
+                ? { marginBottom: sideOffset, ...style }
+                : { marginTop: sideOffset, ...style };
 
         return (
             <div
                 ref={ref}
                 role="menu"
-                style={{ marginTop: sideOffset, ...style }}
-                className={`absolute top-full z-[10000] min-w-[14rem] rounded-2xl border border-black/[0.08] dark:border-white/[0.12] bg-white/95 dark:bg-[rgba(24,24,27,0.97)] p-1.5 text-foreground shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-180 animate-in fade-in zoom-in-95 duration-150 ${alignClass} ${className}`}
+                style={offsetStyle}
+                className={`absolute z-[10000] min-w-[14rem] rounded-2xl border border-black/[0.08] dark:border-white/[0.12] bg-white/95 dark:bg-[rgba(24,24,27,0.97)] p-1.5 text-foreground shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_25px_65px_rgba(0,0,0,0.65)] backdrop-blur-2xl backdrop-saturate-180 animate-in fade-in zoom-in-95 duration-150 ${positionClass} ${className}`}
                 {...props}
             >
                 {children}

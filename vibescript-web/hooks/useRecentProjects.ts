@@ -78,7 +78,8 @@ export function groupByTime(projects: RecentProject[]): TimeGroupedProjects[] {
     };
 
     // Đảm bảo projects được sắp xếp mới nhất lên đầu
-    const sorted = [...projects].sort((a, b) => {
+    const uniqueProjects = Array.from(new Map(projects.map((project) => [project.id, project])).values());
+    const sorted = uniqueProjects.sort((a, b) => {
         const timeA = a.createdAt ?? a.timestamp;
         const timeB = b.createdAt ?? b.timestamp;
         return timeB - timeA;
