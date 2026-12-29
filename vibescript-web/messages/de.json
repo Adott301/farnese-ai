@@ -780,7 +780,9 @@
       "registeredDate": "Registrierungsdatum",
       "actions": "Aktionen",
       "unnamed": "Kein Name",
-      "step": "Schritt {step}"
+      "step": "Schritt {step}",
+      "credits": "Guthaben",
+      "loadingUsers": "Benutzer werden geladen..."
     },
     "actions": {
       "viewDetails": "Details anzeigen",
@@ -871,6 +873,19 @@
       "latency": "Latenz",
       "lastChecked": "Zuletzt geprüft",
       "totalRecords": "Aktivitätsprotokolle"
+    },
+    "pagination": {
+      "showing": "Zeige {from}–{to} von {total}",
+      "pageOf": "Seite {page} von {totalPages}",
+      "perPage": "Pro Seite",
+      "prev": "Zurück",
+      "next": "Weiter"
+    },
+    "export": {
+      "csv": "CSV exportieren",
+      "exporting": "Exportiere...",
+      "success": "CSV erfolgreich exportiert.",
+      "error": "CSV-Export fehlgeschlagen. Bitte erneut versuchen."
     }
   },
   "ChatAgent": {

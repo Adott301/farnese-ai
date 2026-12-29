@@ -1183,7 +1183,9 @@
       "step": "Step {step}",
       "unnamed": "No Name",
       "useCase": "Use Case",
-      "user": "User"
+      "user": "User",
+      "credits": "积分",
+      "loadingUsers": "正在加载用户..."
     },
     "title": "User & Customer Administration",
     "trends": {
@@ -1207,6 +1209,19 @@
       "systemStatusTitle": "System Status",
       "totalRecords": "Total activity logs",
       "viewUser": "View user"
+    },
+    "pagination": {
+      "showing": "显示第 {from}–{to} 条，共 {total} 条",
+      "pageOf": "第 {page} / {totalPages} 页",
+      "perPage": "每页",
+      "prev": "上一页",
+      "next": "下一页"
+    },
+    "export": {
+      "csv": "导出 CSV",
+      "exporting": "导出中...",
+      "success": "CSV 导出成功。",
+      "error": "导出 CSV 失败，请重试。"
     }
   },
   "Editor": {

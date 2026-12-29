@@ -55,8 +55,12 @@ import {
     KeyRound,
     Menu,
     LogOut,
+    Download,
+    ChevronLeft,
+    ChevronRight,
 } from 'lucide-react';
 import { ThemeToggle } from '@/ui/ThemeToggle';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import {
     DropdownMenu,
@@ -83,6 +87,7 @@ interface AdminUser {
     email: string;
     fullName: string;
     role: string;
+    credits?: number;
     isLocked?: boolean;
     dailyLoginCount: number;
     lastLoginDate?: string | null;
@@ -146,11 +151,18 @@ export default function AdminDashboardPage() {
     const [apiLatencyMs, setApiLatencyMs] = useState<number | null>(null);
     const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
 
-    // Filters
+    // Filters & Pagination
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filterRole, setFilterRole] = useState<string>('all');
     const [filterStatus, setFilterStatus] = useState<string>('all');
     const [filterOnboarding, setFilterOnboarding] = useState<string>('all');
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(20);
+    const [totalUsers, setTotalUsers] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+    const [isExporting, setIsExporting] = useState(false);
+    const [exportNotice, setExportNotice] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
     const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
     const [lockingUserId, setLockingUserId] = useState<string | null>(null);
 
@@ -173,6 +185,26 @@ export default function AdminDashboardPage() {
         }
     }, [setTheme]);
 
+    // Debounce search input (300ms) and reset to page 1 when search term changes
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(prev => {
+                if (prev !== searchQuery) {
+                    setPage(1);
+                }
+                return searchQuery;
+            });
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
+    // Auto-clear export notice after 4s
+    useEffect(() => {
+        if (!exportNotice) return;
+        const timer = setTimeout(() => setExportNotice(null), 4000);
+        return () => clearTimeout(timer);
+    }, [exportNotice]);
+
     const fetchStats = useCallback(async () => {
         setStatsLoading(true);
         const start = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -186,6 +218,10 @@ export default function AdminDashboardPage() {
             setApiLatencyMs(elapsed);
             setLastCheckedAt(new Date().toISOString());
 
+            if (res.status === 401) {
+                handleUnauthorized401(401);
+                return;
+            }
             if (res.ok) {
                 const data = await res.json();
                 setStats({
@@ -269,47 +305,110 @@ export default function AdminDashboardPage() {
         }
     }, [backendUrl, token]);
 
+    const buildUserFilterParams = useCallback((includePagination: boolean) => {
+        const query = new URLSearchParams();
+        if (includePagination) {
+            query.set('page', String(page));
+            query.set('pageSize', String(pageSize));
+        }
+        const trimmedSearch = debouncedSearch.trim();
+        if (trimmedSearch) {
+            query.set('search', trimmedSearch);
+        }
+        if (filterRole !== 'all') {
+            query.set('role', filterRole);
+        }
+        if (filterStatus === 'locked') {
+            query.set('locked', 'true');
+        } else if (filterStatus === 'active') {
+            query.set('locked', 'false');
+        }
+        if (filterOnboarding === 'completed') {
+            query.set('onboardingCompleted', 'true');
+        } else if (filterOnboarding === 'pending') {
+            query.set('onboardingCompleted', 'false');
+        }
+        return query;
+    }, [page, pageSize, debouncedSearch, filterRole, filterStatus, filterOnboarding]);
+
+    const normalizeAdminUser = (u: Record<string, unknown>): AdminUser => ({
+        id: String(u.id ?? u.Id ?? ''),
+        email: String(u.email ?? u.Email ?? ''),
+        fullName: String(u.fullName ?? u.FullName ?? ''),
+        role: String(u.role ?? u.Role ?? 'Free'),
+        credits: typeof (u.credits ?? u.Credits) === 'number' ? Number(u.credits ?? u.Credits) : 0,
+        isLocked: Boolean(u.isLocked ?? u.IsLocked ?? false),
+        dailyLoginCount: Number(u.dailyLoginCount ?? u.DailyLoginCount ?? 0),
+        lastLoginDate: (u.lastLoginDate ?? u.LastLoginDate) as string | null,
+        createdAt: String(u.createdAt ?? u.CreatedAt ?? new Date().toISOString()),
+        preferredLanguage: (u.preferredLanguage ?? u.PreferredLanguage) as string | null,
+        referralSource: (u.referralSource ?? u.ReferralSource) as string | null,
+        useCase: (u.useCase ?? u.UseCase) as string | null,
+        purposes: (u.purposes ?? u.Purposes) as string | null,
+        hasAcceptedTerms: Boolean(u.hasAcceptedTerms ?? u.HasAcceptedTerms ?? false),
+        surveyCompleted: Boolean(u.surveyCompleted ?? u.SurveyCompleted ?? false),
+        onboardingCompleted: Boolean(u.onboardingCompleted ?? u.OnboardingCompleted ?? false),
+    });
+
     const fetchUsers = useCallback(async () => {
         setIsLoading(true);
         setError(null);
         try {
-            const res = await fetch(`${backendUrl}/api/admin/users`, {
+            const query = buildUserFilterParams(true);
+            const res = await fetch(`${backendUrl}/api/admin/users?${query.toString()}`, {
                 headers: {
                     ...(token ? { Authorization: `Bearer ${token}` } : {}),
                 },
             });
 
+            if (res.status === 401) {
+                handleUnauthorized401(401);
+                return;
+            }
+
             if (!res.ok) {
-                if (res.status === 403 || res.status === 401) {
+                if (res.status === 403) {
+                    setUsers([]);
+                    setTotalUsers(0);
+                    setTotalPages(1);
                     throw new Error(t('accessDeniedDesc'));
                 }
                 throw new Error(`Server error (${res.status})`);
             }
 
             const data = await res.json();
-            if (Array.isArray(data)) {
-                const normalized: AdminUser[] = data.map((u: Record<string, unknown>) => ({
-                    id: String(u.id ?? u.Id ?? ''),
-                    email: String(u.email ?? u.Email ?? ''),
-                    fullName: String(u.fullName ?? u.FullName ?? ''),
-                    role: String(u.role ?? u.Role ?? 'Free'),
-                    isLocked: Boolean(u.isLocked ?? u.IsLocked ?? false),
-                    dailyLoginCount: Number(u.dailyLoginCount ?? u.DailyLoginCount ?? 0),
-                    lastLoginDate: (u.lastLoginDate ?? u.LastLoginDate) as string | null,
-                    createdAt: String(u.createdAt ?? u.CreatedAt ?? new Date().toISOString()),
-                    preferredLanguage: (u.preferredLanguage ?? u.PreferredLanguage) as string | null,
-                    referralSource: (u.referralSource ?? u.ReferralSource) as string | null,
-                    useCase: (u.useCase ?? u.UseCase) as string | null,
-                    purposes: (u.purposes ?? u.Purposes) as string | null,
-                    hasAcceptedTerms: Boolean(u.hasAcceptedTerms ?? u.HasAcceptedTerms ?? false),
-                    surveyCompleted: Boolean(u.surveyCompleted ?? u.SurveyCompleted ?? false),
-                    onboardingCompleted: Boolean(u.onboardingCompleted ?? u.OnboardingCompleted ?? false),
-                }));
-                setUsers(normalized);
+            const rawItems: Record<string, unknown>[] = Array.isArray(data)
+                ? data
+                : Array.isArray(data?.items ?? data?.Items)
+                    ? (data.items ?? data.Items)
+                    : [];
+
+            const normalized = rawItems.map(normalizeAdminUser);
+            const resolvedTotal = Array.isArray(data)
+                ? normalized.length
+                : Number(data?.total ?? data?.Total ?? normalized.length);
+            const resolvedTotalPages = Array.isArray(data)
+                ? 1
+                : Math.max(1, Number(data?.totalPages ?? data?.TotalPages ?? 1));
+            const resolvedPage = Array.isArray(data)
+                ? 1
+                : Number(data?.page ?? data?.Page ?? page);
+
+            setUsers(normalized);
+            setTotalUsers(resolvedTotal);
+            setTotalPages(resolvedTotalPages);
+            if (resolvedPage !== page) {
+                setPage(resolvedPage);
+            }
+
+            if (
+                page === 1 &&
+                !debouncedSearch.trim() &&
+                filterRole === 'all' &&
+                filterStatus === 'all' &&
+                filterOnboarding === 'all'
+            ) {
                 fetchRecentSystemActivities(normalized);
-            } else {
-                setUsers([]);
-                setRecentSystemActivities([]);
             }
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : t('actions.actionError');
@@ -317,7 +416,64 @@ export default function AdminDashboardPage() {
         } finally {
             setIsLoading(false);
         }
-    }, [backendUrl, token, t, fetchRecentSystemActivities]);
+    }, [
+        backendUrl,
+        token,
+        t,
+        buildUserFilterParams,
+        page,
+        debouncedSearch,
+        filterRole,
+        filterStatus,
+        filterOnboarding,
+        fetchRecentSystemActivities,
+    ]);
+
+    const handleExportCsv = async () => {
+        setIsExporting(true);
+        setExportNotice(null);
+        try {
+            const query = buildUserFilterParams(false);
+            const res = await fetch(`${backendUrl}/api/admin/users/export?${query.toString()}`, {
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+            });
+
+            if (res.status === 401) {
+                handleUnauthorized401(401);
+                return;
+            }
+            if (res.status === 403) {
+                setExportNotice({ type: 'error', message: t('accessDeniedDesc') });
+                return;
+            }
+            if (!res.ok) {
+                throw new Error(`Export failed (${res.status})`);
+            }
+
+            const blob = await res.blob();
+            const now = new Date();
+            const dateStr = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-${String(now.getUTCDate()).padStart(2, '0')}`;
+            const fileName = `farnese-users-${dateStr}.csv`;
+
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
+
+            setExportNotice({ type: 'success', message: t('export.success') });
+        } catch (err) {
+            console.error('Failed to export CSV:', err);
+            setExportNotice({ type: 'error', message: t('export.error') });
+        } finally {
+            setIsExporting(false);
+        }
+    };
 
     const handleRefresh = useCallback(() => {
         fetchStats();
@@ -327,7 +483,7 @@ export default function AdminDashboardPage() {
     useEffect(() => {
         if (status === 'authenticated') {
             if (isAdmin) {
-                handleRefresh();
+                fetchStats();
             } else {
                 setIsLoading(false);
                 setStatsLoading(false);
@@ -336,7 +492,13 @@ export default function AdminDashboardPage() {
             setIsLoading(false);
             setStatsLoading(false);
         }
-    }, [status, isAdmin, handleRefresh]);
+    }, [status, isAdmin, fetchStats]);
+
+    useEffect(() => {
+        if (status === 'authenticated' && isAdmin) {
+            fetchUsers();
+        }
+    }, [status, isAdmin, fetchUsers]);
 
     const handleRoleChange = async (userId: string, newRole: string) => {
         setUpdatingUserId(userId);
@@ -350,6 +512,10 @@ export default function AdminDashboardPage() {
                 body: JSON.stringify({ role: newRole }),
             });
 
+            if (res.status === 401) {
+                handleUnauthorized401(401);
+                return;
+            }
             if (res.ok) {
                 setUsers(prev => prev.map(u => u.id === userId ? { ...u, role: newRole } : u));
                 if (selectedUserDetail && selectedUserDetail.id === userId) {
@@ -382,6 +548,10 @@ export default function AdminDashboardPage() {
                 },
             });
 
+            if (res.status === 401) {
+                handleUnauthorized401(401);
+                return;
+            }
             if (res.ok) {
                 setUsers(prev => prev.map(u => u.id === user.id ? { ...u, isLocked: willLock } : u));
                 if (selectedUserDetail && selectedUserDetail.id === user.id) {
@@ -455,29 +625,8 @@ export default function AdminDashboardPage() {
         }
     };
 
-    // Filtered users table
-    const filteredUsers = useMemo(() => {
-        return users.filter(user => {
-            const matchesSearch =
-                user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                (user.fullName && user.fullName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-                (user.useCase && user.useCase.toLowerCase().includes(searchQuery.toLowerCase()));
-
-            const matchesRole = filterRole === 'all' || user.role === filterRole;
-
-            const matchesStatus =
-                filterStatus === 'all' ||
-                (filterStatus === 'active' && !user.isLocked) ||
-                (filterStatus === 'locked' && user.isLocked);
-
-            const matchesOnboarding =
-                filterOnboarding === 'all' ||
-                (filterOnboarding === 'completed' && user.onboardingCompleted) ||
-                (filterOnboarding === 'pending' && !user.onboardingCompleted);
-
-            return matchesSearch && matchesRole && matchesStatus && matchesOnboarding;
-        });
-    }, [users, searchQuery, filterRole, filterStatus, filterOnboarding]);
+    const pageFrom = totalUsers === 0 ? 0 : (page - 1) * pageSize + 1;
+    const pageTo = totalUsers === 0 ? 0 : Math.min(page * pageSize, totalUsers);
 
     // Chart 1: 7-day User Growth computed from real user registrations (fallback to mock curve if all 0)
     const { userGrowthData, isGrowthMock } = useMemo(() => {
@@ -1082,7 +1231,7 @@ export default function AdminDashboardPage() {
                                     <Users className="size-3.5" />
                                     <span>{t('sidebar.users')}</span>
                                     <span className="ml-1 rounded-full bg-zinc-200/80 dark:bg-zinc-700 px-1.5 py-0.2 text-[10px] font-mono text-zinc-700 dark:text-zinc-200">
-                                        {users.length}
+                                        {stats?.totalUsers ?? totalUsers}
                                     </span>
                                 </TabsTrigger>
                             </TabsList>
@@ -1092,6 +1241,7 @@ export default function AdminDashboardPage() {
                                     type="button"
                                     onClick={() => {
                                         setFilterStatus('locked');
+                                        setPage(1);
                                         setActiveSection('users');
                                     }}
                                     className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/40 transition cursor-pointer"
@@ -1481,7 +1631,7 @@ export default function AdminDashboardPage() {
                                                 {t('sidebar.users')}
                                             </h2>
                                             <span className="rounded-full bg-zinc-200/70 dark:bg-zinc-800 px-2 py-0.5 text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
-                                                {filteredUsers.length}
+                                                {totalUsers}
                                             </span>
                                         </div>
 
@@ -1500,7 +1650,10 @@ export default function AdminDashboardPage() {
                                     <div className="flex flex-wrap items-center gap-2">
                                         <select
                                             value={filterRole}
-                                            onChange={(e) => setFilterRole(e.target.value)}
+                                            onChange={(e) => {
+                                                setFilterRole(e.target.value);
+                                                setPage(1);
+                                            }}
                                             className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
                                         >
                                             <option value="all">{t('filters.allRoles')}</option>
@@ -1511,7 +1664,10 @@ export default function AdminDashboardPage() {
 
                                         <select
                                             value={filterStatus}
-                                            onChange={(e) => setFilterStatus(e.target.value)}
+                                            onChange={(e) => {
+                                                setFilterStatus(e.target.value);
+                                                setPage(1);
+                                            }}
                                             className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
                                         >
                                             <option value="all">{t('filters.allStatus')}</option>
@@ -1521,15 +1677,51 @@ export default function AdminDashboardPage() {
 
                                         <select
                                             value={filterOnboarding}
-                                            onChange={(e) => setFilterOnboarding(e.target.value)}
+                                            onChange={(e) => {
+                                                setFilterOnboarding(e.target.value);
+                                                setPage(1);
+                                            }}
                                             className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
                                         >
                                             <option value="all">{t('filters.allOnboarding')}</option>
                                             <option value="completed">{t('filters.onboardingCompleted')}</option>
                                             <option value="pending">{t('filters.onboardingPending')}</option>
                                         </select>
+
+                                        <button
+                                            type="button"
+                                            onClick={handleExportCsv}
+                                            disabled={isExporting}
+                                            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-900 dark:bg-zinc-100 px-3 py-1.5 text-xs font-semibold text-white dark:text-zinc-900 hover:opacity-90 disabled:opacity-60 transition cursor-pointer"
+                                        >
+                                            {isExporting ? (
+                                                <RefreshCw className="size-3.5 animate-spin" />
+                                            ) : (
+                                                <Download className="size-3.5" />
+                                            )}
+                                            <span>{isExporting ? t('export.exporting') : t('export.csv')}</span>
+                                        </button>
                                     </div>
                                 </div>
+
+                                {exportNotice && (
+                                    <div
+                                        className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                                            exportNotice.type === 'success'
+                                                ? 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                                                : 'border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300'
+                                        }`}
+                                    >
+                                        <span>{exportNotice.message}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setExportNotice(null)}
+                                            className="p-0.5 rounded hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+                                        >
+                                            <X className="size-3.5" />
+                                        </button>
+                                    </div>
+                                )}
 
                                 {/* Full-width Users Table */}
                                 <div className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xs overflow-hidden">
@@ -1539,6 +1731,7 @@ export default function AdminDashboardPage() {
                                                 <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-800/40 font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                                                     <th className="py-3 px-4">{t('table.user')}</th>
                                                     <th className="py-3 px-3">{t('table.role')}</th>
+                                                    <th className="py-3 px-3">{t('table.credits')}</th>
                                                     <th className="py-3 px-3">{t('table.status')}</th>
                                                     <th className="py-3 px-3">{t('table.language')}</th>
                                                     <th className="py-3 px-3">{t('table.source')}</th>
@@ -1550,14 +1743,23 @@ export default function AdminDashboardPage() {
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                                                {filteredUsers.length === 0 ? (
+                                                {isLoading ? (
                                                     <tr>
-                                                        <td colSpan={10} className="py-12 text-center text-zinc-400">
+                                                        <td colSpan={11} className="py-12 text-center text-zinc-400">
+                                                            <div className="inline-flex items-center gap-2">
+                                                                <RefreshCw className="size-4 animate-spin text-pink-600" />
+                                                                <span>{t('table.loadingUsers')}</span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ) : users.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={11} className="py-12 text-center text-zinc-400">
                                                             {t('filters.noUsersFound')}
                                                         </td>
                                                     </tr>
                                                 ) : (
-                                                    filteredUsers.map((user) => {
+                                                    users.map((user) => {
                                                         let parsedPurposes: string[] = [];
                                                         if (user.purposes) {
                                                             try {
@@ -1600,6 +1802,11 @@ export default function AdminDashboardPage() {
                                                                         <option value="Premium">Premium</option>
                                                                         <option value="Admin">Admin</option>
                                                                     </select>
+                                                                </td>
+
+                                                                {/* Credits */}
+                                                                <td className="py-3 px-3 whitespace-nowrap font-mono text-[11px] font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
+                                                                    {user.credits ?? 0}
                                                                 </td>
 
                                                                 {/* Status Badge */}
@@ -1741,6 +1948,60 @@ export default function AdminDashboardPage() {
                                                 )}
                                             </tbody>
                                         </table>
+                                    </div>
+
+                                    {/* Pagination Footer */}
+                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
+                                        <div className="flex items-center gap-3">
+                                            <span className="font-mono tabular-nums">
+                                                {t('pagination.showing', { from: pageFrom, to: pageTo, total: totalUsers })}
+                                            </span>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <label className="inline-flex items-center gap-1.5">
+                                                <span>{t('pagination.perPage')}</span>
+                                                <select
+                                                    value={pageSize}
+                                                    onChange={(e) => {
+                                                        setPageSize(Number(e.target.value));
+                                                        setPage(1);
+                                                    }}
+                                                    className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-xs font-mono text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
+                                                >
+                                                    <option value={10}>10</option>
+                                                    <option value={20}>20</option>
+                                                    <option value={50}>50</option>
+                                                    <option value={100}>100</option>
+                                                </select>
+                                            </label>
+
+                                            <div className="inline-flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                                                    disabled={page <= 1 || isLoading}
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                                                >
+                                                    <ChevronLeft className="size-3.5" />
+                                                    <span>{t('pagination.prev')}</span>
+                                                </button>
+
+                                                <span className="px-2 font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">
+                                                    {t('pagination.pageOf', { page, totalPages })}
+                                                </span>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                                    disabled={page >= totalPages || isLoading}
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                                                >
+                                                    <span>{t('pagination.next')}</span>
+                                                    <ChevronRight className="size-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
                             </section>

@@ -875,7 +875,9 @@
       "registeredDate": "Ngày đăng ký",
       "actions": "Hành động",
       "unnamed": "Chưa đặt tên",
-      "step": "Bước {step}"
+      "step": "Bước {step}",
+      "credits": "Tín dụng",
+      "loadingUsers": "Đang tải danh sách người dùng..."
     },
     "actions": {
       "viewDetails": "Xem chi tiết",
@@ -966,6 +968,19 @@
       "latency": "Độ trễ",
       "lastChecked": "Kiểm tra lúc",
       "totalRecords": "Tổng bản ghi hoạt động"
+    },
+    "pagination": {
+      "showing": "Hiển thị {from}–{to} trên {total}",
+      "pageOf": "Trang {page} / {totalPages}",
+      "perPage": "Mỗi trang",
+      "prev": "Trước",
+      "next": "Sau"
+    },
+    "export": {
+      "csv": "Xuất CSV",
+      "exporting": "Đang xuất...",
+      "success": "Xuất file CSV thành công.",
+      "error": "Không thể xuất file CSV. Vui lòng thử lại."
     }
   },
   "Editor": {

@@ -1183,7 +1183,9 @@
       "step": "Step {step}",
       "unnamed": "No Name",
       "useCase": "Use Case",
-      "user": "User"
+      "user": "User",
+      "credits": "Кредиты",
+      "loadingUsers": "Загрузка пользователей..."
     },
     "title": "User & Customer Administration",
     "trends": {
@@ -1207,6 +1209,19 @@
       "systemStatusTitle": "System Status",
       "totalRecords": "Total activity logs",
       "viewUser": "View user"
+    },
+    "pagination": {
+      "showing": "Показано {from}–{to} из {total}",
+      "pageOf": "Страница {page} из {totalPages}",
+      "perPage": "На странице",
+      "prev": "Назад",
+      "next": "Вперёд"
+    },
+    "export": {
+      "csv": "Экспорт CSV",
+      "exporting": "Экспорт...",
+      "success": "CSV успешно экспортирован.",
+      "error": "Не удалось экспортировать CSV. Попробуйте ещё раз."
     }
   },
   "Editor": {

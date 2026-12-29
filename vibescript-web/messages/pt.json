@@ -1183,7 +1183,9 @@
       "step": "Step {step}",
       "unnamed": "No Name",
       "useCase": "Use Case",
-      "user": "User"
+      "user": "User",
+      "credits": "Créditos",
+      "loadingUsers": "Carregando usuários..."
     },
     "title": "User & Customer Administration",
     "trends": {
@@ -1207,6 +1209,19 @@
       "systemStatusTitle": "System Status",
       "totalRecords": "Total activity logs",
       "viewUser": "View user"
+    },
+    "pagination": {
+      "showing": "Mostrando {from}–{to} de {total}",
+      "pageOf": "Página {page} de {totalPages}",
+      "perPage": "Por página",
+      "prev": "Anterior",
+      "next": "Próximo"
+    },
+    "export": {
+      "csv": "Exportar CSV",
+      "exporting": "Exportando...",
+      "success": "CSV exportado com sucesso.",
+      "error": "Falha ao exportar CSV. Tente novamente."
     }
   },
   "Editor": {

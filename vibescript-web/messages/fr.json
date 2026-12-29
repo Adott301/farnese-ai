@@ -780,7 +780,9 @@
       "registeredDate": "Date d'inscription",
       "actions": "Actions",
       "unnamed": "Sans nom",
-      "step": "Étape {step}"
+      "step": "Étape {step}",
+      "credits": "Crédits",
+      "loadingUsers": "Chargement des utilisateurs..."
     },
     "actions": {
       "viewDetails": "Voir les détails",
@@ -871,6 +873,19 @@
       "latency": "Latence",
       "lastChecked": "Dernier contrôle",
       "totalRecords": "Total des journaux"
+    },
+    "pagination": {
+      "showing": "Affichage de {from}–{to} sur {total}",
+      "pageOf": "Page {page} sur {totalPages}",
+      "perPage": "Par page",
+      "prev": "Précédent",
+      "next": "Suivant"
+    },
+    "export": {
+      "csv": "Exporter CSV",
+      "exporting": "Exportation...",
+      "success": "CSV exporté avec succès.",
+      "error": "Échec de l’export CSV. Veuillez réessayer."
     }
   },
   "ChatAgent": {

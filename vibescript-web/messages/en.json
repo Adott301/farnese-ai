@@ -875,7 +875,9 @@
       "registeredDate": "Registered Date",
       "actions": "Actions",
       "unnamed": "No Name",
-      "step": "Step {step}"
+      "step": "Step {step}",
+      "credits": "Credits",
+      "loadingUsers": "Loading users..."
     },
     "actions": {
       "viewDetails": "View Details",
@@ -966,6 +968,19 @@
       "latency": "Latency",
       "lastChecked": "Last checked",
       "totalRecords": "Total activity logs"
+    },
+    "pagination": {
+      "showing": "Showing {from}–{to} of {total}",
+      "pageOf": "Page {page} of {totalPages}",
+      "perPage": "Per page",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "export": {
+      "csv": "Export CSV",
+      "exporting": "Exporting...",
+      "success": "CSV exported successfully.",
+      "error": "Failed to export CSV. Please try again."
     }
   },
   "Editor": {

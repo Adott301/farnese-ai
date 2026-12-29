@@ -6,6 +6,7 @@ public class UserAdminDto
     public string Email { get; set; } = string.Empty;
     public string FullName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
+    public int Credits { get; set; }
     public int DailyLoginCount { get; set; }
     public DateTime? LastLoginDate { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -49,4 +50,13 @@ public class AdminStatsDto
 public class UpdateUserRoleRequest
 {
     public string Role { get; set; } = string.Empty;
+}
+
+public class PagedResult<T>
+{
+    public List<T> Items { get; set; } = new();
+    public int Total { get; set; }
+    public int Page { get; set; }
+    public int PageSize { get; set; }
+    public int TotalPages { get; set; }
 }

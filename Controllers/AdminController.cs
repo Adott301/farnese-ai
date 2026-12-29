@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -28,22 +29,42 @@ public class AdminController : ControllerBase
     }
 
     /// <summary>
-    /// Lấy danh sách toàn bộ người dùng trong hệ thống (Chỉ dành cho Admin).
+    /// Lấy danh sách người dùng có phân trang và bộ lọc (Chỉ dành cho Admin).
+    /// Endpoint: GET /api/admin/users?page=1&amp;pageSize=20&amp;search=...&amp;role=...&amp;locked=...&amp;onboardingCompleted=...
     /// </summary>
     [HttpGet("users")]
-    public async Task<IActionResult> GetUsers()
+    public async Task<IActionResult> GetUsers(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] string? role = null,
+        [FromQuery] bool? locked = null,
+        [FromQuery] bool? onboardingCompleted = null,
+        CancellationToken ct = default)
     {
         try
         {
-            var users = await _context.Users
-                .AsNoTracking()
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
+            var query = BuildFilteredUsersQuery(search, role, locked, onboardingCompleted);
+
+            var total = await query.CountAsync(ct);
+            var totalPages = total == 0 ? 1 : (int)Math.Ceiling(total / (double)pageSize);
+            if (page > totalPages) page = totalPages;
+
+            var items = await query
                 .OrderByDescending(u => u.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(u => new UserAdminDto
                 {
                     Id = u.Id,
                     Email = u.Email,
                     FullName = u.FullName,
                     Role = u.Role,
+                    Credits = u.Credits,
                     DailyLoginCount = u.DailyLoginCount,
                     LastLoginDate = u.LastLoginDate,
                     CreatedAt = u.CreatedAt,
@@ -56,15 +77,138 @@ public class AdminController : ControllerBase
                     OnboardingCompleted = u.OnboardingCompleted,
                     IsLocked = u.IsLocked
                 })
-                .ToListAsync();
+                .ToListAsync(ct);
 
-            return Ok(users);
+            return Ok(new PagedResult<UserAdminDto>
+            {
+                Items = items,
+                Total = total,
+                Page = page,
+                PageSize = pageSize,
+                TotalPages = totalPages
+            });
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Lỗi khi lấy danh sách người dùng cho Admin");
             return StatusCode(500, new { message = "Không thể lấy danh sách người dùng." });
         }
+    }
+
+    /// <summary>
+    /// Xuất danh sách người dùng theo bộ lọc hiện tại ra file CSV UTF-8 BOM (Chỉ dành cho Admin).
+    /// Endpoint: GET /api/admin/users/export?search=...&amp;role=...&amp;locked=...&amp;onboardingCompleted=...
+    /// </summary>
+    [HttpGet("users/export")]
+    public async Task<IActionResult> ExportUsersCsv(
+        [FromQuery] string? search = null,
+        [FromQuery] string? role = null,
+        [FromQuery] bool? locked = null,
+        [FromQuery] bool? onboardingCompleted = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            var users = await BuildFilteredUsersQuery(search, role, locked, onboardingCompleted)
+                .OrderByDescending(u => u.CreatedAt)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.FullName,
+                    u.Role,
+                    u.Credits,
+                    u.IsLocked,
+                    u.CreatedAt,
+                    u.LastLoginDate,
+                    u.SurveyCompleted,
+                    u.OnboardingCompleted
+                })
+                .ToListAsync(ct);
+
+            var sb = new StringBuilder();
+            // UTF-8 BOM for proper Vietnamese diacritics in Excel
+            sb.Append('\uFEFF');
+            sb.AppendLine("Id,Email,FullName,Role,Credits,IsLocked,CreatedAt,LastLoginDate,SurveyCompleted,OnboardingCompleted");
+
+            foreach (var u in users)
+            {
+                sb.Append(EscapeCsv(u.Id.ToString())).Append(',');
+                sb.Append(EscapeCsv(u.Email)).Append(',');
+                sb.Append(EscapeCsv(u.FullName)).Append(',');
+                sb.Append(EscapeCsv(u.Role)).Append(',');
+                sb.Append(u.Credits).Append(',');
+                sb.Append(u.IsLocked ? "true" : "false").Append(',');
+                sb.Append(EscapeCsv(u.CreatedAt.ToString("O"))).Append(',');
+                sb.Append(EscapeCsv(u.LastLoginDate?.ToString("O") ?? string.Empty)).Append(',');
+                sb.Append(u.SurveyCompleted ? "true" : "false").Append(',');
+                sb.AppendLine(u.OnboardingCompleted ? "true" : "false");
+            }
+
+            var bytes = Encoding.UTF8.GetBytes(sb.ToString());
+            var fileName = $"farnese-users-{DateTime.UtcNow:yyyy-MM-dd}.csv";
+            return File(bytes, "text/csv; charset=utf-8", fileName);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi khi xuất CSV danh sách người dùng cho Admin");
+            return StatusCode(500, new { message = "Không thể xuất file CSV người dùng." });
+        }
+    }
+
+    private IQueryable<User> BuildFilteredUsersQuery(
+        string? search,
+        string? role,
+        bool? locked,
+        bool? onboardingCompleted)
+    {
+        var query = _context.Users.AsNoTracking().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(u =>
+                (u.Email != null && u.Email.ToLower().Contains(term)) ||
+                (u.FullName != null && u.FullName.ToLower().Contains(term)));
+        }
+
+        if (!string.IsNullOrWhiteSpace(role) && !string.Equals(role.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+        {
+            var normalizedRole = role.Trim().ToLower();
+            query = query.Where(u => u.Role != null && u.Role.ToLower() == normalizedRole);
+        }
+
+        if (locked.HasValue)
+        {
+            query = query.Where(u => u.IsLocked == locked.Value);
+        }
+
+        if (onboardingCompleted.HasValue)
+        {
+            query = query.Where(u => u.OnboardingCompleted == onboardingCompleted.Value);
+        }
+
+        return query;
+    }
+
+    private static string EscapeCsv(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return string.Empty;
+
+        // Guard against spreadsheet formula injection
+        var sanitized = value;
+        if (sanitized[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+        {
+            sanitized = "'" + sanitized;
+        }
+
+        if (sanitized.IndexOfAny(new[] { ',', '"', '\n', '\r' }) >= 0)
+        {
+            return "\"" + sanitized.Replace("\"", "\"\"") + "\"";
+        }
+
+        return sanitized;
     }
 
     /// <summary>
@@ -214,6 +358,7 @@ public class AdminController : ControllerBase
                     Email = user.Email,
                     FullName = user.FullName,
                     Role = user.Role,
+                    Credits = user.Credits,
                     CreatedAt = user.CreatedAt,
                     PreferredLanguage = user.PreferredLanguage,
                     ReferralSource = user.ReferralSource,

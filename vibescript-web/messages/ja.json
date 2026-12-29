@@ -1183,7 +1183,9 @@
       "step": "Step {step}",
       "unnamed": "No Name",
       "useCase": "Use Case",
-      "user": "User"
+      "user": "User",
+      "credits": "クレジット",
+      "loadingUsers": "ユーザーを読み込み中..."
     },
     "title": "User & Customer Administration",
     "trends": {
@@ -1207,6 +1209,19 @@
       "systemStatusTitle": "System Status",
       "totalRecords": "Total activity logs",
       "viewUser": "View user"
+    },
+    "pagination": {
+      "showing": "{total}件中 {from}–{to}件を表示",
+      "pageOf": "{page} / {totalPages} ページ",
+      "perPage": "表示件数",
+      "prev": "前へ",
+      "next": "次へ"
+    },
+    "export": {
+      "csv": "CSV出力",
+      "exporting": "出力中...",
+      "success": "CSVを出力しました。",
+      "error": "CSVの出力に失敗しました。もう一度お試しください。"
     }
   },
   "Editor": {
