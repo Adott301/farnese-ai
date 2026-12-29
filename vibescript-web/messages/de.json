@@ -886,6 +886,33 @@
       "exporting": "Exportiere...",
       "success": "CSV erfolgreich exportiert.",
       "error": "CSV-Export fehlgeschlagen. Bitte erneut versuchen."
+    },
+    "audit": {
+      "tabLabel": "Audit-Protokoll",
+      "title": "Admin-Audit-Protokoll",
+      "subtitle": "Nachvollziehbare Historie sensibler Admin-Aktionen",
+      "searchPlaceholder": "Nach E-Mail, Name oder Aktion suchen...",
+      "allActions": "Alle Aktionen",
+      "fromDate": "Von",
+      "toDate": "Bis",
+      "clearFilters": "Zurücksetzen",
+      "loading": "Protokoll wird geladen...",
+      "empty": "Keine Audit-Einträge für die aktuellen Filter gefunden.",
+      "loadError": "Audit-Protokoll konnte nicht geladen werden.",
+      "exportedRows": "{count} Zeilen exportiert",
+      "columns": {
+        "timestamp": "Zeitstempel",
+        "admin": "Admin",
+        "action": "Aktion",
+        "target": "Ziel / Zusammenfassung",
+        "details": "Details"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Benutzer sperren",
+        "ADMIN_UNLOCK_USER": "Benutzer entsperren",
+        "ADMIN_CHANGE_ROLE": "Rolle ändern",
+        "ADMIN_EXPORT_USERS": "Benutzer-CSV exportieren"
+      }
     }
   },
   "ChatAgent": {

@@ -58,6 +58,7 @@ import {
     Download,
     ChevronLeft,
     ChevronRight,
+    ClipboardList,
 } from 'lucide-react';
 import { ThemeToggle } from '@/ui/ThemeToggle';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
@@ -115,7 +116,17 @@ interface UserDetail extends AdminUser {
     recentActivities?: UserActivityItem[];
 }
 
-type AdminSection = 'overview' | 'users' | 'activities';
+interface AdminAuditLogItem {
+    id: string;
+    createdAt: string;
+    actorUserId: string;
+    actorEmail: string;
+    actorName: string;
+    actionType: string;
+    details: Record<string, unknown> | string | null;
+}
+
+type AdminSection = 'overview' | 'users' | 'audit' | 'activities';
 
 const ROLE_COLORS: Record<string, string> = {
     Free: '#3b82f6',
@@ -166,6 +177,20 @@ export default function AdminDashboardPage() {
     const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
     const [lockingUserId, setLockingUserId] = useState<string | null>(null);
 
+    // Audit Log state
+    const [auditLogs, setAuditLogs] = useState<AdminAuditLogItem[]>([]);
+    const [auditLoading, setAuditLoading] = useState(false);
+    const [auditError, setAuditError] = useState<string | null>(null);
+    const [auditSearch, setAuditSearch] = useState('');
+    const [debouncedAuditSearch, setDebouncedAuditSearch] = useState('');
+    const [auditActionType, setAuditActionType] = useState('all');
+    const [auditFrom, setAuditFrom] = useState('');
+    const [auditTo, setAuditTo] = useState('');
+    const [auditPage, setAuditPage] = useState(1);
+    const [auditPageSize, setAuditPageSize] = useState(20);
+    const [auditTotal, setAuditTotal] = useState(0);
+    const [auditTotalPages, setAuditTotalPages] = useState(1);
+
     // Modal state
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [selectedUserDetail, setSelectedUserDetail] = useState<UserDetail | null>(null);
@@ -204,6 +229,19 @@ export default function AdminDashboardPage() {
         const timer = setTimeout(() => setExportNotice(null), 4000);
         return () => clearTimeout(timer);
     }, [exportNotice]);
+
+    // Debounce audit search input (300ms)
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedAuditSearch(prev => {
+                if (prev !== auditSearch) {
+                    setAuditPage(1);
+                }
+                return auditSearch;
+            });
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [auditSearch]);
 
     const fetchStats = useCallback(async () => {
         setStatsLoading(true);
@@ -475,10 +513,79 @@ export default function AdminDashboardPage() {
         }
     };
 
+    const fetchAuditLogs = useCallback(async () => {
+        setAuditLoading(true);
+        setAuditError(null);
+        try {
+            const query = new URLSearchParams();
+            query.set('page', String(auditPage));
+            query.set('pageSize', String(auditPageSize));
+            const trimmedSearch = debouncedAuditSearch.trim();
+            if (trimmedSearch) query.set('search', trimmedSearch);
+            if (auditActionType !== 'all') query.set('actionType', auditActionType);
+            if (auditFrom) query.set('from', auditFrom);
+            if (auditTo) query.set('to', auditTo);
+
+            const res = await fetch(`${backendUrl}/api/admin/audit-logs?${query.toString()}`, {
+                headers: {
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+            });
+
+            if (res.status === 401) {
+                handleUnauthorized401(401);
+                return;
+            }
+            if (!res.ok) {
+                if (res.status === 403) {
+                    setAuditLogs([]);
+                    setAuditTotal(0);
+                    setAuditTotalPages(1);
+                    throw new Error(t('accessDeniedDesc'));
+                }
+                throw new Error(`${t('audit.loadError')} (${res.status})`);
+            }
+
+            const data = await res.json();
+            const rawItems: Record<string, unknown>[] = Array.isArray(data?.items ?? data?.Items)
+                ? (data.items ?? data.Items)
+                : [];
+            const normalized: AdminAuditLogItem[] = rawItems.map((item) => ({
+                id: String(item.id ?? item.Id ?? ''),
+                createdAt: String(item.createdAt ?? item.CreatedAt ?? ''),
+                actorUserId: String(item.actorUserId ?? item.ActorUserId ?? ''),
+                actorEmail: String(item.actorEmail ?? item.ActorEmail ?? ''),
+                actorName: String(item.actorName ?? item.ActorName ?? ''),
+                actionType: String(item.actionType ?? item.ActionType ?? ''),
+                details: (item.details ?? item.Details ?? null) as Record<string, unknown> | string | null,
+            }));
+
+            setAuditLogs(normalized);
+            setAuditTotal(Number(data?.total ?? data?.Total ?? normalized.length));
+            setAuditTotalPages(Math.max(1, Number(data?.totalPages ?? data?.TotalPages ?? 1)));
+            const resolvedPage = Number(data?.page ?? data?.Page ?? auditPage);
+            if (resolvedPage !== auditPage) setAuditPage(resolvedPage);
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : t('audit.loadError');
+            setAuditError(msg);
+        } finally {
+            setAuditLoading(false);
+        }
+    }, [backendUrl, token, t, auditPage, auditPageSize, debouncedAuditSearch, auditActionType, auditFrom, auditTo]);
+
     const handleRefresh = useCallback(() => {
         fetchStats();
         fetchUsers();
-    }, [fetchStats, fetchUsers]);
+        if (activeSection === 'audit') {
+            fetchAuditLogs();
+        }
+    }, [fetchStats, fetchUsers, activeSection, fetchAuditLogs]);
+
+    useEffect(() => {
+        if (status === 'authenticated' && isAdmin && activeSection === 'audit') {
+            fetchAuditLogs();
+        }
+    }, [status, isAdmin, activeSection, fetchAuditLogs]);
 
     useEffect(() => {
         if (status === 'authenticated') {
@@ -627,6 +734,72 @@ export default function AdminDashboardPage() {
 
     const pageFrom = totalUsers === 0 ? 0 : (page - 1) * pageSize + 1;
     const pageTo = totalUsers === 0 ? 0 : Math.min(page * pageSize, totalUsers);
+    const auditFromIdx = auditTotal === 0 ? 0 : (auditPage - 1) * auditPageSize + 1;
+    const auditToIdx = auditTotal === 0 ? 0 : Math.min(auditPage * auditPageSize, auditTotal);
+
+    const getAuditActionLabel = (actionType: string) => {
+        switch (actionType) {
+            case 'ADMIN_LOCK_USER':
+                return t('audit.actionLabels.ADMIN_LOCK_USER');
+            case 'ADMIN_UNLOCK_USER':
+                return t('audit.actionLabels.ADMIN_UNLOCK_USER');
+            case 'ADMIN_CHANGE_ROLE':
+                return t('audit.actionLabels.ADMIN_CHANGE_ROLE');
+            case 'ADMIN_EXPORT_USERS':
+                return t('audit.actionLabels.ADMIN_EXPORT_USERS');
+            default:
+                return actionType;
+        }
+    };
+
+    const getAuditActionBadgeClass = (actionType: string) => {
+        switch (actionType) {
+            case 'ADMIN_LOCK_USER':
+                return 'bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/25';
+            case 'ADMIN_UNLOCK_USER':
+                return 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/25';
+            case 'ADMIN_CHANGE_ROLE':
+                return 'bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-500/25';
+            case 'ADMIN_EXPORT_USERS':
+                return 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/25';
+            default:
+                return 'bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700';
+        }
+    };
+
+    const formatAuditTarget = (item: AdminAuditLogItem) => {
+        if (!item.details || typeof item.details !== 'object') return '—';
+        const d = item.details as Record<string, unknown>;
+        if (item.actionType === 'ADMIN_EXPORT_USERS') {
+            return t('audit.exportedRows', { count: Number(d.exportedCount ?? 0) });
+        }
+        const email = typeof d.targetEmail === 'string' && d.targetEmail ? d.targetEmail : '';
+        if (item.actionType === 'ADMIN_CHANGE_ROLE' && d.oldRole && d.newRole) {
+            return `${email || String(d.targetUserId ?? '')} (${String(d.oldRole)} → ${String(d.newRole)})`;
+        }
+        return email || String(d.targetUserId ?? '—');
+    };
+
+    const renderAuditDetails = (details: Record<string, unknown> | string | null) => {
+        if (!details) return <span className="text-zinc-400">—</span>;
+        if (typeof details === 'string') {
+            return <span className="font-mono text-[11px] text-zinc-600 dark:text-zinc-300 break-all">{details}</span>;
+        }
+        const entries = Object.entries(details).filter(([, v]) => v !== null && v !== undefined && v !== '');
+        if (!entries.length) return <span className="text-zinc-400">—</span>;
+        return (
+            <div className="flex flex-wrap gap-1.5">
+                {entries.map(([k, v]) => (
+                    <span
+                        key={k}
+                        className="rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-1.5 py-0.5 text-[10px] font-mono text-zinc-700 dark:text-zinc-300"
+                    >
+                        <span className="font-semibold">{k}:</span> {String(v)}
+                    </span>
+                ))}
+            </div>
+        );
+    };
 
     // Chart 1: 7-day User Growth computed from real user registrations (fallback to mock curve if all 0)
     const { userGrowthData, isGrowthMock } = useMemo(() => {
@@ -952,6 +1125,22 @@ export default function AdminDashboardPage() {
 
                 <button
                     type="button"
+                    onClick={() => scrollToSection('audit')}
+                    title={t('audit.tabLabel')}
+                    className={`w-full flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
+                        collapsed ? 'justify-center' : ''
+                    } ${
+                        activeSection === 'audit'
+                            ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-semibold'
+                            : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100/70 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-100'
+                    }`}
+                >
+                    <ClipboardList className="size-4 shrink-0" />
+                    {!collapsed && <span className="truncate">{t('audit.tabLabel')}</span>}
+                </button>
+
+                <button
+                    type="button"
                     onClick={() => scrollToSection('activities', 'admin-widgets-section')}
                     title={t('sidebar.activities')}
                     className={`w-full flex items-center gap-3 rounded-lg px-2.5 py-2 text-xs font-medium transition cursor-pointer ${
@@ -1217,7 +1406,7 @@ export default function AdminDashboardPage() {
 
                     {/* ── Shadcn UI Tabs: Tab 1 (Tổng quan) | Tab 2 (Quản lý User) ── */}
                     <Tabs
-                        value={activeSection === 'users' ? 'users' : 'overview'}
+                        value={activeSection === 'users' ? 'users' : activeSection === 'audit' ? 'audit' : 'overview'}
                         onValueChange={(val) => setActiveSection(val as AdminSection)}
                         className="w-full"
                     >
@@ -1233,6 +1422,10 @@ export default function AdminDashboardPage() {
                                     <span className="ml-1 rounded-full bg-zinc-200/80 dark:bg-zinc-700 px-1.5 py-0.2 text-[10px] font-mono text-zinc-700 dark:text-zinc-200">
                                         {stats?.totalUsers ?? totalUsers}
                                     </span>
+                                </TabsTrigger>
+                                <TabsTrigger value="audit">
+                                    <ClipboardList className="size-3.5" />
+                                    <span>{t('audit.tabLabel')}</span>
                                 </TabsTrigger>
                             </TabsList>
 
@@ -1995,6 +2188,213 @@ export default function AdminDashboardPage() {
                                                     type="button"
                                                     onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                                                     disabled={page >= totalPages || isLoading}
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                                                >
+                                                    <span>{t('pagination.next')}</span>
+                                                    <ChevronRight className="size-3.5" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </TabsContent>
+
+                        {/* ══════════════ TAB 3: AUDIT LOG ══════════════ */}
+                        <TabsContent value="audit" className="w-full space-y-4">
+                            <section id="admin-audit-section" className="w-full space-y-4 scroll-mt-20">
+                                <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-2xs">
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+                                        <div className="shrink-0">
+                                            <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                                                <span>{t('audit.title')}</span>
+                                                <span className="rounded-full bg-zinc-200/70 dark:bg-zinc-800 px-2 py-0.5 text-[11px] font-mono text-zinc-700 dark:text-zinc-300">
+                                                    {auditTotal}
+                                                </span>
+                                            </h2>
+                                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                                                {t('audit.subtitle')}
+                                            </p>
+                                        </div>
+
+                                        <div className="relative flex-1 max-w-sm">
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-zinc-400" />
+                                            <input
+                                                type="text"
+                                                value={auditSearch}
+                                                onChange={(e) => setAuditSearch(e.target.value)}
+                                                placeholder={t('audit.searchPlaceholder')}
+                                                className="w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/80 pl-9 pr-3 py-1.5 text-xs text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-400 focus:bg-white dark:focus:bg-zinc-900 transition"
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <select
+                                            value={auditActionType}
+                                            onChange={(e) => {
+                                                setAuditActionType(e.target.value);
+                                                setAuditPage(1);
+                                            }}
+                                            className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
+                                        >
+                                            <option value="all">{t('audit.allActions')}</option>
+                                            <option value="ADMIN_LOCK_USER">{t('audit.actionLabels.ADMIN_LOCK_USER')}</option>
+                                            <option value="ADMIN_UNLOCK_USER">{t('audit.actionLabels.ADMIN_UNLOCK_USER')}</option>
+                                            <option value="ADMIN_CHANGE_ROLE">{t('audit.actionLabels.ADMIN_CHANGE_ROLE')}</option>
+                                            <option value="ADMIN_EXPORT_USERS">{t('audit.actionLabels.ADMIN_EXPORT_USERS')}</option>
+                                        </select>
+
+                                        <input
+                                            type="date"
+                                            value={auditFrom}
+                                            aria-label={t('audit.fromDate')}
+                                            onChange={(e) => {
+                                                setAuditFrom(e.target.value);
+                                                setAuditPage(1);
+                                            }}
+                                            className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
+                                        />
+
+                                        <input
+                                            type="date"
+                                            value={auditTo}
+                                            aria-label={t('audit.toDate')}
+                                            onChange={(e) => {
+                                                setAuditTo(e.target.value);
+                                                setAuditPage(1);
+                                            }}
+                                            className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1.5 text-xs text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
+                                        />
+
+                                        {(auditSearch || auditActionType !== 'all' || auditFrom || auditTo) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setAuditSearch('');
+                                                    setDebouncedAuditSearch('');
+                                                    setAuditActionType('all');
+                                                    setAuditFrom('');
+                                                    setAuditTo('');
+                                                    setAuditPage(1);
+                                                }}
+                                                className="rounded-lg border border-zinc-200 dark:border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                                            >
+                                                {t('audit.clearFilters')}
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                {auditError && (
+                                    <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-3.5 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+                                        <AlertTriangle className="size-4 shrink-0" />
+                                        <p>{auditError}</p>
+                                    </div>
+                                )}
+
+                                <div className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-2xs overflow-hidden">
+                                    <div className="overflow-x-auto w-full">
+                                        <table className="w-full text-left text-xs border-collapse">
+                                            <thead>
+                                                <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-zinc-800/40 font-mono text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                                                    <th className="py-3 px-4">{t('audit.columns.timestamp')}</th>
+                                                    <th className="py-3 px-3">{t('audit.columns.admin')}</th>
+                                                    <th className="py-3 px-3">{t('audit.columns.action')}</th>
+                                                    <th className="py-3 px-3">{t('audit.columns.target')}</th>
+                                                    <th className="py-3 px-4">{t('audit.columns.details')}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                                                {auditLoading ? (
+                                                    <tr>
+                                                        <td colSpan={5} className="py-12 text-center text-zinc-400">
+                                                            <div className="inline-flex items-center gap-2">
+                                                                <RefreshCw className="size-4 animate-spin text-pink-600" />
+                                                                <span>{t('audit.loading')}</span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ) : auditLogs.length === 0 ? (
+                                                    <tr>
+                                                        <td colSpan={5} className="py-12 text-center text-zinc-400">
+                                                            {t('audit.empty')}
+                                                        </td>
+                                                    </tr>
+                                                ) : (
+                                                    auditLogs.map((item) => (
+                                                        <tr key={item.id} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-800/40 transition-colors">
+                                                            <td className="py-3 px-4 font-mono text-[11px] text-zinc-500 dark:text-zinc-400 whitespace-nowrap">
+                                                                {formatDateTime(item.createdAt)}
+                                                            </td>
+                                                            <td className="py-3 px-3 whitespace-nowrap">
+                                                                <div className="font-semibold text-zinc-900 dark:text-zinc-100">
+                                                                    {item.actorName || t('table.unnamed')}
+                                                                </div>
+                                                                <div className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
+                                                                    {item.actorEmail || item.actorUserId}
+                                                                </div>
+                                                            </td>
+                                                            <td className="py-3 px-3 whitespace-nowrap">
+                                                                <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${getAuditActionBadgeClass(item.actionType)}`}>
+                                                                    {getAuditActionLabel(item.actionType)}
+                                                                </span>
+                                                            </td>
+                                                            <td className="py-3 px-3 text-zinc-800 dark:text-zinc-200 max-w-[18rem] truncate" title={formatAuditTarget(item)}>
+                                                                {formatAuditTarget(item)}
+                                                            </td>
+                                                            <td className="py-3 px-4 max-w-[26rem]">
+                                                                {renderAuditDetails(item.details)}
+                                                            </td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50 px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
+                                        <span className="font-mono tabular-nums">
+                                            {t('pagination.showing', { from: auditFromIdx, to: auditToIdx, total: auditTotal })}
+                                        </span>
+
+                                        <div className="flex flex-wrap items-center gap-3">
+                                            <label className="inline-flex items-center gap-1.5">
+                                                <span>{t('pagination.perPage')}</span>
+                                                <select
+                                                    value={auditPageSize}
+                                                    onChange={(e) => {
+                                                        setAuditPageSize(Number(e.target.value));
+                                                        setAuditPage(1);
+                                                    }}
+                                                    className="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 text-xs font-mono text-zinc-700 dark:text-zinc-200 outline-none focus:border-zinc-400 transition"
+                                                >
+                                                    <option value={10}>10</option>
+                                                    <option value={20}>20</option>
+                                                    <option value={50}>50</option>
+                                                    <option value={100}>100</option>
+                                                </select>
+                                            </label>
+
+                                            <div className="inline-flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setAuditPage(p => Math.max(1, p - 1))}
+                                                    disabled={auditPage <= 1 || auditLoading}
+                                                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                                                >
+                                                    <ChevronLeft className="size-3.5" />
+                                                    <span>{t('pagination.prev')}</span>
+                                                </button>
+
+                                                <span className="px-2 font-mono text-[11px] tabular-nums text-zinc-700 dark:text-zinc-300">
+                                                    {t('pagination.pageOf', { page: auditPage, totalPages: auditTotalPages })}
+                                                </span>
+
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setAuditPage(p => Math.min(auditTotalPages, p + 1))}
+                                                    disabled={auditPage >= auditTotalPages || auditLoading}
                                                     className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                                                 >
                                                     <span>{t('pagination.next')}</span>

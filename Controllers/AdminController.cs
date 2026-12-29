@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -147,6 +148,20 @@ public class AdminController : ControllerBase
 
             var bytes = Encoding.UTF8.GetBytes(sb.ToString());
             var fileName = $"farnese-users-{DateTime.UtcNow:yyyy-MM-dd}.csv";
+
+            await WriteAuditLogAsync(
+                GetCurrentAdminId(),
+                "ADMIN_EXPORT_USERS",
+                new
+                {
+                    search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
+                    role = string.IsNullOrWhiteSpace(role) ? null : role.Trim(),
+                    locked,
+                    onboardingCompleted,
+                    exportedCount = users.Count
+                },
+                ct);
+
             return File(bytes, "text/csv; charset=utf-8", fileName);
         }
         catch (Exception ex)
@@ -263,6 +278,169 @@ public class AdminController : ControllerBase
         return Guid.TryParse(subClaim, out var adminId) ? adminId : null;
     }
 
+    private async Task WriteAuditLogAsync(
+        Guid? actorUserId,
+        string actionType,
+        object details,
+        CancellationToken ct = default)
+    {
+        if (!actorUserId.HasValue)
+        {
+            _logger.LogWarning("Bỏ qua ghi audit log {ActionType} vì không xác định được actorUserId.", actionType);
+            return;
+        }
+
+        try
+        {
+            var entry = new UserActivity
+            {
+                UserId = actorUserId.Value,
+                ActionType = actionType,
+                Details = JsonSerializer.Serialize(details),
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.UserActivities.Add(entry);
+            await _context.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Không thể ghi audit log {ActionType} cho admin {AdminId}", actionType, actorUserId);
+        }
+    }
+
+    private static object? TryParseDetails(string? details)
+    {
+        if (string.IsNullOrWhiteSpace(details))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(details);
+            return doc.RootElement.Clone();
+        }
+        catch
+        {
+            return details;
+        }
+    }
+
+    /// <summary>
+    /// Lấy danh sách nhật ký thao tác Admin có phân trang và bộ lọc (Chỉ dành cho Admin).
+    /// Endpoint: GET /api/admin/audit-logs?page=1&amp;pageSize=20&amp;search=...&amp;actionType=...&amp;from=...&amp;to=...
+    /// </summary>
+    [HttpGet("audit-logs")]
+    public async Task<IActionResult> GetAuditLogs(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] string? actionType = null,
+        [FromQuery] DateTime? from = null,
+        [FromQuery] DateTime? to = null,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            if (page < 1) page = 1;
+            if (pageSize < 1) pageSize = 20;
+            if (pageSize > 100) pageSize = 100;
+
+            var query = _context.UserActivities
+                .AsNoTracking()
+                .Where(a => a.ActionType.StartsWith("ADMIN_"));
+
+            if (!string.IsNullOrWhiteSpace(actionType) &&
+                !string.Equals(actionType.Trim(), "all", StringComparison.OrdinalIgnoreCase))
+            {
+                var normalizedAction = actionType.Trim().ToUpperInvariant();
+                query = query.Where(a => a.ActionType.ToUpper() == normalizedAction);
+            }
+
+            if (from.HasValue)
+            {
+                var fromUtc = from.Value.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(from.Value, DateTimeKind.Utc)
+                    : from.Value.ToUniversalTime();
+                query = query.Where(a => a.CreatedAt >= fromUtc);
+            }
+
+            if (to.HasValue)
+            {
+                var toUtc = to.Value.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(to.Value, DateTimeKind.Utc)
+                    : to.Value.ToUniversalTime();
+                // If date-only midnight was passed, include the full day
+                if (toUtc.TimeOfDay == TimeSpan.Zero)
+                {
+                    toUtc = toUtc.AddDays(1).AddTicks(-1);
+                }
+                query = query.Where(a => a.CreatedAt <= toUtc);
+            }
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                var matchingActorIds = await _context.Users
+                    .AsNoTracking()
+                    .Where(u =>
+                        (u.Email != null && u.Email.ToLower().Contains(term)) ||
+                        (u.FullName != null && u.FullName.ToLower().Contains(term)))
+                    .Select(u => u.Id)
+                    .ToListAsync(ct);
+
+                query = query.Where(a =>
+                    a.ActionType.ToLower().Contains(term) ||
+                    (a.Details != null && a.Details.ToLower().Contains(term)) ||
+                    matchingActorIds.Contains(a.UserId));
+            }
+
+            var total = await query.CountAsync(ct);
+            var totalPages = total == 0 ? 1 : (int)Math.Ceiling(total / (double)pageSize);
+            if (page > totalPages) page = totalPages;
+
+            var logs = await query
+                .OrderByDescending(a => a.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            var actorIds = logs.Select(l => l.UserId).Distinct().ToList();
+            var actorMap = await _context.Users
+                .AsNoTracking()
+                .Where(u => actorIds.Contains(u.Id))
+                .Select(u => new { u.Id, u.Email, u.FullName })
+                .ToDictionaryAsync(u => u.Id, ct);
+
+            var items = logs.Select(l =>
+            {
+                actorMap.TryGetValue(l.UserId, out var actor);
+                return new AdminAuditLogDto
+                {
+                    Id = l.Id,
+                    CreatedAt = l.CreatedAt,
+                    ActorUserId = l.UserId,
+                    ActorEmail = actor?.Email ?? string.Empty,
+                    ActorName = actor?.FullName ?? string.Empty,
+                    ActionType = l.ActionType,
+                    Details = TryParseDetails(l.Details)
+                };
+            }).ToList();
+
+            return Ok(new PagedResult<AdminAuditLogDto>
+            {
+                Items = items,
+                Total = total,
+                Page = page,
+                PageSize = pageSize,
+                TotalPages = totalPages
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi khi lấy nhật ký thao tác Admin");
+            return StatusCode(500, new { message = "Không thể lấy nhật ký thao tác Admin." });
+        }
+    }
+
     /// <summary>
     /// Khóa tài khoản người dùng (Chỉ dành cho Admin).
     /// Endpoint: POST /api/admin/users/{id}/lock
@@ -280,6 +458,21 @@ public class AdminController : ControllerBase
             }
 
             _logger.LogInformation("Admin đã khóa tài khoản của User {UserId}", id);
+
+            var targetUser = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == id)
+                .Select(u => new { u.Email, u.FullName })
+                .FirstOrDefaultAsync();
+            await WriteAuditLogAsync(
+                currentAdminId,
+                "ADMIN_LOCK_USER",
+                new
+                {
+                    targetUserId = id,
+                    targetEmail = targetUser?.Email ?? string.Empty
+                });
+
             return Ok(new { message = "Đã khóa tài khoản thành công." });
         }
         catch (InvalidOperationException ex)
@@ -309,6 +502,21 @@ public class AdminController : ControllerBase
             }
 
             _logger.LogInformation("Admin đã mở khóa tài khoản của User {UserId}", id);
+
+            var targetUser = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == id)
+                .Select(u => new { u.Email, u.FullName })
+                .FirstOrDefaultAsync();
+            await WriteAuditLogAsync(
+                GetCurrentAdminId(),
+                "ADMIN_UNLOCK_USER",
+                new
+                {
+                    targetUserId = id,
+                    targetEmail = targetUser?.Email ?? string.Empty
+                });
+
             return Ok(new { message = "Đã mở khóa tài khoản thành công." });
         }
         catch (Exception ex)
@@ -344,10 +552,22 @@ public class AdminController : ControllerBase
                 return NotFound(new { message = "Không tìm thấy người dùng." });
             }
 
+            var oldRole = user.Role;
             user.Role = normalizedRole;
             await _context.SaveChangesAsync();
 
             _logger.LogInformation("Admin đã đổi Role của user {Email} thành {Role}", user.Email, user.Role);
+
+            await WriteAuditLogAsync(
+                GetCurrentAdminId(),
+                "ADMIN_CHANGE_ROLE",
+                new
+                {
+                    targetUserId = user.Id,
+                    targetEmail = user.Email,
+                    oldRole,
+                    newRole = user.Role
+                });
 
             return Ok(new
             {

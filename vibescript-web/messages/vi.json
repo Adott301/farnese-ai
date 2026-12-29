@@ -981,6 +981,33 @@
       "exporting": "Đang xuất...",
       "success": "Xuất file CSV thành công.",
       "error": "Không thể xuất file CSV. Vui lòng thử lại."
+    },
+    "audit": {
+      "tabLabel": "Nhật ký",
+      "title": "Nhật ký thao tác Admin",
+      "subtitle": "Lịch sử các hành động quản trị nhạy cảm",
+      "searchPlaceholder": "Tìm theo email, tên hoặc hành động...",
+      "allActions": "Tất cả hành động",
+      "fromDate": "Từ ngày",
+      "toDate": "Đến ngày",
+      "clearFilters": "Xóa lọc",
+      "loading": "Đang tải nhật ký...",
+      "empty": "Không có bản ghi nhật ký nào phù hợp.",
+      "loadError": "Không thể tải nhật ký thao tác.",
+      "exportedRows": "Đã xuất {count} dòng",
+      "columns": {
+        "timestamp": "Thời gian",
+        "admin": "Admin",
+        "action": "Hành động",
+        "target": "Đối tượng / Tóm tắt",
+        "details": "Chi tiết"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Khóa tài khoản",
+        "ADMIN_UNLOCK_USER": "Mở khóa tài khoản",
+        "ADMIN_CHANGE_ROLE": "Đổi quyền",
+        "ADMIN_EXPORT_USERS": "Xuất CSV người dùng"
+      }
     }
   },
   "Editor": {

@@ -60,3 +60,14 @@ public class PagedResult<T>
     public int PageSize { get; set; }
     public int TotalPages { get; set; }
 }
+
+public class AdminAuditLogDto
+{
+    public Guid Id { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public Guid ActorUserId { get; set; }
+    public string ActorEmail { get; set; } = string.Empty;
+    public string ActorName { get; set; } = string.Empty;
+    public string ActionType { get; set; } = string.Empty;
+    public object? Details { get; set; }
+}

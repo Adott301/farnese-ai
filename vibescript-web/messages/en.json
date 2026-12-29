@@ -981,6 +981,33 @@
       "exporting": "Exporting...",
       "success": "CSV exported successfully.",
       "error": "Failed to export CSV. Please try again."
+    },
+    "audit": {
+      "tabLabel": "Audit Log",
+      "title": "Admin Audit Log",
+      "subtitle": "Immutable trail of sensitive administrative actions",
+      "searchPlaceholder": "Search by email, name, or action...",
+      "allActions": "All Actions",
+      "fromDate": "From",
+      "toDate": "To",
+      "clearFilters": "Clear",
+      "loading": "Loading audit logs...",
+      "empty": "No audit log entries match the current filters.",
+      "loadError": "Failed to load audit logs.",
+      "exportedRows": "{count} rows exported",
+      "columns": {
+        "timestamp": "Timestamp",
+        "admin": "Admin",
+        "action": "Action",
+        "target": "Target / Summary",
+        "details": "Details"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Lock User",
+        "ADMIN_UNLOCK_USER": "Unlock User",
+        "ADMIN_CHANGE_ROLE": "Change Role",
+        "ADMIN_EXPORT_USERS": "Export Users CSV"
+      }
     }
   },
   "Editor": {

@@ -886,6 +886,33 @@
       "exporting": "Exportation...",
       "success": "CSV exporté avec succès.",
       "error": "Échec de l’export CSV. Veuillez réessayer."
+    },
+    "audit": {
+      "tabLabel": "Journal d'audit",
+      "title": "Journal d'audit Admin",
+      "subtitle": "Historique des actions administratives sensibles",
+      "searchPlaceholder": "Rechercher par e-mail, nom ou action...",
+      "allActions": "Toutes les actions",
+      "fromDate": "Du",
+      "toDate": "Au",
+      "clearFilters": "Effacer",
+      "loading": "Chargement du journal...",
+      "empty": "Aucune entrée ne correspond aux filtres actuels.",
+      "loadError": "Impossible de charger le journal d'audit.",
+      "exportedRows": "{count} lignes exportées",
+      "columns": {
+        "timestamp": "Horodatage",
+        "admin": "Admin",
+        "action": "Action",
+        "target": "Cible / Résumé",
+        "details": "Détails"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Verrouiller",
+        "ADMIN_UNLOCK_USER": "Déverrouiller",
+        "ADMIN_CHANGE_ROLE": "Changer de rôle",
+        "ADMIN_EXPORT_USERS": "Exporter CSV"
+      }
     }
   },
   "ChatAgent": {
