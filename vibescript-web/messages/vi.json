@@ -142,7 +142,7 @@
     "upgrade": "Nâng cấp",
     "myLibrary": "Thư viện của tôi",
     "viewAllLibrary": "Xem tất cả thư viện",
-    "creditsAvailable": "Số Credit khả dụng: 150",
+    "creditsAvailable": "Số Credit khả dụng: {count}",
     "close": "Đóng",
     "languages": {
       "vi": "Tiếng Việt",

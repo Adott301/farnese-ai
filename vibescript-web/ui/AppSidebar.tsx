@@ -469,12 +469,12 @@ export default function AppSidebar() {
                         <>
                             {/* Credits (Leaf icon + balance) */}
                             <div
-                                aria-label={t('creditsAvailable')}
-                                title={t('creditsAvailable')}
+                                aria-label={t('creditsAvailable', { count: credits !== null ? credits : '…' })}
+                                title={t('creditsAvailable', { count: credits !== null ? credits : '…' })}
                                 className="flex items-center justify-center gap-1.5 w-full py-1 text-xs font-bold text-zinc-800 dark:text-zinc-200 shrink-0"
                             >
                                 <PhLeaf size={16} weight="fill" className="text-emerald-500 shrink-0" />
-                                <span>{credits !== null ? credits : (isLoadingCredits ? '...' : (user?.credits ?? 0))}</span>
+                                <span>{credits !== null ? credits : '…'}</span>
                             </div>
 
                             {/* Upgrade Button (Green) */}

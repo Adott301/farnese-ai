@@ -30,6 +30,7 @@ export async function readApiErrorWithCreditCheck(
 
     if (
         isInsufficient ||
+        res.status === 402 ||
         res.status === 403 ||
         (res.status === 400 && /hết lượt|credit/i.test(message))
     ) {

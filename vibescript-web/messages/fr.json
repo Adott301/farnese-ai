@@ -64,7 +64,7 @@
     "upgrade": "Mettre à niveau",
     "myLibrary": "Ma bibliothèque",
     "viewAllLibrary": "Voir toute la bibliothèque",
-    "creditsAvailable": "Crédits disponibles : 150",
+    "creditsAvailable": "Crédits disponibles : {count}",
     "languages": {
       "vi": "Vietnamien",
       "en": "Anglais",

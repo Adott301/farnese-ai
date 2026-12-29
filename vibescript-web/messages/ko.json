@@ -64,7 +64,7 @@
     "upgrade": "Upgrade",
     "myLibrary": "My Library",
     "viewAllLibrary": "View All Library",
-    "creditsAvailable": "Available Credits: 150",
+    "creditsAvailable": "사용 가능한 크레딧: {count}",
     "newChat": "새 채팅",
     "chatHistory": "채팅 기록",
     "deleteChat": "채팅 삭제",

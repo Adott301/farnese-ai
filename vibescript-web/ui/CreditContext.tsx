@@ -73,14 +73,11 @@ export function CreditProvider({ children }: { children: React.ReactNode }) {
             return;
         }
         if (status === 'authenticated' && session?.user) {
-            if (typeof session.user.credits === 'number') {
-                setCredits((prev) => (prev === null ? session.user.credits! : prev));
-            }
             if (token) {
-                refreshCredits();
+                void refreshCredits();
             }
         }
-    }, [status, session?.user?.id, session?.user?.credits, token, refreshCredits]);
+    }, [status, session?.user?.id, token, refreshCredits]);
 
     const deductLocalCredits = useCallback((amount: number) => {
         setCredits((prev) => (prev !== null ? Math.max(0, prev - amount) : prev));

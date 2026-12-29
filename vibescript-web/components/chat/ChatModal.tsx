@@ -1,10 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { Bot, User, Send, X, Sparkles } from 'lucide-react';
+import { Bot, User, Send, X, Sparkles, AlertTriangle, Crown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useCredits } from '@/ui/CreditContext';
+import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
 
 export interface ChatMessage {
     id: string;
@@ -27,9 +32,20 @@ export function ChatModal({
     onInitialPromptConsumed,
 }: ChatModalProps) {
     const t = useTranslations('ChatAgent');
+    const tSidebar = useTranslations('Sidebar');
+    const params = useParams();
+    const locale = (params?.locale as string) || 'vi';
+    const { data: session } = useSession();
+    const token =
+        session?.accessToken ||
+        (session as { token?: string } | null)?.token ||
+        (session?.user as { accessToken?: string; token?: string } | undefined)?.accessToken ||
+        (session?.user as { accessToken?: string; token?: string } | undefined)?.token;
+    const { credits, refreshCredits, notifyInsufficientCredits } = useCredits();
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
+    const [insufficientError, setInsufficientError] = useState<string | null>(null);
     const bottomRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
     const lastConsumedPromptRef = useRef<string | null>(null);
@@ -55,6 +71,15 @@ export function ChatModal({
         async (text: string) => {
             const trimmed = text.trim();
             if (!trimmed) return;
+            if (credits === 0) {
+                const msg =
+                    locale === 'vi'
+                        ? 'Bạn đã hết credit. Vui lòng nâng cấp để tiếp tục trò chuyện.'
+                        : 'You are out of credits. Please upgrade to continue chatting.';
+                setInsufficientError(msg);
+                notifyInsufficientCredits(msg);
+                return;
+            }
 
             const userMsg: ChatMessage = {
                 id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
@@ -63,17 +88,38 @@ export function ChatModal({
             };
             setMessages((prev) => [...prev, userMsg]);
             setIsTyping(true);
+            setInsufficientError(null);
 
             try {
                 const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
                 const res = await fetch(`${apiBase}/api/chat/ask`, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
                     body: JSON.stringify({ message: trimmed }),
                 });
 
+                if (!res.ok) {
+                    const errText = await readApiErrorWithCreditCheck(res, t('error'), notifyInsufficientCredits);
+                    if (res.status === 402 || /credit|hết lượt/i.test(errText)) {
+                        setInsufficientError(errText);
+                    }
+                    setMessages((prev) => [
+                        ...prev,
+                        {
+                            id: `e_${Date.now()}`,
+                            role: 'assistant',
+                            content: errText,
+                            isError: true,
+                        },
+                    ]);
+                    return;
+                }
+
                 const data = await res.json().catch(() => null);
-                if (!res.ok || !data?.reply) {
+                if (!data?.reply) {
                     const errText = data?.message || t('error');
                     setMessages((prev) => [
                         ...prev,
@@ -95,6 +141,7 @@ export function ChatModal({
                         content: data.reply,
                     },
                 ]);
+                void refreshCredits();
             } catch {
                 setMessages((prev) => [
                     ...prev,
@@ -110,7 +157,7 @@ export function ChatModal({
                 setTimeout(() => inputRef.current?.focus(), 50);
             }
         },
-        [t]
+        [t, token, credits, locale, notifyInsufficientCredits, refreshCredits]
     );
 
     useEffect(() => {
@@ -283,6 +330,27 @@ export function ChatModal({
                 </div>
 
                 {/* Input bar */}
+                {(credits === 0 || insufficientError) && (
+                    <div className="mx-3 sm:mx-4 mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                        <div className="flex items-center gap-2 min-w-0">
+                            <AlertTriangle className="size-4 shrink-0" />
+                            <span>
+                                {insufficientError ||
+                                    (locale === 'vi'
+                                        ? 'Bạn đã hết credit. Vui lòng nâng cấp để tiếp tục trò chuyện.'
+                                        : 'You are out of credits. Please upgrade to continue chatting.')}
+                            </span>
+                        </div>
+                        <Link
+                            href={`/${locale}/#pricing`}
+                            onClick={onClose}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-pink-500 px-3 py-1 text-xs font-bold text-white shadow-xs hover:brightness-110 transition shrink-0"
+                        >
+                            <Crown className="size-3.5" />
+                            <span>{tSidebar('upgrade')}</span>
+                        </Link>
+                    </div>
+                )}
                 <form
                     onSubmit={handleFormSubmit}
                     className="border-t border-border bg-background/70 p-3 sm:p-4 flex items-end gap-2"
@@ -294,12 +362,12 @@ export function ChatModal({
                         onKeyDown={handleKeyDown}
                         placeholder={t('placeholder')}
                         rows={1}
-                        disabled={isTyping}
+                        disabled={isTyping || credits === 0 || Boolean(insufficientError)}
                         className="flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-xs sm:text-sm outline-none focus:border-pink-500 max-h-28 disabled:opacity-60"
                     />
                     <button
                         type="submit"
-                        disabled={!input.trim() || isTyping}
+                        disabled={!input.trim() || isTyping || credits === 0 || Boolean(insufficientError)}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
                     >
                         <span>{t('send')}</span>

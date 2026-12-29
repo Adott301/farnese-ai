@@ -6,7 +6,7 @@ declare module 'next-auth' {
         user: {
             id: string;
             role?: string;
-            credits?: number;
+            credits?: number | null;
             avatarUrl?: string | null;
             bio?: string | null;
             defaultVoiceId?: string | null;
@@ -23,7 +23,7 @@ declare module 'next-auth' {
 
     interface User extends DefaultUser {
         role?: string;
-        credits?: number;
+        credits?: number | null;
         token?: string;
         accessToken?: string;
         avatarUrl?: string | null;
@@ -42,7 +42,7 @@ declare module 'next-auth/jwt' {
     interface JWT {
         id?: string;
         role?: string;
-        credits?: number;
+        credits?: number | null;
         accessToken?: string;
         avatarUrl?: string | null;
         bio?: string | null;

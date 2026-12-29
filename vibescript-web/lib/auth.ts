@@ -46,7 +46,7 @@ export const authOptions: NextAuthOptions = {
                             email: data.email ?? data.Email,
                             name: data.fullName ?? data.FullName ?? data.name,
                             role: data.role ?? data.Role ?? 'Free',
-                            credits: Number(data.credits ?? data.Credits ?? 150),
+                            credits: typeof (data.credits ?? data.Credits) === 'number' ? Number(data.credits ?? data.Credits) : null,
                             token: backendToken,
                             accessToken: backendToken,
                             hasAcceptedTerms: Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false),
@@ -115,7 +115,7 @@ export const authOptions: NextAuthOptions = {
 
                     user.id = data.userId ?? data.UserId ?? data.id ?? user.id;
                     user.role = data.role ?? data.Role ?? 'Free';
-                    user.credits = Number(data.credits ?? data.Credits ?? 150);
+                    user.credits = typeof (data.credits ?? data.Credits) === 'number' ? Number(data.credits ?? data.Credits) : null;
                     user.token = backendToken;
                     user.accessToken = backendToken;
                     user.hasAcceptedTerms = Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false);
@@ -164,7 +164,7 @@ export const authOptions: NextAuthOptions = {
                             }
                             token.id = data.userId ?? data.UserId ?? data.id ?? token.id;
                             token.role = data.role ?? data.Role ?? 'Free';
-                            token.credits = Number(data.credits ?? data.Credits ?? 150);
+                            token.credits = typeof (data.credits ?? data.Credits) === 'number' ? Number(data.credits ?? data.Credits) : null;
                             token.hasAcceptedTerms = Boolean(data.hasAcceptedTerms ?? data.HasAcceptedTerms ?? false);
                             token.preferredLanguage = data.preferredLanguage ?? data.PreferredLanguage ?? 'vi';
                             token.referralSource = data.referralSource ?? data.ReferralSource ?? null;
@@ -254,7 +254,7 @@ export const authOptions: NextAuthOptions = {
             if (session.user) {
                 session.user.id = token.id as string;
                 session.user.role = token.role as string;
-                session.user.credits = typeof token.credits === 'number' ? token.credits : 150;
+                session.user.credits = typeof token.credits === 'number' ? token.credits : null;
                 (session.user as { token?: string }).token = accessToken;
                 (session.user as { accessToken?: string }).accessToken = accessToken;
                 session.user.hasAcceptedTerms = token.hasAcceptedTerms as boolean | undefined;

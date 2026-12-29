@@ -142,7 +142,7 @@
     "upgrade": "Upgrade",
     "myLibrary": "My Library",
     "viewAllLibrary": "View All Library",
-    "creditsAvailable": "Available Credits: 150",
+    "creditsAvailable": "Available Credits: {count}",
     "close": "Close",
     "languages": {
       "vi": "Vietnamese",

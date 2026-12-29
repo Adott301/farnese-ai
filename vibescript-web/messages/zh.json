@@ -64,7 +64,7 @@
     "upgrade": "Upgrade",
     "myLibrary": "My Library",
     "viewAllLibrary": "View All Library",
-    "creditsAvailable": "Available Credits: 150",
+    "creditsAvailable": "可用积分：{count}",
     "newChat": "新对话",
     "chatHistory": "聊天记录",
     "deleteChat": "删除对话",

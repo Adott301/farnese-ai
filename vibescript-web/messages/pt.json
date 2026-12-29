@@ -64,7 +64,7 @@
     "upgrade": "Upgrade",
     "myLibrary": "My Library",
     "viewAllLibrary": "View All Library",
-    "creditsAvailable": "Available Credits: 150",
+    "creditsAvailable": "Créditos disponíveis: {count}",
     "newChat": "Novo chat",
     "chatHistory": "Histórico de chat",
     "deleteChat": "Excluir chat",

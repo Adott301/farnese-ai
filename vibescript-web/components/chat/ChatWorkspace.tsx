@@ -2,6 +2,7 @@
 
 import React, { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { AppLogo } from '@/components/ui/app-logo';
+import Link from 'next/link';
 import { useSearchParams, useRouter, useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
@@ -26,6 +27,8 @@ import {
     ThumbsDown,
     ChevronRight,
     Sparkles,
+    Crown,
+    AlertTriangle,
     Paperclip,
     X,
     Plus,
@@ -56,6 +59,8 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { TaskBoard } from '@/components/chat/TaskBoard';
+import { useCredits } from '@/ui/CreditContext';
+import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
@@ -142,7 +147,9 @@ type FilterId = 'all' | 'script' | 'voice' | 'audio' | 'tips';
 function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
     const t = useTranslations('ChatAgent');
     const tBoard = useTranslations('TaskBoard');
+    const tSidebar = useTranslations('Sidebar');
     const { data: session, status: authStatus } = useSession();
+    const { credits, refreshCredits, notifyInsufficientCredits } = useCredits();
     const token =
         session?.accessToken ||
         (session as { token?: string } | null)?.token ||
@@ -176,6 +183,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
     } | null>(null);
     const [isUploadingFile, setIsUploadingFile] = useState(false);
     const [isSending, setIsSending] = useState(false);
+    const [insufficientCreditsError, setInsufficientCreditsError] = useState<string | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [copiedId, setCopiedId] = useState<string | null>(null);
     const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -540,8 +548,18 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 console.warn('[ChatWorkspace] sendPrompt skipped: request already in progress');
                 return;
             }
+            if (credits === 0) {
+                const msg =
+                    locale === 'vi'
+                        ? 'Bạn đã hết credit. Vui lòng nâng cấp để tiếp tục trò chuyện.'
+                        : 'You are out of credits. Please upgrade to continue chatting.';
+                setInsufficientCreditsError(msg);
+                notifyInsufficientCredits(msg);
+                return;
+            }
             isSendingRef.current = true;
             setIsSending(true);
+            setInsufficientCreditsError(null);
 
             let effectivePrefs = userPrefs;
             if (!effectivePrefs && trimmed && !skipPreferencesBootstrap) {
@@ -723,6 +741,19 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                         return;
                     }
 
+                    if (streamRes.status === 402) {
+                        const errMsg = await readApiErrorWithCreditCheck(
+                            streamRes,
+                            locale === 'vi'
+                                ? 'Bạn đã hết credit. Vui lòng nâng cấp để tiếp tục trò chuyện.'
+                                : 'You are out of credits. Please upgrade to continue chatting.',
+                            notifyInsufficientCredits
+                        );
+                        setInsufficientCreditsError(errMsg);
+                        applyAssistantReply(errMsg, { isError: true });
+                        return;
+                    }
+
                     if (streamRes.ok && streamRes.body) {
                         const reader = streamRes.body.getReader();
                         const decoder = new TextDecoder();
@@ -796,10 +827,15 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                                                 : undefined,
                                         isError: !finalReply,
                                     });
+                                    void refreshCredits();
                                 } else if (type === 'error') {
                                     streamDone = true;
                                     const errMsg =
                                         typeof payload.message === 'string' ? payload.message : t('error');
+                                    if (payload.code === 'INSUFFICIENT_CREDITS') {
+                                        setInsufficientCreditsError(errMsg);
+                                        notifyInsufficientCredits(errMsg);
+                                    }
                                     applyAssistantReply(errMsg, { isError: true });
                                 }
                             }
@@ -844,6 +880,10 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 console.log('[ChatWorkspace] API response:', { url: requestUrl, status: res.status, data });
                 if (!res.ok) {
                     const errMsg = typeof data?.message === 'string' ? data.message : t('error');
+                    if (res.status === 402 || data?.code === 'INSUFFICIENT_CREDITS') {
+                        setInsufficientCreditsError(errMsg);
+                        notifyInsufficientCredits(errMsg);
+                    }
                     applyAssistantReply(errMsg, { isError: true });
                     return;
                 }
@@ -912,6 +952,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                     serverAssistantMessageId,
                     isError: false,
                 });
+                void refreshCredits();
             } catch (error) {
                 console.error('[ChatWorkspace] API request failed:', error, { url: `${apiBase}/api/chat/ask` });
                 applyAssistantReply(t('error'), { isError: true });
@@ -921,7 +962,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 setTimeout(() => textareaRef.current?.focus(), 50);
             }
         },
-        [t, token, userPrefs]
+        [t, token, userPrefs, credits, locale, notifyInsufficientCredits, refreshCredits]
     );
 
     // Consume ?prompt=... once when hydrated and authenticated
@@ -1240,7 +1281,9 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
         );
     }
 
-    const isSendDisabled = (!promptInput.trim() && !selectedFile) || isAnyLoading || isUploadingFile || isSending;
+    const isOutOfCredits = credits === 0 || Boolean(insufficientCreditsError);
+    const isSendDisabled =
+        isOutOfCredits || (!promptInput.trim() && !selectedFile) || isAnyLoading || isUploadingFile || isSending;
 
     const suggestionChips = [
         { id: 'script', label: t('suggestions.script'), prompt: t('suggestions.scriptPrompt'), Icon: FileText },
@@ -1309,6 +1352,27 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                             <X className="size-3.5" />
                         </button>
                     </div>
+                </div>
+            )}
+
+            {isOutOfCredits && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300">
+                    <div className="flex items-center gap-2 min-w-0">
+                        <AlertTriangle className="size-4 shrink-0" />
+                        <span>
+                            {insufficientCreditsError ||
+                                (locale === 'vi'
+                                    ? 'Bạn đã hết credit. Vui lòng nâng cấp để tiếp tục trò chuyện.'
+                                    : 'You are out of credits. Please upgrade to continue chatting.')}
+                        </span>
+                    </div>
+                    <Link
+                        href={`/${locale}/#pricing`}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-pink-500 px-3 py-1 text-xs font-bold text-white shadow-xs hover:brightness-110 transition shrink-0"
+                    >
+                        <Crown className="size-3.5" />
+                        <span>{tSidebar('upgrade')}</span>
+                    </Link>
                 </div>
             )}
 
