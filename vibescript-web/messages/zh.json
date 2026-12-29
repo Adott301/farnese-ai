@@ -1222,6 +1222,33 @@
       "exporting": "导出中...",
       "success": "CSV 导出成功。",
       "error": "导出 CSV 失败，请重试。"
+    },
+    "audit": {
+      "tabLabel": "审计日志",
+      "title": "管理员审计日志",
+      "subtitle": "敏感管理操作的完整记录",
+      "searchPlaceholder": "按邮箱、姓名或操作搜索...",
+      "allActions": "全部操作",
+      "fromDate": "开始日期",
+      "toDate": "结束日期",
+      "clearFilters": "清除",
+      "loading": "正在加载审计日志...",
+      "empty": "没有符合当前筛选条件的日志记录。",
+      "loadError": "无法加载审计日志。",
+      "exportedRows": "已导出 {count} 行",
+      "columns": {
+        "timestamp": "时间",
+        "admin": "管理员",
+        "action": "操作",
+        "target": "对象 / 摘要",
+        "details": "详情"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "锁定用户",
+        "ADMIN_UNLOCK_USER": "解锁用户",
+        "ADMIN_CHANGE_ROLE": "更改角色",
+        "ADMIN_EXPORT_USERS": "导出 CSV"
+      }
     }
   },
   "Editor": {

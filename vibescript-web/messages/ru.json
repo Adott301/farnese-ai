@@ -1222,6 +1222,33 @@
       "exporting": "Экспорт...",
       "success": "CSV успешно экспортирован.",
       "error": "Не удалось экспортировать CSV. Попробуйте ещё раз."
+    },
+    "audit": {
+      "tabLabel": "Журнал аудита",
+      "title": "Журнал аудита Admin",
+      "subtitle": "История важных административных действий",
+      "searchPlaceholder": "Поиск по email, имени или действию...",
+      "allActions": "Все действия",
+      "fromDate": "С",
+      "toDate": "По",
+      "clearFilters": "Сбросить",
+      "loading": "Загрузка журнала...",
+      "empty": "Записи аудита по текущим фильтрам не найдены.",
+      "loadError": "Не удалось загрузить журнал аудита.",
+      "exportedRows": "Экспортировано строк: {count}",
+      "columns": {
+        "timestamp": "Время",
+        "admin": "Админ",
+        "action": "Действие",
+        "target": "Цель / Сводка",
+        "details": "Детали"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Блокировка пользователя",
+        "ADMIN_UNLOCK_USER": "Разблокировка",
+        "ADMIN_CHANGE_ROLE": "Смена роли",
+        "ADMIN_EXPORT_USERS": "Экспорт CSV"
+      }
     }
   },
   "Editor": {

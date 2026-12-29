@@ -1222,6 +1222,33 @@
       "exporting": "Exportando...",
       "success": "CSV exportado correctamente.",
       "error": "No se pudo exportar el CSV. Inténtalo de nuevo."
+    },
+    "audit": {
+      "tabLabel": "Auditoría",
+      "title": "Registro de auditoría Admin",
+      "subtitle": "Historial de acciones administrativas sensibles",
+      "searchPlaceholder": "Buscar por correo, nombre o acción...",
+      "allActions": "Todas las acciones",
+      "fromDate": "Desde",
+      "toDate": "Hasta",
+      "clearFilters": "Limpiar",
+      "loading": "Cargando registros...",
+      "empty": "No hay registros que coincidan con los filtros actuales.",
+      "loadError": "No se pudo cargar el registro de auditoría.",
+      "exportedRows": "{count} filas exportadas",
+      "columns": {
+        "timestamp": "Fecha y hora",
+        "admin": "Admin",
+        "action": "Acción",
+        "target": "Objetivo / Resumen",
+        "details": "Detalles"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Bloquear usuario",
+        "ADMIN_UNLOCK_USER": "Desbloquear usuario",
+        "ADMIN_CHANGE_ROLE": "Cambiar rol",
+        "ADMIN_EXPORT_USERS": "Exportar CSV"
+      }
     }
   },
   "Editor": {

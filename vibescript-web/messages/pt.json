@@ -1222,6 +1222,33 @@
       "exporting": "Exportando...",
       "success": "CSV exportado com sucesso.",
       "error": "Falha ao exportar CSV. Tente novamente."
+    },
+    "audit": {
+      "tabLabel": "Auditoria",
+      "title": "Log de auditoria Admin",
+      "subtitle": "Registro de ações administrativas sensíveis",
+      "searchPlaceholder": "Buscar por e-mail, nome ou ação...",
+      "allActions": "Todas as ações",
+      "fromDate": "De",
+      "toDate": "Até",
+      "clearFilters": "Limpar",
+      "loading": "Carregando logs...",
+      "empty": "Nenhum registro corresponde aos filtros atuais.",
+      "loadError": "Falha ao carregar os logs de auditoria.",
+      "exportedRows": "{count} linhas exportadas",
+      "columns": {
+        "timestamp": "Data e hora",
+        "admin": "Admin",
+        "action": "Ação",
+        "target": "Alvo / Resumo",
+        "details": "Detalhes"
+      },
+      "actionLabels": {
+        "ADMIN_LOCK_USER": "Bloquear usuário",
+        "ADMIN_UNLOCK_USER": "Desbloquear usuário",
+        "ADMIN_CHANGE_ROLE": "Alterar função",
+        "ADMIN_EXPORT_USERS": "Exportar CSV"
+      }
     }
   },
   "Editor": {
