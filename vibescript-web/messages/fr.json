@@ -44,7 +44,10 @@
     "aiTimeoutError": "The system took too long to respond. No credits were deducted; please try again in a few minutes.",
     "sourceNotAvailableError": "Auto-captions and speech-to-text sources are temporarily disabled in beta. Please switch to the manual input tab and paste accurate lyrics to continue.",
     "sensitiveContentError": "This content mentions very heavy feelings or self-harm. You don't have to face it alone — if you are in immediate danger, please contact your local emergency number or a trusted loved one.",
-    "themeModeDisabledError": "General theme mode is temporarily disabled in beta."
+    "themeModeDisabledError": "General theme mode is temporarily disabled in beta.",
+    "missingThemeAlert": "Veuillez saisir un thème général avant de générer.",
+    "noCreditDeductedNotice": "Aucun crédit n’a été déduit.",
+    "unreliableLyricsFallback": "Les paroles extraites ne sont pas encore assez fiables. Veuillez les vérifier ou les corriger puis réessayer."
   },
   "Sidebar": {
     "create": "Créer",
@@ -225,7 +228,18 @@
     "downloadNotice": "Exporter le fichier texte",
     "scriptPlaceholder": "Votre script radio apparaîtra ici...",
     "charCount": "{count} caractères",
-    "supportNoteLabel": "Support Note"
+    "supportNoteLabel": "Support Note",
+    "charCountTitle": "Nombre de caractères actuel du script",
+    "continueWithLyricsBtn": "Continuer avec ces paroles",
+    "editLyricsBtn": "Modifier les paroles",
+    "generatingThemeBtn": "Génération...",
+    "regenerateFreeBtn": "Régénérer gratuitement",
+    "reviewRequiredTitle": "Veuillez vérifier les paroles avant de générer (aucun crédit déduit)",
+    "submitThemeBtn": "Générer le script",
+    "themeCostHint": "Coût : {cost} crédits seront déduits pour la génération par thème.",
+    "themeInputPlaceholder": "Saisir un thème (ex. rupture douce-amère au printemps, nostalgie et acceptation)",
+    "unreliableErrorTitle": "Vérification de fiabilité échouée (aucun crédit déduit)",
+    "useGeneralThemeBtn": "Écrire selon un thème général"
   },
   "VoiceOver": {
     "eyebrow": "ElevenLabs · Qualité Studio",
@@ -266,7 +280,11 @@
       "giggle": "Femme · Joyeuse, pétillante et amicale",
       "glinda": "Femme · Chaleureuse, féerique et inspirante",
       "grace": "Femme · Apaisante, détendue et idéale podcast"
-    }
+    },
+    "femaleDefaultDesc": "Féminine · Voix IA naturelle",
+    "maleDefaultDesc": "Masculine · Voix IA naturelle",
+    "serverError": "Erreur serveur ({status})",
+    "synthesizeError": "Impossible de générer la voix off. Veuillez réessayer plus tard."
   },
   "MixAudio": {
     "title": "Mixage audio multi-pistes & Exportation",
@@ -333,7 +351,16 @@
     "upgradeBenefit3": "Export vidéo Full HD avec sous-titres synchronisés automatiquement",
     "upgradeFreeForever": "Aperçus et écoutes toujours 100 % gratuits et illimités !",
     "upgradeBtnNow": "Passer à Premium maintenant",
-    "upgradeBtnLater": "Plus tard, continuer les aperçus gratuits"
+    "upgradeBtnLater": "Plus tard, continuer les aperçus gratuits",
+    "audioUnsupported": "Votre navigateur ne prend pas en charge la lecture audio intégrée.",
+    "downloadMp3Error": "Une erreur est survenue lors du téléchargement de la démo MP3.",
+    "downloadVideoError": "Une erreur est survenue lors du téléchargement de la vidéo.",
+    "mixFileName": "Mix Podcast · FARNESE.AI",
+    "serverPreviewError": "Erreur serveur ({status}) lors de la préparation de l’aperçu audio.",
+    "serverVideoError": "Erreur serveur ({status}) lors du rendu vidéo.",
+    "serverWavError": "Erreur serveur ({status}) lors de l’export WAV haute qualité.",
+    "wavExportError": "Une erreur est survenue lors de l’export WAV haute qualité.",
+    "wavFileLabel": "WAV Premium ({filename})"
   },
   "LyricsSource": {
     "pasteTab": "Coller les paroles",
@@ -363,7 +390,22 @@
     "errorUnsupportedFormat": "Format de fichier non pris en charge. Veuillez choisir une vidéo/audio (MP4, MP3...) ou un document (PDF, TXT...).",
     "errorFileTooLargeMedia": "Le fichier média dépasse la limite maximale de 50 Mo. Veuillez sélectionner un fichier plus petit.",
     "errorFileTooLargeDoc": "Le fichier document dépasse la limite maximale de 10 Mo.",
-    "errorSourceNotAvailable": "YouTube temporarily blocked automated extraction from this IP (bot check). Please switch to the Manual Input tab and paste the lyrics to continue."
+    "errorSourceNotAvailable": "YouTube temporarily blocked automated extraction from this IP (bot check). Please switch to the Manual Input tab and paste the lyrics to continue.",
+    "errorNoLyricsFile": "Pas assez de paroles extraites de ce fichier. Essayez-en un autre ou collez-les directement.",
+    "errorProcessFile": "Une erreur est survenue lors du traitement du fichier.",
+    "errorProcessUrl": "Une erreur est survenue.",
+    "errorUploadGeneric": "Impossible de traiter le fichier envoyé.",
+    "flaggedLinesSummary": "{count} lignes incertaines trouvées (surlignées en ambre ci-dessous).",
+    "jumpNextFlaggedLine": "Aller à la ligne signalée suivante",
+    "reviewRequiredBanner": "Ces paroles ont été extraites automatiquement avec une faible confiance. Veuillez les vérifier avant de générer.",
+    "selectPlatform": "Choisir la plateforme",
+    "switchToPaste": "Passer au collage direct des paroles",
+    "urlPlaceholders": {
+      "facebook": "Coller un lien Facebook...",
+      "instagram": "Coller un lien Instagram...",
+      "tiktok": "Coller un lien TikTok...",
+      "youtube": "Coller un lien YouTube..."
+    }
   },
   "MusicPicker": {
     "title": "Bibliothèque de musique de fond",
@@ -447,7 +489,9 @@
     "authBenefit2": "Génération de sous-titres automatiques synchronisés",
     "authBenefit3": "Export vidéo MP4 prêt pour TikTok, YouTube et Instagram",
     "authBtnNow": "Se connecter maintenant",
-    "authBtnLater": "Plus tard"
+    "authBtnLater": "Plus tard",
+    "refreshList": "Actualiser la liste",
+    "serverError": "Erreur serveur ({status})"
   },
   "Landing": {
     "nav": {
@@ -459,7 +503,8 @@
       "login": "Sign In",
       "logout": "Sign Out",
       "intoStudio": "Open Studio",
-      "signUp": "S'inscrire gratuitement"
+      "signUp": "S'inscrire gratuitement",
+      "contact": "Contact"
     },
     "hero": {
       "titlePart1": "Turn song lyrics into",
@@ -624,12 +669,6 @@
     },
     "heroSearch": {
       "title": "Rechercher ou générer",
-      "placeholder": "Entrez un titre de chanson, un sentiment ou collez un lien YouTube...",
-      "createBtn": "Créer un podcast",
-      "directStudioBtn": "Ou aller directement au Studio →",
-      "extractLyricsBadge": "Extraire les paroles",
-      "voiceOverBadge": "Voice-Over IA",
-      "videoBadge": "Podcast Vidéo",
       "seasonalEffects": {
         "hideSnow": "Masquer la neige",
         "showSnow": "Afficher la neige",
@@ -641,7 +680,51 @@
         "showSun": "Afficher le soleil"
       },
       "emptyPromptTooltip": "Veuillez saisir une invite",
-      "comingSoonTooltip": "Bientôt disponible"
+      "comingSoonTooltip": "Bientôt disponible",
+      "attachFile": "Joindre des paroles ou un fichier texte",
+      "comingSoon": "Bientôt",
+      "directToStudio": "Ou aller directement au Studio →",
+      "featureInDev": "Cette fonctionnalité est en développement – Bientôt disponible !",
+      "generate": "Générer",
+      "modes": {
+        "3d": {
+          "label": "3D",
+          "placeholder": "Environnement audio spatial 3D immersif...",
+          "tooltip": "Espace audio 3D – Bientôt disponible"
+        },
+        "agent": {
+          "label": "Agent",
+          "placeholder": "Agent IA autonome pour la production de podcasts...",
+          "tooltip": "Agent IA autonome – Bientôt disponible"
+        },
+        "audio": {
+          "label": "Audio",
+          "placeholder": "Décrivez la mélodie, le style musical ou des effets IA..."
+        },
+        "image": {
+          "label": "Image",
+          "placeholder": "Créez des couvertures de podcast artistiques par IA...",
+          "tooltip": "Couvertures de podcast – Bientôt disponible"
+        },
+        "podcast": {
+          "label": "Podcast",
+          "placeholder": "Demander à Farnese"
+        },
+        "script": {
+          "label": "Script",
+          "placeholder": "Entrez des idées ou paroles pour rédiger un script..."
+        },
+        "upscaler": {
+          "label": "Upscaler",
+          "placeholder": "Améliorez l’audio en qualité HD Studio 320 kbps...",
+          "tooltip": "Upscaler audio HD – Bientôt disponible"
+        },
+        "video": {
+          "label": "Vidéo",
+          "placeholder": "Entrez le script pour créer un podcast vidéo sous-titré..."
+        }
+      },
+      "subtitle": ""
     }
   },
   "RecentAudio": {
@@ -1135,5 +1218,81 @@
       "speed": "Speed",
       "selectColor": "Select color {hex}"
     }
+  },
+  "Editor": {
+    "cannotRegenerateError": "Impossible de régénérer ce passage.",
+    "closeBtn": "Fermer",
+    "createVariantsError": "Impossible de générer les variantes.",
+    "emptyResultError": "L’IA a renvoyé un résultat vide.",
+    "generatingVariants": "Génération de 3 variantes en parallèle…",
+    "moreVariantsBtn": "Explorer plus de variantes (3 prises)",
+    "noVariantsError": "Aucune variante reçue du serveur.",
+    "pickVariantHint": "Choisir cette prise pour la modifier dans l’éditeur",
+    "regenerateBtn": "Régénérer",
+    "regenerateVariantsBtn": "Générer 3 nouvelles prises",
+    "rewriteInstruction": "Réécris ce passage différemment tout en conservant le sens et le ton",
+    "rewriteTooltip": "Réécrire la sélection avec l’IA",
+    "rewritingBtn": "Réécriture…",
+    "scriptPlaceholder": "Votre script apparaîtra ici…",
+    "serverError": "Erreur serveur : {status}",
+    "useThisVariantBtn": "Utiliser cette prise",
+    "variantLabel": "Prise {index}",
+    "variantsHeader": "3 variantes",
+    "variantsTempHint": "· températures variées"
+  },
+  "Login": {
+    "and": "et",
+    "captionDescription": "Créez des émissions radio soignées avec des voix IA expressives.",
+    "captionTitle": "Transformez vos idées en scripts et podcasts",
+    "connectionError": "Échec de la connexion. Veuillez réessayer.",
+    "divider": "ou continuer avec un e-mail",
+    "emailInvalid": "Veuillez saisir une adresse e-mail valide.",
+    "emailLabel": "E-mail",
+    "emailRequired": "Veuillez saisir votre adresse e-mail.",
+    "expiredMessage": "Votre session a expiré. Veuillez vous reconnecter.",
+    "forgotPassword": "Mot de passe oublié ?",
+    "googleError": "Impossible de se connecter à Google. Veuillez réessayer.",
+    "googleLoading": "Connexion à Google…",
+    "googleSignIn": "Continuer avec Google",
+    "hidePassword": "Masquer le mot de passe",
+    "invalidCredentials": "L’e-mail ou le mot de passe est incorrect.",
+    "noAccount": "Pas encore de compte ?",
+    "oauthError": "La connexion Google a échoué ou l’accès a été refusé.",
+    "passwordLabel": "Mot de passe",
+    "passwordRequired": "Veuillez saisir votre mot de passe.",
+    "passwordTooShort": "Le mot de passe doit contenir au moins 8 caractères.",
+    "privacy": "Politique de confidentialité",
+    "redirecting": "Redirection…",
+    "register": "Créer un compte",
+    "requiredError": "Veuillez saisir votre e-mail et votre mot de passe.",
+    "showPassword": "Afficher le mot de passe",
+    "signIn": "Se connecter",
+    "studioDescription": "Créez des scripts radio et voix off IA dans un seul espace.",
+    "studioTitle": "Farnese AI Studio",
+    "submitLoading": "Connexion…",
+    "subtitle": "Explorez des scripts et audios de podcast propulsés par l’IA",
+    "terms": "Conditions d’utilisation",
+    "termsLead": "En continuant, vous acceptez nos",
+    "termsTail": ".",
+    "title": "Connexion à Farnese AI"
+  },
+  "RadioWarnings": {
+    "CONTRADICTION_GENERAL": "La section « {part} » porte un ton légèrement différent du début et est liée en douceur.",
+    "CONTRADICTION_MEMORY_FLASHBACK": "La section « {part} » sert de doux retour en arrière dans le récit.",
+    "CONTRADICTION_MEMORY_FLASHBACK_GENERAL": "La chanson tisse un souvenir nostalgique dans l’arc émotionnel global.",
+    "CONTRADICTION_SUBTLE_SHIFT": "À « {part} », l’ambiance s’adoucit légèrement par rapport au début.",
+    "CONTRADICTION_SUBTLE_SHIFT_GENERAL": "La chanson comporte une transition subtile vers une note plus calme pour plus de profondeur.",
+    "CONTRADICTION_TONE_TURN": "L’ambiance change plus clairement en entrant dans « {part} ».",
+    "CONTRADICTION_TONE_TURN_GENERAL": "La chanson prend un tournant émotionnel net dans sa dernière partie.",
+    "LYRICS_HIGH_BIGRAM_OVERLAP": "Le chevauchement avec les paroles source a atteint {percent} (> 40 %) ; reformulez légèrement pour plus de naturel.",
+    "LYRICS_REVIEW_NEEDED": "Certaines phrases étaient peu claires ({sample}). Vous pouvez vérifier les paroles originales pour affiner le script.",
+    "LYRICS_REVIEW_NEEDED_WITH_EXTRA": "Certaines phrases étaient peu claires ({sample} et {extraCount} autres). Vous pouvez vérifier les paroles originales pour affiner le script.",
+    "REVIEW_IGNORED_THEME_MODE": "Les paroles contenaient trop de passages incertains (v1.1 >= 30 %), le système est donc passé en mode thème.",
+    "SCRIPT_QUALITY_NOTICE": "Après 2 révisions, le script présentait encore des soucis qualité : AUCUN crédit n’a été déduit — vous pouvez régénérer gratuitement.",
+    "SCRIPT_REPEAT_OR_LENGTH_REVIEW": "Quelques phrases ou mots peuvent être légèrement répétitifs ou longs ; n’hésitez pas à raccourcir.",
+    "SCRIPT_RETRY_INCOMPLETE": "Quelques formulations n’ont pas pu être affinées automatiquement ; relisez brièvement avant d’enregistrer.",
+    "SCRIPT_STRUCTURE_REVIEW": "Certaines tournures peuvent différer légèrement de la structure suggérée.",
+    "THEME_ONLY_NOTICE": "Écrit à partir de votre sujet, pas depuis des paroles de chanson.",
+    "WHISPER_LOW_CONFIDENCE": "AVERTISSEMENT : Les paroles ont été transcrites via Whisper (faible confiance) et peuvent différer fortement. Vérifiez avant d’enregistrer."
   }
 }
