@@ -460,7 +460,19 @@
     "editSaveError": "Не удалось сохранить изменения. Восстановлен прежний текст.",
     "undoError": "Не удалось отменить на сервере. Попробуйте снова.",
     "hideSidebar": "Скрыть историю",
-    "showSidebar": "Показать историю"
+    "showSidebar": "Показать историю",
+    "attachFileAria": "Прикрепить файл (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Прикрепить изображение, PDF или текст (макс. 10 МБ, до 3 файлов)",
+    "uploadTypeError": "Поддерживаются только изображения (PNG, JPG, WEBP, GIF), PDF и TXT.",
+    "uploadSizeError": "Файл превышает лимит 10 МБ.",
+    "uploadMaxCountError": "Можно прикрепить не более {max} файлов к сообщению.",
+    "uploadingAttachment": "Загрузка...",
+    "attachmentImageCostHint": "+1 кредит за изображение (Vision)",
+    "createScriptTooltip": "Открыть этот ответ в Studio с предзаполненным текстом",
+    "createScriptLoading": "Открытие Studio...",
+    "createScriptDisabledEmpty": "Нет содержимого для отправки в Studio",
+    "createScriptDisabledCredits": "Недостаточно кредитов — обновите тариф",
+    "moreActionsAria": "Другие действия"
   },
   "TaskBoard": {
     "title": "Task Board",

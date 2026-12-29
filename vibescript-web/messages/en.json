@@ -1044,11 +1044,11 @@
     "onboardingPlaceholder": "Example: Call me Alex, keep replies concise and friendly...",
     "saveAndStart": "Save & Start",
     "removeAttachmentAria": "Remove attachment",
-    "attachFileAria": "Attach file (.png, .jpg, .txt, .pdf, .docx)",
-    "attachFileTooltip": "Attach an image or document (.png, .jpg, .txt, .pdf, .docx)",
+    "attachFileAria": "Attach file (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Attach image, PDF, or text file (max 10 MB, up to 3 files)",
     "attachmentFallback": "Attachment",
-    "uploadTypeError": "Only images (.png, .jpg, .webp) or documents (.txt, .pdf, .docx) are supported.",
-    "uploadSizeError": "File exceeds the 15 MB limit.",
+    "uploadTypeError": "Only images (PNG, JPG, WEBP, GIF), PDF, or TXT files are supported.",
+    "uploadSizeError": "File exceeds the 10 MB limit.",
     "uploadFailedError": "Could not upload the file right now.",
     "uploadConnectionError": "Connection error while uploading the file.",
     "emptyReplyError": "The system did not return a response. Please try again.",
@@ -1088,7 +1088,15 @@
       "Pick a warm AI voice for night radio",
       "Short 3-minute script about slowing down",
       "Background music mood for a rainy-day story"
-    ]
+    ],
+    "uploadMaxCountError": "You can attach up to {max} files per message.",
+    "uploadingAttachment": "Uploading...",
+    "attachmentImageCostHint": "+1 credit per image (Vision)",
+    "createScriptTooltip": "Open this response in Studio with content prefilled",
+    "createScriptLoading": "Opening Studio...",
+    "createScriptDisabledEmpty": "No content to send to Studio",
+    "createScriptDisabledCredits": "Insufficient credits — upgrade to create a script",
+    "moreActionsAria": "More actions"
   },
   "TaskBoard": {
     "title": "Task Board",

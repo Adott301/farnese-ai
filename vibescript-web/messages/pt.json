@@ -460,7 +460,19 @@
     "editSaveError": "Não foi possível salvar. Conteúdo anterior restaurado.",
     "undoError": "Não foi possível desfazer no servidor. Tente novamente.",
     "hideSidebar": "Ocultar histórico",
-    "showSidebar": "Mostrar histórico"
+    "showSidebar": "Mostrar histórico",
+    "attachFileAria": "Anexar arquivo (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Anexar imagem, PDF ou texto (máx. 10 MB, até 3 arquivos)",
+    "uploadTypeError": "Apenas imagens (PNG, JPG, WEBP, GIF), PDF ou TXT são suportados.",
+    "uploadSizeError": "O arquivo excede o limite de 10 MB.",
+    "uploadMaxCountError": "Você pode anexar até {max} arquivos por mensagem.",
+    "uploadingAttachment": "Enviando...",
+    "attachmentImageCostHint": "+1 crédito por imagem (Vision)",
+    "createScriptTooltip": "Abrir esta resposta no Studio com o conteúdo preenchido",
+    "createScriptLoading": "Abrindo Studio...",
+    "createScriptDisabledEmpty": "Nenhum conteúdo para enviar ao Studio",
+    "createScriptDisabledCredits": "Créditos insuficientes — faça upgrade para criar um roteiro",
+    "moreActionsAria": "Mais ações"
   },
   "TaskBoard": {
     "title": "Task Board",

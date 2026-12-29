@@ -1044,11 +1044,11 @@
     "onboardingPlaceholder": "Ví dụ: Gọi mình là Minh, xưng hô bạn - mình, trả lời ngắn gọn...",
     "saveAndStart": "Lưu & Bắt đầu",
     "removeAttachmentAria": "Xóa tệp đính kèm",
-    "attachFileAria": "Đính kèm tệp (.png, .jpg, .txt, .pdf, .docx)",
-    "attachFileTooltip": "Đính kèm ảnh hoặc tài liệu (.png, .jpg, .txt, .pdf, .docx)",
+    "attachFileAria": "Đính kèm tệp (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Đính kèm ảnh, PDF hoặc tệp văn bản (tối đa 10 MB, tối đa 3 tệp)",
     "attachmentFallback": "Tệp đính kèm",
-    "uploadTypeError": "Chỉ hỗ trợ file ảnh (.png, .jpg, .webp) hoặc văn bản (.txt, .pdf, .docx).",
-    "uploadSizeError": "Tệp vượt quá giới hạn 15 MB.",
+    "uploadTypeError": "Chỉ hỗ trợ ảnh (PNG, JPG, WEBP, GIF), PDF hoặc tệp TXT.",
+    "uploadSizeError": "Tệp vượt quá giới hạn 10 MB.",
     "uploadFailedError": "Không thể tải tệp lên lúc này.",
     "uploadConnectionError": "Lỗi kết nối khi tải tệp lên.",
     "emptyReplyError": "Hệ thống chưa trả về nội dung phản hồi. Vui lòng thử lại.",
@@ -1088,7 +1088,15 @@
       "Chọn giọng đọc ấm cho radio đêm khuya",
       "Kịch bản ngắn 3 phút về sống chậm",
       "Gợi ý nhạc nền cho câu chuyện ngày mưa"
-    ]
+    ],
+    "uploadMaxCountError": "Tối đa {max} tệp đính kèm mỗi tin nhắn.",
+    "uploadingAttachment": "Đang tải lên...",
+    "attachmentImageCostHint": "+1 credit mỗi ảnh (Vision)",
+    "createScriptTooltip": "Mở nội dung này trong Studio để tạo kịch bản ngay",
+    "createScriptLoading": "Đang mở Studio...",
+    "createScriptDisabledEmpty": "Chưa có nội dung để gửi sang Studio",
+    "createScriptDisabledCredits": "Hết credit — nâng cấp để tiếp tục tạo kịch bản",
+    "moreActionsAria": "Thao tác khác"
   },
   "TaskBoard": {
     "title": "Bảng Công Việc",

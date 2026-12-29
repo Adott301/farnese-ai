@@ -12,6 +12,14 @@ using VibeScript.Api.Services;
 
 namespace VibeScript.Api.Controllers;
 
+public sealed class ChatAttachmentDto
+{
+    public string? FileId { get; set; }
+    public string? Url { get; set; }
+    public string? MimeType { get; set; }
+    public string? FileName { get; set; }
+}
+
 public sealed class ChatAskRequest
 {
     [MaxLength(2000, ErrorMessage = "Tin nhắn tối đa 2000 ký tự.")]
@@ -24,6 +32,9 @@ public sealed class ChatAskRequest
 
     [MaxLength(5)]
     public List<string>? AttachmentUrls { get; set; }
+
+    [MaxLength(3, ErrorMessage = "Tối đa 3 tệp đính kèm mỗi tin nhắn.")]
+    public List<ChatAttachmentDto>? Attachments { get; set; }
 }
 
 public sealed class UpdateChatSessionRequest
@@ -55,10 +66,30 @@ public sealed record ChatAskResponse(
 public class ChatController : ControllerBase
 {
     private const int ChatMessageCost = 1;
+    private const int ChatImageAttachmentCost = 1; // +1 credit per image attachment (Gemini Vision)
+    private const int MaxAttachmentsPerMessage = 3;
+    private const long MaxChatUploadBytes = 10 * 1024 * 1024; // 10 MB
+
+    private static readonly HashSet<string> AllowedChatMimeTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/png", "image/jpeg", "image/webp", "image/gif", "application/pdf", "text/plain"
+    };
+
+    private static readonly Dictionary<string, string> AllowedChatExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".png"] = "image/png",
+        [".jpg"] = "image/jpeg",
+        [".jpeg"] = "image/jpeg",
+        [".webp"] = "image/webp",
+        [".gif"] = "image/gif",
+        [".pdf"] = "application/pdf",
+        [".txt"] = "text/plain",
+    };
 
     private readonly IChatService _chatService;
     private readonly AppDbContext _db;
     private readonly ICreditService _creditService;
+    private readonly IStorageService _storageService;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<ChatController> _logger;
 
@@ -66,14 +97,79 @@ public class ChatController : ControllerBase
         IChatService chatService,
         AppDbContext db,
         ICreditService creditService,
+        IStorageService storageService,
         IServiceScopeFactory scopeFactory,
         ILogger<ChatController> logger)
     {
         _chatService = chatService;
         _db = db;
         _creditService = creditService;
+        _storageService = storageService;
         _scopeFactory = scopeFactory;
         _logger = logger;
+    }
+
+    [HttpPost("upload")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaxChatUploadBytes)]
+    public async Task<IActionResult> UploadAttachment([FromForm] IFormFile? file, CancellationToken ct)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Vui lòng chọn tệp hợp lệ để tải lên." });
+        }
+
+        if (file.Length > MaxChatUploadBytes)
+        {
+            return BadRequest(new { message = "Tệp vượt quá giới hạn 10 MB." });
+        }
+
+        var originalName = Path.GetFileName(file.FileName ?? string.Empty);
+        var ext = Path.GetExtension(originalName)?.ToLowerInvariant() ?? string.Empty;
+        var rawMime = (file.ContentType ?? string.Empty).Trim().ToLowerInvariant();
+
+        if (!AllowedChatExtensions.TryGetValue(ext, out var extMime))
+        {
+            return BadRequest(new { message = "Định dạng tệp không được hỗ trợ. Chỉ chấp nhận PNG, JPG, WEBP, GIF, PDF và TXT." });
+        }
+
+        if (!string.IsNullOrWhiteSpace(rawMime) &&
+            rawMime != "application/octet-stream" &&
+            !AllowedChatMimeTypes.Contains(rawMime))
+        {
+            return BadRequest(new { message = "Loại MIME không được hỗ trợ. Chỉ chấp nhận PNG, JPG, WEBP, GIF, PDF và TXT." });
+        }
+
+        var resolvedMime = AllowedChatMimeTypes.Contains(rawMime) ? rawMime : extMime;
+        var safeBaseName = Path.GetFileNameWithoutExtension(originalName);
+        safeBaseName = new string(safeBaseName
+            .Where(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' or ' ')
+            .ToArray())
+            .Trim();
+        if (string.IsNullOrWhiteSpace(safeBaseName)) safeBaseName = "attachment";
+        if (safeBaseName.Length > 60) safeBaseName = safeBaseName[..60];
+        var sanitizedDisplayName = $"{safeBaseName}{ext}";
+
+        var fileId = Guid.NewGuid().ToString("N");
+        var storageFileName = $"{fileId}{ext}";
+
+        try
+        {
+            var url = await _storageService.UploadFileAsync(file, "chat-attachments", storageFileName, ct);
+            return Ok(new
+            {
+                fileId,
+                url,
+                mimeType = resolvedMime,
+                fileName = sanitizedDisplayName,
+                size = file.Length,
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Lỗi upload tệp đính kèm chat (file={FileName}).", sanitizedDisplayName);
+            return StatusCode(500, new { message = "Không thể tải tệp lên lúc này. Vui lòng thử lại sau." });
+        }
     }
 
     [Authorize]
@@ -117,7 +213,7 @@ public class ChatController : ControllerBase
             return NotFound(new { message = "Không tìm thấy cuộc trò chuyện." });
         }
 
-        var messages = await _db.ChatMessages
+        var rawMessages = await _db.ChatMessages
             .AsNoTracking()
             .Where(m => m.SessionId == id)
             .OrderBy(m => m.CreatedAt)
@@ -132,6 +228,22 @@ public class ChatController : ControllerBase
                 createdAt = new DateTimeOffset(DateTime.SpecifyKind(m.CreatedAt, DateTimeKind.Utc)).ToUnixTimeMilliseconds(),
             })
             .ToListAsync(ct);
+
+        var messages = rawMessages.Select(m =>
+        {
+            var parsed = ParseStoredAttachments(m.attachmentUrl);
+            return new
+            {
+                m.id,
+                m.role,
+                m.content,
+                attachmentUrl = parsed.FirstOrDefault()?.Url ?? m.attachmentUrl,
+                attachments = parsed,
+                m.thinkingTime,
+                m.tasksUpdated,
+                m.createdAt,
+            };
+        });
 
         return Ok(messages);
     }
@@ -220,14 +332,16 @@ public class ChatController : ControllerBase
     public async Task<IActionResult> Ask([FromBody] ChatAskRequest? request)
     {
         var hasMessage = !string.IsNullOrWhiteSpace(request?.Message);
-        var validAttachments = request?.AttachmentUrls?
-            .Where(u => !string.IsNullOrWhiteSpace(u))
-            .Select(u => u.Trim())
-            .ToList() ?? [];
+        var normalizedAttachments = NormalizeAttachments(request);
 
-        if (request == null || (!hasMessage && validAttachments.Count == 0))
+        if (request == null || (!hasMessage && normalizedAttachments.Count == 0))
         {
             return BadRequest(new { message = "Vui lòng nhập nội dung câu hỏi hoặc đính kèm tệp." });
+        }
+
+        if ((request.Attachments?.Count ?? 0) > MaxAttachmentsPerMessage || normalizedAttachments.Count > MaxAttachmentsPerMessage)
+        {
+            return BadRequest(new { message = $"Tối đa {MaxAttachmentsPerMessage} tệp đính kèm mỗi tin nhắn." });
         }
 
         var userId = User.GetUserId();
@@ -236,12 +350,13 @@ public class ChatController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
+        var totalCost = CalculateChatCost(normalizedAttachments);
         var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
 
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            await _creditService.DeductCreditsAsync(userId.Value, totalCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -260,8 +375,9 @@ public class ChatController : ControllerBase
                 trimmedMessage,
                 userId,
                 request.Preferences,
-                validAttachments,
-                HttpContext.RequestAborted);
+                null,
+                HttpContext.RequestAborted,
+                normalizedAttachments);
             sw.Stop();
             var thinkingTime = Math.Max(1, (int)Math.Round(sw.Elapsed.TotalSeconds));
 
@@ -311,14 +427,14 @@ public class ChatController : ControllerBase
                     session.UpdatedAt = now;
                 }
 
-                var primaryAttachment = validAttachments.FirstOrDefault();
+                var serializedAttachment = SerializeAttachments(normalizedAttachments);
                 var userMsgEntity = new ChatMessage
                 {
                     Id = Guid.NewGuid(),
                     SessionId = session.Id,
                     Role = "user",
                     Content = trimmedMessage,
-                    AttachmentUrl = primaryAttachment,
+                    AttachmentUrl = serializedAttachment,
                     CreatedAt = now,
                 };
                 var assistantMsgEntity = new ChatMessage
@@ -359,19 +475,19 @@ public class ChatController : ControllerBase
         }
         catch (HttpOperationException httpEx)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            await _creditService.RefundCreditsAsync(userId.Value, totalCost, requestId);
             _logger.LogWarning(httpEx, "Gemini lỗi HTTP khi trả lời ChatAgent (Status={Status}, RequestId={RequestId})", httpEx.StatusCode, requestId);
             return StatusCode(503, new { code = "AI_BUSY", message = "Trợ lý AI đang bận. Vui lòng thử lại sau ít phút." });
         }
         catch (Exception ex) when (ex is TimeoutException || (ex is OperationCanceledException && !HttpContext.RequestAborted.IsCancellationRequested))
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            await _creditService.RefundCreditsAsync(userId.Value, totalCost, requestId);
             _logger.LogWarning(ex, "Timeout khi gọi ChatAgent (RequestId={RequestId})", requestId);
             return StatusCode(504, new { code = "AI_TIMEOUT", message = "Trợ lý AI phản hồi quá lâu. Vui lòng thử lại." });
         }
         catch (Exception ex)
         {
-            await _creditService.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            await _creditService.RefundCreditsAsync(userId.Value, totalCost, requestId);
             _logger.LogError(ex, "Lỗi nội bộ tại ChatController.Ask (RequestId={RequestId})", HttpContext.TraceIdentifier);
             return StatusCode(500, new { code = "INTERNAL_ERROR", message = "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau." });
         }
@@ -381,15 +497,19 @@ public class ChatController : ControllerBase
     public async Task AskStream([FromBody] ChatAskRequest? request)
     {
         var hasMessage = !string.IsNullOrWhiteSpace(request?.Message);
-        var validAttachments = request?.AttachmentUrls?
-            .Where(u => !string.IsNullOrWhiteSpace(u))
-            .Select(u => u.Trim())
-            .ToList() ?? [];
+        var normalizedAttachments = NormalizeAttachments(request);
 
-        if (request == null || (!hasMessage && validAttachments.Count == 0))
+        if (request == null || (!hasMessage && normalizedAttachments.Count == 0))
         {
             Response.StatusCode = StatusCodes.Status400BadRequest;
             await Response.WriteAsJsonAsync(new { message = "Vui lòng nhập nội dung câu hỏi hoặc đính kèm tệp." });
+            return;
+        }
+
+        if ((request.Attachments?.Count ?? 0) > MaxAttachmentsPerMessage || normalizedAttachments.Count > MaxAttachmentsPerMessage)
+        {
+            Response.StatusCode = StatusCodes.Status400BadRequest;
+            await Response.WriteAsJsonAsync(new { message = $"Tối đa {MaxAttachmentsPerMessage} tệp đính kèm mỗi tin nhắn." });
             return;
         }
 
@@ -401,12 +521,13 @@ public class ChatController : ControllerBase
             return;
         }
 
+        var totalCost = CalculateChatCost(normalizedAttachments);
         var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
         if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
 
         try
         {
-            await _creditService.DeductCreditsAsync(userId.Value, ChatMessageCost, requestId);
+            await _creditService.DeductCreditsAsync(userId.Value, totalCost, requestId);
         }
         catch (InvalidOperationException ex)
         {
@@ -433,7 +554,7 @@ public class ChatController : ControllerBase
             {
                 using var scope = _scopeFactory.CreateScope();
                 var scopedCredit = scope.ServiceProvider.GetRequiredService<ICreditService>();
-                await scopedCredit.RefundCreditsAsync(userId.Value, ChatMessageCost, requestId);
+                await scopedCredit.RefundCreditsAsync(userId.Value, totalCost, requestId);
             }
             catch (Exception refundEx)
             {
@@ -470,8 +591,9 @@ public class ChatController : ControllerBase
                 trimmedMessage,
                 userId,
                 request.Preferences,
-                validAttachments,
-                HttpContext.RequestAborted))
+                null,
+                HttpContext.RequestAborted,
+                normalizedAttachments))
             {
                 if (chunk.Type == "delta" && !string.IsNullOrEmpty(chunk.Text))
                 {
@@ -543,14 +665,14 @@ public class ChatController : ControllerBase
                     session.UpdatedAt = now;
                 }
 
-                var primaryAttachment = validAttachments.FirstOrDefault();
+                var serializedStreamAttachment = SerializeAttachments(normalizedAttachments);
                 var userMsgEntity = new ChatMessage
                 {
                     Id = Guid.NewGuid(),
                     SessionId = session.Id,
                     Role = "user",
                     Content = trimmedMessage,
-                    AttachmentUrl = primaryAttachment,
+                    AttachmentUrl = serializedStreamAttachment,
                     CreatedAt = now,
                 };
                 var assistantMsgEntity = new ChatMessage
@@ -619,5 +741,102 @@ public class ChatController : ControllerBase
                 await WriteEventAsync(new { type = "error", code = "INTERNAL_ERROR", message = "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau." });
             }
         }
+    }
+
+    private static List<ChatAttachmentInput> NormalizeAttachments(ChatAskRequest? request)
+    {
+        var result = new List<ChatAttachmentInput>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (request?.Attachments != null)
+        {
+            foreach (var item in request.Attachments)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Url)) continue;
+                var url = item.Url.Trim();
+                if (!seen.Add(url)) continue;
+                result.Add(new ChatAttachmentInput(
+                    Url: url,
+                    FileId: item.FileId?.Trim(),
+                    MimeType: item.MimeType?.Trim().ToLowerInvariant(),
+                    FileName: item.FileName?.Trim()));
+            }
+        }
+
+        if (request?.AttachmentUrls != null)
+        {
+            foreach (var rawUrl in request.AttachmentUrls)
+            {
+                if (string.IsNullOrWhiteSpace(rawUrl)) continue;
+                var url = rawUrl.Trim();
+                if (!seen.Add(url)) continue;
+                result.Add(new ChatAttachmentInput(Url: url));
+            }
+        }
+
+        return result;
+    }
+
+    private static int CalculateChatCost(IReadOnlyList<ChatAttachmentInput> attachments)
+    {
+        var imageCount = attachments.Count(IsImageAttachment);
+        return ChatMessageCost + (imageCount * ChatImageAttachmentCost);
+    }
+
+    private static bool IsImageAttachment(ChatAttachmentInput attachment)
+    {
+        if (!string.IsNullOrWhiteSpace(attachment.MimeType) &&
+            attachment.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var ext = Path.GetExtension(!string.IsNullOrWhiteSpace(attachment.FileName) ? attachment.FileName : attachment.Url)
+            .ToLowerInvariant();
+        return ext is ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif";
+    }
+
+    private static string? SerializeAttachments(IReadOnlyList<ChatAttachmentInput> attachments)
+    {
+        if (attachments.Count == 0) return null;
+
+        var json = JsonSerializer.Serialize(attachments.Select(a => new
+        {
+            fileId = a.FileId,
+            url = a.Url,
+            mimeType = a.MimeType,
+            fileName = a.FileName,
+        }));
+
+        if (json.Length <= 2048)
+        {
+            return json;
+        }
+
+        return attachments[0].Url.Length <= 2048 ? attachments[0].Url : null;
+    }
+
+    private static List<ChatAttachmentDto> ParseStoredAttachments(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return [];
+        var trimmed = raw.Trim();
+
+        if (trimmed.StartsWith('['))
+        {
+            try
+            {
+                var list = JsonSerializer.Deserialize<List<ChatAttachmentDto>>(trimmed, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+                return list?.Where(a => !string.IsNullOrWhiteSpace(a.Url)).ToList() ?? [];
+            }
+            catch
+            {
+                return [];
+            }
+        }
+
+        return [new ChatAttachmentDto { Url = trimmed }];
     }
 }

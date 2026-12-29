@@ -460,7 +460,19 @@
     "editSaveError": "No se pudo guardar. Se restauró el contenido anterior.",
     "undoError": "No se pudo deshacer en el servidor. Inténtalo de nuevo.",
     "hideSidebar": "Ocultar historial",
-    "showSidebar": "Mostrar historial"
+    "showSidebar": "Mostrar historial",
+    "attachFileAria": "Adjuntar archivo (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Adjuntar imagen, PDF o texto (máx. 10 MB, hasta 3 archivos)",
+    "uploadTypeError": "Solo se admiten imágenes (PNG, JPG, WEBP, GIF), PDF o TXT.",
+    "uploadSizeError": "El archivo supera el límite de 10 MB.",
+    "uploadMaxCountError": "Puedes adjuntar hasta {max} archivos por mensaje.",
+    "uploadingAttachment": "Subiendo...",
+    "attachmentImageCostHint": "+1 crédito por imagen (Vision)",
+    "createScriptTooltip": "Abrir esta respuesta en Studio con el contenido precargado",
+    "createScriptLoading": "Abriendo Studio...",
+    "createScriptDisabledEmpty": "No hay contenido para enviar a Studio",
+    "createScriptDisabledCredits": "Créditos insuficientes — mejora tu plan para crear un guion",
+    "moreActionsAria": "Más acciones"
   },
   "TaskBoard": {
     "title": "Task Board",

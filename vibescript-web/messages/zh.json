@@ -460,7 +460,19 @@
     "editSaveError": "无法保存修改，已恢复原内容。",
     "undoError": "无法在服务器上撤销，请重试。",
     "hideSidebar": "隐藏聊天记录",
-    "showSidebar": "显示聊天记录"
+    "showSidebar": "显示聊天记录",
+    "attachFileAria": "附加文件 (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "附加图片、PDF 或文本文件（最大 10 MB，最多 3 个）",
+    "uploadTypeError": "仅支持图片（PNG, JPG, WEBP, GIF）、PDF 或 TXT 文件。",
+    "uploadSizeError": "文件超过 10 MB 限制。",
+    "uploadMaxCountError": "每条消息最多可附加 {max} 个文件。",
+    "uploadingAttachment": "正在上传...",
+    "attachmentImageCostHint": "每张图片 +1 积分（Vision）",
+    "createScriptTooltip": "将此回复预填并打开到 Studio",
+    "createScriptLoading": "正在打开 Studio...",
+    "createScriptDisabledEmpty": "没有可发送到 Studio 的内容",
+    "createScriptDisabledCredits": "积分不足 — 请升级以创建脚本",
+    "moreActionsAria": "更多操作"
   },
   "TaskBoard": {
     "title": "Task Board",

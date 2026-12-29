@@ -5,16 +5,24 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
-import { Bot, User, Send, X, Sparkles, AlertTriangle, Crown } from 'lucide-react';
+import { Bot, User, Send, X, Sparkles, AlertTriangle, Crown, Paperclip, FileText, Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useCredits } from '@/ui/CreditContext';
 import { readApiErrorWithCreditCheck } from '@/lib/creditErrors';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
+import type { ChatAttachment } from '@/lib/chatSessions';
+
+const MAX_MODAL_ATTACHMENTS = 3;
+const MAX_MODAL_UPLOAD_BYTES = 10 * 1024 * 1024;
+const ALLOWED_EXTS = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.txt'];
+const ALLOWED_MIMES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain'];
 
 export interface ChatMessage {
     id: string;
     role: 'user' | 'assistant';
     content: string;
+    attachments?: ChatAttachment[];
     isError?: boolean;
 }
 
@@ -46,8 +54,20 @@ export function ChatModal({
     const [input, setInput] = useState('');
     const [isTyping, setIsTyping] = useState(false);
     const [insufficientError, setInsufficientError] = useState<string | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [isUploadingFile, setIsUploadingFile] = useState(false);
+    const [pendingAttachments, setPendingAttachments] = useState<Array<{
+        id: string;
+        fileName: string;
+        size: number;
+        previewUrl?: string;
+        isImage: boolean;
+        status: 'uploading' | 'ready';
+        uploaded?: ChatAttachment;
+    }>>([]);
     const bottomRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
     const lastConsumedPromptRef = useRef<string | null>(null);
 
     const scrollToBottom = useCallback(() => {
@@ -67,10 +87,118 @@ export function ChatModal({
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [isOpen, onClose]);
 
+    const clearPendingAttachments = useCallback(() => {
+        setPendingAttachments((prev) => {
+            for (const item of prev) {
+                if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+            }
+            return [];
+        });
+        setUploadError(null);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+    }, []);
+
+    const removePendingAttachment = useCallback((id: string) => {
+        setPendingAttachments((prev) => {
+            const target = prev.find((item) => item.id === id);
+            if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+            return prev.filter((item) => item.id !== id);
+        });
+        setUploadError(null);
+    }, []);
+
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files ?? []);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        if (files.length === 0) return;
+
+        const remaining = MAX_MODAL_ATTACHMENTS - pendingAttachments.length;
+        if (remaining <= 0 || files.length > remaining) {
+            setUploadError(t('uploadMaxCountError', { max: MAX_MODAL_ATTACHMENTS }));
+            return;
+        }
+
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
+        setUploadError(null);
+        setIsUploadingFile(true);
+        try {
+            for (const file of files) {
+                const ext = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
+                if (!ALLOWED_EXTS.includes(ext) || (file.type && file.type !== 'application/octet-stream' && !ALLOWED_MIMES.includes(file.type.toLowerCase()))) {
+                    setUploadError(t('uploadTypeError'));
+                    continue;
+                }
+                if (file.size > MAX_MODAL_UPLOAD_BYTES) {
+                    setUploadError(t('uploadSizeError'));
+                    continue;
+                }
+
+                const isImage = file.type.startsWith('image/') || ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
+                const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
+                const tempId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+                setPendingAttachments((prev) => [
+                    ...prev,
+                    { id: tempId, fileName: file.name, size: file.size, previewUrl, isImage, status: 'uploading' },
+                ]);
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    const uploadRes = await fetch(`${apiBase}/api/chat/upload`, {
+                        method: 'POST',
+                        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                        body: formData,
+                    });
+                    if (handleUnauthorized401(uploadRes.status)) {
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                        return;
+                    }
+                    if (uploadRes.status === 402) {
+                        const errMsg = await readApiErrorWithCreditCheck(uploadRes, t('uploadFailedError'), notifyInsufficientCredits);
+                        setInsufficientError(errMsg);
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                        return;
+                    }
+                    const uploadData = await uploadRes.json().catch(() => null);
+                    if (!uploadRes.ok || !uploadData?.url) {
+                        setUploadError(uploadData?.message || t('uploadFailedError'));
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                        continue;
+                    }
+                    const uploaded: ChatAttachment = {
+                        fileId: uploadData.fileId,
+                        url: uploadData.url,
+                        mimeType: uploadData.mimeType || file.type,
+                        fileName: uploadData.fileName || file.name,
+                        size: uploadData.size ?? file.size,
+                    };
+                    setPendingAttachments((prev) =>
+                        prev.map((item) =>
+                            item.id === tempId
+                                ? { ...item, fileName: uploaded.fileName || item.fileName, status: 'ready', uploaded }
+                                : item
+                        )
+                    );
+                } catch {
+                    setUploadError(t('uploadConnectionError'));
+                    if (previewUrl) URL.revokeObjectURL(previewUrl);
+                    setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                }
+            }
+        } finally {
+            setIsUploadingFile(false);
+        }
+    };
+
     const sendMessage = useCallback(
-        async (text: string) => {
+        async (text: string, attachmentsToSend?: ChatAttachment[]) => {
             const trimmed = text.trim();
-            if (!trimmed) return;
+            const safeAttachments = Array.isArray(attachmentsToSend) ? attachmentsToSend.slice(0, MAX_MODAL_ATTACHMENTS) : [];
+            if (!trimmed && safeAttachments.length === 0) return;
             if (credits === 0) {
                 const msg =
                     locale === 'vi'
@@ -85,6 +213,7 @@ export function ChatModal({
                 id: `u_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
                 role: 'user',
                 content: trimmed,
+                attachments: safeAttachments.length > 0 ? safeAttachments : undefined,
             };
             setMessages((prev) => [...prev, userMsg]);
             setIsTyping(true);
@@ -98,7 +227,18 @@ export function ChatModal({
                         'Content-Type': 'application/json',
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
                     },
-                    body: JSON.stringify({ message: trimmed }),
+                    body: JSON.stringify({
+                        message: trimmed,
+                        attachments:
+                            safeAttachments.length > 0
+                                ? safeAttachments.map((a) => ({
+                                      fileId: a.fileId,
+                                      url: a.url,
+                                      mimeType: a.mimeType,
+                                      fileName: a.fileName,
+                                  }))
+                                : undefined,
+                    }),
                 });
 
                 if (!res.ok) {
@@ -175,21 +315,24 @@ export function ChatModal({
         }
     }, [isOpen, initialPrompt, onInitialPromptConsumed, sendMessage]);
 
-    const handleFormSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!input.trim() || isTyping) return;
+    const submitCurrent = () => {
+        const ready = pendingAttachments.filter((a) => a.status === 'ready' && a.uploaded).map((a) => a.uploaded!);
+        if ((!input.trim() && ready.length === 0) || isTyping || isUploadingFile) return;
         const msg = input;
         setInput('');
-        void sendMessage(msg);
+        clearPendingAttachments();
+        void sendMessage(msg, ready);
+    };
+
+    const handleFormSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        submitCurrent();
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
-            if (!input.trim() || isTyping) return;
-            const msg = input;
-            setInput('');
-            void sendMessage(msg);
+            submitCurrent();
         }
     };
 
@@ -260,7 +403,47 @@ export function ChatModal({
                                 }`}
                             >
                                 {m.role === 'user' || m.isError ? (
-                                    m.content
+                                    <div className="space-y-2">
+                                        {m.role === 'user' && m.attachments && m.attachments.length > 0 && (
+                                            <div className="flex flex-wrap justify-end gap-1.5">
+                                                {m.attachments.map((att, idx) => {
+                                                    const isImg =
+                                                        att.mimeType?.startsWith('image/') ||
+                                                        /\.(png|jpe?g|webp|gif)(\?|$)/i.test(att.url);
+                                                    return isImg ? (
+                                                        <a
+                                                            key={`${att.fileId || att.url}_${idx}`}
+                                                            href={att.url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="block rounded-lg overflow-hidden border border-white/25 max-w-[160px]"
+                                                        >
+                                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                            <img
+                                                                src={att.url}
+                                                                alt={att.fileName || t('attachmentFallback')}
+                                                                className="w-full h-auto max-h-32 object-cover"
+                                                            />
+                                                        </a>
+                                                    ) : (
+                                                        <a
+                                                            key={`${att.fileId || att.url}_${idx}`}
+                                                            href={att.url}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="inline-flex items-center gap-1 rounded-lg bg-white/15 px-2 py-1 text-[11px] font-medium text-white hover:bg-white/25 transition"
+                                                        >
+                                                            <FileText className="size-3 shrink-0" />
+                                                            <span className="truncate max-w-[140px]">
+                                                                {att.fileName || t('attachmentFallback')}
+                                                            </span>
+                                                        </a>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                        {m.content && <div>{m.content}</div>}
+                                    </div>
                                 ) : (
                                     <div className="prose prose-sm dark:prose-invert max-w-none space-y-2 text-foreground leading-relaxed">
                                         <ReactMarkdown
@@ -351,10 +534,72 @@ export function ChatModal({
                         </Link>
                     </div>
                 )}
+                {pendingAttachments.length > 0 && (
+                    <div className="mx-3 sm:mx-4 mb-2 flex flex-wrap gap-2">
+                        {pendingAttachments.map((att) => (
+                            <div
+                                key={att.id}
+                                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-2 py-1 max-w-[220px]"
+                            >
+                                {att.isImage && att.previewUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                        src={att.previewUrl}
+                                        alt={att.fileName}
+                                        className="size-7 rounded-md object-cover border border-border shrink-0"
+                                    />
+                                ) : (
+                                    <div className="flex size-7 items-center justify-center rounded-md bg-pink-500/10 text-pink-500 shrink-0">
+                                        {att.status === 'uploading' ? (
+                                            <Loader2 className="size-3.5 animate-spin" />
+                                        ) : (
+                                            <FileText className="size-3.5" />
+                                        )}
+                                    </div>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-[11px] font-medium truncate">{att.fileName}</p>
+                                    <p className="text-[10px] text-zinc-600 dark:text-zinc-400">
+                                        {att.status === 'uploading' ? t('uploadingAttachment') : `${Math.max(1, Math.round(att.size / 1024))} KB`}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => removePendingAttachment(att.id)}
+                                    aria-label={t('removeAttachmentAria')}
+                                    className="rounded-full p-0.5 text-zinc-600 dark:text-zinc-400 hover:text-foreground hover:bg-muted cursor-pointer"
+                                >
+                                    <X className="size-3" />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                {uploadError && (
+                    <p className="mx-3 sm:mx-4 mb-2 text-xs text-destructive">{uploadError}</p>
+                )}
                 <form
                     onSubmit={handleFormSubmit}
                     className="border-t border-border bg-background/70 p-3 sm:p-4 flex items-end gap-2"
                 >
+                    <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.png,.jpg,.jpeg,.webp,.gif,.pdf,.txt"
+                        onChange={(e) => void handleFileSelect(e)}
+                        className="hidden"
+                    />
+                    <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isTyping || isUploadingFile || credits === 0 || Boolean(insufficientError)}
+                        aria-label={t('attachFileAria')}
+                        title={t('attachFileTooltip')}
+                        className="inline-flex items-center justify-center size-10 rounded-xl text-zinc-600 dark:text-zinc-400 hover:text-foreground hover:bg-muted transition disabled:opacity-50 cursor-pointer shrink-0"
+                    >
+                        <Paperclip className="size-4" />
+                    </button>
                     <textarea
                         ref={inputRef}
                         value={input}
@@ -367,7 +612,13 @@ export function ChatModal({
                     />
                     <button
                         type="submit"
-                        disabled={!input.trim() || isTyping || credits === 0 || Boolean(insufficientError)}
+                        disabled={
+                            (!input.trim() && !pendingAttachments.some((a) => a.status === 'ready' && a.uploaded)) ||
+                            isTyping ||
+                            isUploadingFile ||
+                            credits === 0 ||
+                            Boolean(insufficientError)
+                        }
                         className="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
                     >
                         <span>{t('send')}</span>

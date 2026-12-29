@@ -845,11 +845,11 @@
     "onboardingPlaceholder": "Exemple : Appelez-moi Alex, réponses courtes et claires...",
     "saveAndStart": "Enregistrer et commencer",
     "removeAttachmentAria": "Supprimer la pièce jointe",
-    "attachFileAria": "Joindre un fichier (.png, .jpg, .txt, .pdf, .docx)",
-    "attachFileTooltip": "Joindre une image ou un document (.png, .jpg, .txt, .pdf, .docx)",
+    "attachFileAria": "Joindre un fichier (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Joindre une image, un PDF ou un fichier texte (max 10 Mo, 3 fichiers)",
     "attachmentFallback": "Pièce jointe",
-    "uploadTypeError": "Seules les images (.png, .jpg, .webp) ou documents (.txt, .pdf, .docx) sont pris en charge.",
-    "uploadSizeError": "Le fichier dépasse la limite de 15 Mo.",
+    "uploadTypeError": "Seuls les images (PNG, JPG, WEBP, GIF), PDF ou TXT sont pris en charge.",
+    "uploadSizeError": "Le fichier dépasse la limite de 10 Mo.",
     "uploadFailedError": "Impossible d'envoyer le fichier pour le moment.",
     "uploadConnectionError": "Erreur de connexion lors de l'envoi du fichier.",
     "emptyReplyError": "Le système n'a renvoyé aucune réponse. Veuillez réessayer.",
@@ -889,7 +889,15 @@
       "Choisir une voix IA chaleureuse pour le soir",
       "Court script de 3 minutes sur le calme",
       "Musique de fond pour une histoire de pluie"
-    ]
+    ],
+    "uploadMaxCountError": "Vous pouvez joindre jusqu’à {max} fichiers par message.",
+    "uploadingAttachment": "Envoi...",
+    "attachmentImageCostHint": "+1 crédit par image (Vision)",
+    "createScriptTooltip": "Ouvrir cette réponse dans Studio avec le contenu prérempli",
+    "createScriptLoading": "Ouverture de Studio...",
+    "createScriptDisabledEmpty": "Aucun contenu à envoyer vers Studio",
+    "createScriptDisabledCredits": "Crédits insuffisants — passez à un forfait supérieur",
+    "moreActionsAria": "Autres actions"
   },
   "TaskBoard": {
     "title": "Tableau des tâches",

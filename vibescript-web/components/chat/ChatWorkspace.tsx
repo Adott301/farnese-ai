@@ -17,6 +17,7 @@ import {
     Pencil,
     Undo2,
     FileText,
+    FilePenLine,
     Mic,
     Music,
     Lightbulb,
@@ -65,6 +66,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import {
+    type ChatAttachment,
     type ChatMessage,
     type ChatSession,
     type DateBucket,
@@ -82,6 +84,7 @@ import {
     groupChatSessionsByDate,
     isServerSessionId,
     loadChatState,
+    sanitizeScriptPrefill,
     saveChatState,
     sortSessionsByUpdated,
 } from '@/lib/chatSessions';
@@ -176,16 +179,22 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
     const [sidebarSearch, setSidebarSearch] = useState('');
     const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
     const [renameValue, setRenameValue] = useState('');
-    const [selectedFile, setSelectedFile] = useState<{
-        file: File;
+    const [pendingAttachments, setPendingAttachments] = useState<Array<{
+        id: string;
+        fileName: string;
+        mimeType: string;
+        size: number;
         previewUrl?: string;
         isImage: boolean;
-    } | null>(null);
+        status: 'uploading' | 'ready';
+        uploaded?: ChatAttachment;
+    }>>([]);
     const [isUploadingFile, setIsUploadingFile] = useState(false);
     const [isSending, setIsSending] = useState(false);
     const [insufficientCreditsError, setInsufficientCreditsError] = useState<string | null>(null);
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [copiedId, setCopiedId] = useState<string | null>(null);
+    const [creatingScriptMsgId, setCreatingScriptMsgId] = useState<string | null>(null);
     const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
     const [editDraft, setEditDraft] = useState('');
     const [editError, setEditError] = useState<string | null>(null);
@@ -387,15 +396,22 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 }>;
                 if (cancelled || !Array.isArray(rows) || isSendingRef.current) return;
 
-                const mapped: ChatMessage[] = rows.map((m) => ({
-                    id: m.id,
-                    role: m.role === 'user' ? 'user' : 'assistant',
-                    content: m.content,
-                    attachmentUrl: (m as { attachmentUrl?: string | null }).attachmentUrl ?? undefined,
-                    createdAt: m.createdAt,
+                const mapped: ChatMessage[] = rows.map((m) => {
+                    const row = m as {
+                        attachmentUrl?: string | null;
+                        attachments?: ChatAttachment[];
+                    };
+                    return {
+                        id: m.id,
+                        role: m.role === 'user' ? 'user' : 'assistant',
+                        content: m.content,
+                        attachmentUrl: row.attachmentUrl ?? undefined,
+                        attachments: Array.isArray(row.attachments) ? row.attachments : undefined,
+                        createdAt: m.createdAt,
                     thinkingTime: typeof m.thinkingTime === 'number' ? m.thinkingTime : undefined,
                     tasksUpdated: Boolean(m.tasksUpdated),
-                }));
+                    };
+                });
 
                 setSessions((prev) => {
                     if (isSendingRef.current) return prev;
@@ -428,12 +444,15 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
         el.style.height = `${Math.min(Math.max(el.scrollHeight, 44), 160)}px`;
     }, [promptInput]);
 
-    const clearSelectedFile = useCallback(() => {
-        setSelectedFile((prev) => {
-            if (prev?.previewUrl) {
-                URL.revokeObjectURL(prev.previewUrl);
+    const MAX_CHAT_ATTACHMENTS = 3;
+    const MAX_CHAT_UPLOAD_BYTES = 10 * 1024 * 1024;
+
+    const clearPendingAttachments = useCallback(() => {
+        setPendingAttachments((prev) => {
+            for (const item of prev) {
+                if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
             }
-            return null;
+            return [];
         });
         setUploadError(null);
         if (fileInputRef.current) {
@@ -441,30 +460,113 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
         }
     }, []);
 
-    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const allowedExts = ['.png', '.jpg', '.jpeg', '.webp', '.txt', '.pdf', '.docx'];
-        const ext = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
-        if (!allowedExts.includes(ext)) {
-            setUploadError(t('uploadTypeError'));
-            if (fileInputRef.current) fileInputRef.current.value = '';
-            return;
-        }
-        if (file.size > 15 * 1024 * 1024) {
-            setUploadError(t('uploadSizeError'));
-            if (fileInputRef.current) fileInputRef.current.value = '';
-            return;
-        }
-
-        const isImage = file.type.startsWith('image/') || ['.png', '.jpg', '.jpeg', '.webp'].includes(ext);
-        const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
-        setUploadError(null);
-        setSelectedFile((prev) => {
-            if (prev?.previewUrl) URL.revokeObjectURL(prev.previewUrl);
-            return { file, previewUrl, isImage };
+    const removePendingAttachment = useCallback((id: string) => {
+        setPendingAttachments((prev) => {
+            const target = prev.find((item) => item.id === id);
+            if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+            return prev.filter((item) => item.id !== id);
         });
+        setUploadError(null);
+    }, []);
+
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files ?? []);
+        if (fileInputRef.current) fileInputRef.current.value = '';
+        if (files.length === 0) return;
+
+        const remainingSlots = MAX_CHAT_ATTACHMENTS - pendingAttachments.length;
+        if (remainingSlots <= 0 || files.length > remainingSlots) {
+            setUploadError(t('uploadMaxCountError', { max: MAX_CHAT_ATTACHMENTS }));
+            return;
+        }
+
+        const allowedExts = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.pdf', '.txt'];
+        const allowedMimes = ['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'application/pdf', 'text/plain'];
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
+
+        setUploadError(null);
+        setIsUploadingFile(true);
+        try {
+            for (const file of files) {
+                const ext = file.name.includes('.') ? `.${file.name.split('.').pop()?.toLowerCase()}` : '';
+                if (!allowedExts.includes(ext) || (file.type && file.type !== 'application/octet-stream' && !allowedMimes.includes(file.type.toLowerCase()))) {
+                    setUploadError(t('uploadTypeError'));
+                    continue;
+                }
+                if (file.size > MAX_CHAT_UPLOAD_BYTES) {
+                    setUploadError(t('uploadSizeError'));
+                    continue;
+                }
+
+                const isImage = file.type.startsWith('image/') || ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext);
+                const previewUrl = isImage ? URL.createObjectURL(file) : undefined;
+                const tempId = `att_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+                setPendingAttachments((prev) => [
+                    ...prev,
+                    {
+                        id: tempId,
+                        fileName: file.name,
+                        mimeType: file.type || (isImage ? 'image/jpeg' : ext === '.pdf' ? 'application/pdf' : 'text/plain'),
+                        size: file.size,
+                        previewUrl,
+                        isImage,
+                        status: 'uploading',
+                    },
+                ]);
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', file);
+                    const uploadRes = await fetch(`${apiBase}/api/chat/upload`, {
+                        method: 'POST',
+                        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                        body: formData,
+                    });
+                    if (handleUnauthorized401(uploadRes.status)) {
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                        return;
+                    }
+                    if (uploadRes.status === 402) {
+                        const errMsg = await readApiErrorWithCreditCheck(uploadRes, t('uploadFailedError'), notifyInsufficientCredits);
+                        setInsufficientCreditsError(errMsg);
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                        return;
+                    }
+                    const uploadData = await uploadRes.json().catch(() => null);
+                    if (!uploadRes.ok || !uploadData?.url) {
+                        setUploadError(uploadData?.message || t('uploadFailedError'));
+                        if (previewUrl) URL.revokeObjectURL(previewUrl);
+                        setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                        continue;
+                    }
+
+                    const uploaded: ChatAttachment = {
+                        fileId: uploadData.fileId,
+                        url: uploadData.url,
+                        mimeType: uploadData.mimeType || file.type,
+                        fileName: uploadData.fileName || file.name,
+                        size: uploadData.size ?? file.size,
+                    };
+
+                    setPendingAttachments((prev) =>
+                        prev.map((item) =>
+                            item.id === tempId
+                                ? { ...item, fileName: uploaded.fileName || item.fileName, status: 'ready', uploaded }
+                                : item
+                        )
+                    );
+                } catch {
+                    setUploadError(t('uploadConnectionError'));
+                    if (previewUrl) URL.revokeObjectURL(previewUrl);
+                    setPendingAttachments((prev) => prev.filter((item) => item.id !== tempId));
+                }
+            }
+        } finally {
+            setIsUploadingFile(false);
+        }
     };
 
     const handleCreateNewSession = () => {
@@ -529,10 +631,11 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
             rawText: string,
             filterTag: FilterId = 'all',
             forceNewSession = false,
-            attachmentFile?: { file: File; previewUrl?: string; isImage: boolean } | null,
+            attachmentsToSend?: ChatAttachment[] | null,
             skipPreferencesBootstrap = false
         ) => {
             const trimmed = rawText.trim();
+            const safeAttachments = Array.isArray(attachmentsToSend) ? attachmentsToSend.slice(0, 3) : [];
             const activeSessionId = currentSessionIdRef.current;
             const loadingNow = isAnyLoadingRef.current;
             const hasAccessToken = Boolean(token);
@@ -542,8 +645,9 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 isSending: isSendingRef.current,
                 hasAccessToken,
                 sessionId: activeSessionId,
+                attachmentsCount: safeAttachments.length,
             });
-            if (!trimmed && !attachmentFile) return;
+            if (!trimmed && safeAttachments.length === 0) return;
             if (isSendingRef.current || loadingNow) {
                 console.warn('[ChatWorkspace] sendPrompt skipped: request already in progress');
                 return;
@@ -573,38 +677,6 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
             }
 
             const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
-            let uploadedAttachmentUrl: string | undefined;
-
-            if (attachmentFile) {
-                setIsUploadingFile(true);
-                setUploadError(null);
-                try {
-                    const formData = new FormData();
-                    formData.append('file', attachmentFile.file);
-                    const uploadRes = await fetch(`${apiBase}/api/upload`, {
-                        method: 'POST',
-                        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-                        body: formData,
-                    });
-                    if (handleUnauthorized401(uploadRes.status)) return;
-                    const uploadData = await uploadRes.json().catch(() => null);
-                    if (!uploadRes.ok || !uploadData?.url) {
-                        setUploadError(uploadData?.message || t('uploadFailedError'));
-                        return;
-                    }
-                    uploadedAttachmentUrl = uploadData.url as string;
-                } catch {
-                    setUploadError(t('uploadConnectionError'));
-                    return;
-                } finally {
-                    setIsUploadingFile(false);
-                    if (!uploadedAttachmentUrl) {
-                        isSendingRef.current = false;
-                        setIsSending(false);
-                    }
-                }
-            }
-
             const now = Date.now();
             const userMsgId = `temp-${now}-${Math.random().toString(36).slice(2, 7)}`;
             const assistantMsgId = `msg_${now}_${Math.random().toString(36).slice(2, 7)}_a`;
@@ -613,8 +685,9 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 id: userMsgId,
                 role: 'user',
                 content: trimmed,
-                attachmentUrl: uploadedAttachmentUrl,
-                attachmentName: attachmentFile?.file.name,
+                attachmentUrl: safeAttachments[0]?.url,
+                attachmentName: safeAttachments[0]?.fileName,
+                attachments: safeAttachments.length > 0 ? safeAttachments : undefined,
                 createdAt: now,
                 filterTag,
             };
@@ -645,7 +718,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 targetSessionId = target.id;
             }
 
-            const autoLabel = trimmed || attachmentFile?.file.name || t('untitledChat');
+            const autoLabel = trimmed || safeAttachments[0]?.fileName || t('untitledChat');
             const isDefaultTitle =
                 !target.title ||
                 target.title === DEFAULT_SESSION_TITLE ||
@@ -718,7 +791,15 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                     message: trimmed,
                     preferences: effectivePrefs || undefined,
                     sessionId: isServerSessionId(targetSessionId) ? targetSessionId : undefined,
-                    attachmentUrls: uploadedAttachmentUrl ? [uploadedAttachmentUrl] : undefined,
+                    attachments:
+                        safeAttachments.length > 0
+                            ? safeAttachments.map((a) => ({
+                                  fileId: a.fileId,
+                                  url: a.url,
+                                  mimeType: a.mimeType,
+                                  fileName: a.fileName,
+                              }))
+                            : undefined,
                 });
                 const requestHeaders = {
                     'Content-Type': 'application/json',
@@ -984,12 +1065,14 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
 
     const submitCurrentInput = () => {
         const trimmed = promptInput.trim();
-        if ((!trimmed && !selectedFile) || isAnyLoading || isUploadingFile || sendingLockRef.current) return;
+        const readyAttachments = pendingAttachments
+            .filter((a) => a.status === 'ready' && a.uploaded)
+            .map((a) => a.uploaded!);
+        if ((!trimmed && readyAttachments.length === 0) || isAnyLoading || isUploadingFile || sendingLockRef.current) return;
         sendingLockRef.current = true;
-        const fileToSend = selectedFile;
         setPromptInput('');
-        clearSelectedFile();
-        void sendPrompt(trimmed, activeFilter, false, fileToSend).finally(() => {
+        clearPendingAttachments();
+        void sendPrompt(trimmed, activeFilter, false, readyAttachments).finally(() => {
             sendingLockRef.current = false;
         });
     };
@@ -1243,9 +1326,12 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
         });
     };
 
-    const handleCreateScriptFromMessage = (content: string) => {
+    const handleCreateScriptFromMessage = (msgId: string, content: string) => {
+        const cleaned = sanitizeScriptPrefill(content);
+        if (!cleaned || creatingScriptMsgId || credits === 0) return;
+        setCreatingScriptMsgId(msgId);
         try {
-            sessionStorage.setItem('farnese_studio_prefill_script', content.trim());
+            sessionStorage.setItem('farnese_studio_prefill_script', cleaned);
         } catch {
             // ignore storage errors
         }
@@ -1281,9 +1367,10 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
         );
     }
 
+    const hasReadyAttachment = pendingAttachments.some((a) => a.status === 'ready' && a.uploaded);
     const isOutOfCredits = credits === 0 || Boolean(insufficientCreditsError);
     const isSendDisabled =
-        isOutOfCredits || (!promptInput.trim() && !selectedFile) || isAnyLoading || isUploadingFile || isSending;
+        isOutOfCredits || (!promptInput.trim() && !hasReadyAttachment) || isAnyLoading || isUploadingFile || isSending;
 
     const suggestionChips = [
         { id: 'script', label: t('suggestions.script'), prompt: t('suggestions.scriptPrompt'), Icon: FileText },
@@ -1320,38 +1407,49 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 ))}
             </div>
 
-            {selectedFile && (
-                <div className="flex items-center gap-2">
-                    <div className="inline-flex items-center gap-2 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 shadow-sm max-w-xs">
-                        {selectedFile.isImage && selectedFile.previewUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                                src={selectedFile.previewUrl}
-                                alt={selectedFile.file.name}
-                                className="size-8 rounded-lg object-cover border border-border shrink-0"
-                            />
-                        ) : (
-                            <div className="flex size-8 items-center justify-center rounded-lg bg-pink-500/10 text-pink-500 shrink-0">
-                                <FileText className="size-4" />
-                            </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-foreground truncate">
-                                {selectedFile.file.name}
-                            </p>
-                            <p className="text-[10px] text-muted-foreground">
-                                {Math.max(1, Math.round(selectedFile.file.size / 1024))} KB
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={clearSelectedFile}
-                            aria-label={t('removeAttachmentAria')}
-                            className="rounded-full p-1 text-zinc-600 dark:text-zinc-400 hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
+            {pendingAttachments.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    {pendingAttachments.map((att) => (
+                        <div
+                            key={att.id}
+                            className="inline-flex items-center gap-2 rounded-xl border border-border bg-card/95 px-2.5 py-1.5 shadow-sm max-w-xs"
                         >
-                            <X className="size-3.5" />
-                        </button>
-                    </div>
+                            {att.isImage && att.previewUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={att.previewUrl}
+                                    alt={att.fileName}
+                                    className="size-8 rounded-lg object-cover border border-border shrink-0"
+                                />
+                            ) : (
+                                <div className="flex size-8 items-center justify-center rounded-lg bg-pink-500/10 text-pink-500 shrink-0">
+                                    {att.status === 'uploading' ? (
+                                        <Loader2 className="size-4 animate-spin" />
+                                    ) : (
+                                        <FileText className="size-4" />
+                                    )}
+                                </div>
+                            )}
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-foreground truncate">
+                                    {att.fileName}
+                                </p>
+                                <p className="text-[10px] text-zinc-600 dark:text-zinc-400">
+                                    {att.status === 'uploading'
+                                        ? t('uploadingAttachment')
+                                        : `${Math.max(1, Math.round(att.size / 1024))} KB${att.isImage ? ` · ${t('attachmentImageCostHint')}` : ''}`}
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => removePendingAttachment(att.id)}
+                                aria-label={t('removeAttachmentAria')}
+                                className="rounded-full p-1 text-zinc-600 dark:text-zinc-400 hover:text-foreground hover:bg-muted transition cursor-pointer shrink-0"
+                            >
+                                <X className="size-3.5" />
+                            </button>
+                        </div>
+                    ))}
                 </div>
             )}
 
@@ -1388,8 +1486,9 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                     <input
                         ref={fileInputRef}
                         type="file"
-                        accept=".png,.jpg,.jpeg,.webp,.txt,.pdf,.docx"
-                        onChange={handleFileSelect}
+                        multiple
+                        accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,.png,.jpg,.jpeg,.webp,.gif,.pdf,.txt"
+                        onChange={(e) => void handleFileSelect(e)}
                         className="hidden"
                     />
                     <TooltipProvider>
@@ -1446,26 +1545,22 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
     );
 
     const isImageAttachmentUrl = (url: string) =>
-        /\.(png|jpe?g|webp)(\?|$)/i.test(url);
+        /\.(png|jpe?g|webp|gif)(\?|$)/i.test(url);
 
-    const renderMessageHoverActions = (msg: ChatMessage, align: 'left' | 'right') => {
+    const renderUserMessageActions = (msg: ChatMessage) => {
         const canUndo = (msg.editHistory?.length ?? 0) > 0;
         const isCopied = copiedId === msg.id;
 
         return (
             <TooltipProvider>
-                <div
-                    className={`mt-1.5 min-h-[24px] flex items-center gap-3 text-xs text-muted-foreground opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150 ${
-                        align === 'right' ? 'justify-end' : 'justify-start'
-                    }`}
-                >
+                <div className="mt-0.5 flex items-center justify-end gap-1 text-xs text-zinc-600 dark:text-zinc-400 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100 transition-opacity duration-150">
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <button
                                 type="button"
                                 onClick={() => handleCopy(msg.id, msg.content)}
                                 aria-label={isCopied ? t('copied') : t('copy')}
-                                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:text-foreground dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer"
+                                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer"
                             >
                                 {isCopied ? (
                                     <>
@@ -1489,7 +1584,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                                 type="button"
                                 onClick={() => handleStartEdit(msg)}
                                 aria-label={t('edit')}
-                                className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:text-pink-600 dark:hover:text-pink-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer"
+                                className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-pink-600 dark:hover:text-pink-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer"
                             >
                                 <Pencil className="size-3.5" />
                                 <span>{t('edit')}</span>
@@ -1498,25 +1593,22 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                         <TooltipContent side="bottom">{t('edit')}</TooltipContent>
                     </Tooltip>
 
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <span tabIndex={canUndo ? undefined : 0} className="inline-flex rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40">
+                    {canUndo && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
                                 <button
                                     type="button"
                                     onClick={() => void handleUndoMessage(msg)}
-                                    disabled={!canUndo}
-                                    aria-label={canUndo ? t('undo') : t('nothingToUndo')}
-                                    className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground hover:text-foreground dark:hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-muted-foreground"
+                                    aria-label={t('undo')}
+                                    className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer"
                                 >
                                     <Undo2 className="size-3.5" />
                                     <span>{t('undo')}</span>
                                 </button>
-                            </span>
-                        </TooltipTrigger>
-                        <TooltipContent side="bottom">
-                            {canUndo ? t('undo') : t('nothingToUndo')}
-                        </TooltipContent>
-                    </Tooltip>
+                            </TooltipTrigger>
+                            <TooltipContent side="bottom">{t('undo')}</TooltipContent>
+                        </Tooltip>
+                    )}
                 </div>
             </TooltipProvider>
         );
@@ -2038,35 +2130,53 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                                             {msg.role === 'user' ? (
                                                 <article className="group relative flex items-start justify-end gap-3">
                                                     <div className="flex flex-col items-end gap-1 max-w-[85%] sm:max-w-[78%] w-full sm:w-auto">
-                                                        {msg.attachmentUrl && (
-                                                            isImageAttachmentUrl(msg.attachmentUrl) ? (
-                                                                <a
-                                                                    href={msg.attachmentUrl}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="block rounded-xl overflow-hidden border border-border shadow-sm max-w-[220px]"
-                                                                >
-                                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                                                    <img
-                                                                        src={msg.attachmentUrl}
-                                                                        alt={msg.attachmentName || t('attachmentFallback')}
-                                                                        className="w-full h-auto max-h-48 object-cover"
-                                                                    />
-                                                                </a>
-                                                            ) : (
-                                                                <a
-                                                                    href={msg.attachmentUrl}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
-                                                                >
-                                                                    <FileText className="size-3.5 text-pink-500 shrink-0" />
-                                                                    <span className="truncate max-w-[200px]">
-                                                                        {msg.attachmentName || t('attachmentFallback')}
-                                                                    </span>
-                                                                </a>
-                                                            )
-                                                        )}
+                                                        {(() => {
+                                                            const msgAttachments: ChatAttachment[] =
+                                                                msg.attachments && msg.attachments.length > 0
+                                                                    ? msg.attachments
+                                                                    : msg.attachmentUrl
+                                                                      ? [{ url: msg.attachmentUrl, fileName: msg.attachmentName }]
+                                                                      : [];
+                                                            if (msgAttachments.length === 0) return null;
+                                                            return (
+                                                                <div className="flex flex-wrap justify-end gap-2">
+                                                                    {msgAttachments.map((att, idx) => {
+                                                                        const isImg =
+                                                                            att.mimeType?.startsWith('image/') ||
+                                                                            isImageAttachmentUrl(att.url);
+                                                                        return isImg ? (
+                                                                            <a
+                                                                                key={`${att.fileId || att.url}_${idx}`}
+                                                                                href={att.url}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                className="block rounded-xl overflow-hidden border border-border shadow-sm max-w-[220px]"
+                                                                            >
+                                                                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                                                <img
+                                                                                    src={att.url}
+                                                                                    alt={att.fileName || t('attachmentFallback')}
+                                                                                    className="w-full h-auto max-h-48 object-cover"
+                                                                                />
+                                                                            </a>
+                                                                        ) : (
+                                                                            <a
+                                                                                key={`${att.fileId || att.url}_${idx}`}
+                                                                                href={att.url}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition"
+                                                                            >
+                                                                                <FileText className="size-3.5 text-pink-500 shrink-0" />
+                                                                                <span className="truncate max-w-[200px]">
+                                                                                    {att.fileName || t('attachmentFallback')}
+                                                                                </span>
+                                                                            </a>
+                                                                        );
+                                                                    })}
+                                                                </div>
+                                                            );
+                                                        })()}
                                                         {editingMessageId === msg.id ? (
                                                             renderInlineEditor(msg, 'right')
                                                         ) : (
@@ -2084,7 +2194,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                                                                         {actionError.text}
                                                                     </p>
                                                                 )}
-                                                                {renderMessageHoverActions(msg, 'right')}
+                                                                {renderUserMessageActions(msg)}
                                                             </>
                                                         )}
                                                     </div>
@@ -2181,92 +2291,186 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                                                                         {msg.content}
                                                                     </ReactMarkdown>
                                                                 </div>
-                                                                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40 text-[11px] text-zinc-600 dark:text-zinc-400">
-                                                                    <div className="flex flex-wrap items-center gap-1">
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleCopy(msg.id, msg.content)}
-                                                                            title={copiedId === msg.id ? t('copied') : t('copy')}
-                                                                            aria-label={copiedId === msg.id ? t('copied') : t('copy')}
-                                                                            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-muted hover:text-foreground transition cursor-pointer"
-                                                                        >
-                                                                            {copiedId === msg.id ? (
-                                                                                <>
-                                                                                    <Check className="size-3.5 text-emerald-500" />
-                                                                                    <span className="text-emerald-600 dark:text-emerald-400">{t('copied')}</span>
-                                                                                </>
-                                                                            ) : (
-                                                                                <>
-                                                                                    <Copy className="size-3.5" />
-                                                                                    <span>{t('copy')}</span>
-                                                                                </>
-                                                                            )}
-                                                                        </button>
+                                                                {(() => {
+                                                                    const isCreating = creatingScriptMsgId === msg.id;
+                                                                    const isEmptyReply = !msg.content?.trim();
+                                                                    const isCtaDisabled = isEmptyReply || isOutOfCredits || Boolean(creatingScriptMsgId);
+                                                                    const ctaTooltip = isEmptyReply
+                                                                        ? t('createScriptDisabledEmpty')
+                                                                        : isOutOfCredits
+                                                                          ? t('createScriptDisabledCredits')
+                                                                          : isCreating
+                                                                            ? t('createScriptLoading')
+                                                                            : t('createScriptTooltip');
+                                                                    const canRegenerate =
+                                                                        msgIndex > 0 && messages[msgIndex - 1]?.role === 'user';
 
-                                                                        {msgIndex > 0 && messages[msgIndex - 1]?.role === 'user' && (
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => handleRegenerate(msgIndex)}
-                                                                                disabled={isAnyLoading}
-                                                                                title={t('regenerate')}
-                                                                                aria-label={t('regenerate')}
-                                                                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 hover:bg-muted hover:text-foreground transition cursor-pointer disabled:opacity-50"
-                                                                            >
-                                                                                <RotateCcw className="size-3.5" />
-                                                                                <span className="hidden sm:inline">{t('regenerate')}</span>
-                                                                            </button>
-                                                                        )}
+                                                                    return (
+                                                                        <TooltipProvider>
+                                                                            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border/50 text-xs text-zinc-600 dark:text-zinc-400">
+                                                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                                                    {/* Primary CTA: always visible & tappable on desktop and mobile */}
+                                                                                    <Tooltip>
+                                                                                        <TooltipTrigger asChild>
+                                                                                            <span
+                                                                                                tabIndex={isCtaDisabled ? 0 : undefined}
+                                                                                                className="inline-flex rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/50"
+                                                                                            >
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    onClick={() => handleCreateScriptFromMessage(msg.id, msg.content)}
+                                                                                                    disabled={isCtaDisabled}
+                                                                                                    aria-label={ctaTooltip}
+                                                                                                    className="inline-flex size-9 sm:size-8 items-center justify-center rounded-lg border border-pink-500/20 bg-pink-600/10 text-pink-600 dark:text-pink-400 hover:bg-pink-600 hover:text-white hover:border-pink-600 active:bg-pink-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-pink-600/10 disabled:hover:text-pink-600 dark:disabled:hover:text-pink-400 disabled:hover:border-pink-500/20 shrink-0"
+                                                                                                >
+                                                                                                    {isCreating ? (
+                                                                                                        <Loader2 className="size-4 animate-spin shrink-0" />
+                                                                                                    ) : (
+                                                                                                        <FilePenLine className="size-4 shrink-0" />
+                                                                                                    )}
+                                                                                                </button>
+                                                                                            </span>
+                                                                                        </TooltipTrigger>
+                                                                                        <TooltipContent side="top">{ctaTooltip}</TooltipContent>
+                                                                                    </Tooltip>
 
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleToggleLike(msg.id)}
-                                                                            title={t('like')}
-                                                                            aria-label={t('like')}
-                                                                            aria-pressed={Boolean(msg.liked)}
-                                                                            className={`inline-flex items-center rounded-lg p-1.5 transition cursor-pointer ${
-                                                                                msg.liked
-                                                                                    ? 'text-pink-500 bg-pink-500/15'
-                                                                                    : 'hover:bg-muted hover:text-foreground'
-                                                                            }`}
-                                                                        >
-                                                                            <ThumbsUp className="size-3.5" />
-                                                                        </button>
+                                                                                    {/* Desktop/tablet inline secondary actions */}
+                                                                                    <div className="hidden sm:flex items-center gap-0.5 pl-1 border-l border-border/60">
+                                                                                        <Tooltip>
+                                                                                            <TooltipTrigger asChild>
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    onClick={() => handleCopy(msg.id, msg.content)}
+                                                                                                    aria-label={copiedId === msg.id ? t('copied') : t('copy')}
+                                                                                                    className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer"
+                                                                                                >
+                                                                                                    {copiedId === msg.id ? (
+                                                                                                        <>
+                                                                                                            <Check className="size-3.5 text-emerald-500" />
+                                                                                                            <span className="text-emerald-600 dark:text-emerald-400">{t('copied')}</span>
+                                                                                                        </>
+                                                                                                    ) : (
+                                                                                                        <>
+                                                                                                            <Copy className="size-3.5" />
+                                                                                                            <span>{t('copy')}</span>
+                                                                                                        </>
+                                                                                                    )}
+                                                                                                </button>
+                                                                                            </TooltipTrigger>
+                                                                                            <TooltipContent side="top">{copiedId === msg.id ? t('copied') : t('copy')}</TooltipContent>
+                                                                                        </Tooltip>
 
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleToggleDislike(msg.id)}
-                                                                            title={t('dislike')}
-                                                                            aria-label={t('dislike')}
-                                                                            aria-pressed={Boolean(msg.disliked)}
-                                                                            className={`inline-flex items-center rounded-lg p-1.5 transition cursor-pointer ${
-                                                                                msg.disliked
-                                                                                    ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15'
-                                                                                    : 'hover:bg-muted hover:text-foreground'
-                                                                            }`}
-                                                                        >
-                                                                            <ThumbsDown className="size-3.5" />
-                                                                        </button>
+                                                                                        {canRegenerate && (
+                                                                                            <Tooltip>
+                                                                                                <TooltipTrigger asChild>
+                                                                                                    <button
+                                                                                                        type="button"
+                                                                                                        onClick={() => handleRegenerate(msgIndex)}
+                                                                                                        disabled={isAnyLoading}
+                                                                                                        aria-label={t('regenerate')}
+                                                                                                        className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                                                                                    >
+                                                                                                        <RotateCcw className="size-3.5" />
+                                                                                                        <span className="hidden md:inline">{t('regenerate')}</span>
+                                                                                                    </button>
+                                                                                                </TooltipTrigger>
+                                                                                                <TooltipContent side="top">{t('regenerate')}</TooltipContent>
+                                                                                            </Tooltip>
+                                                                                        )}
 
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleCreateScriptFromMessage(msg.content)}
-                                                                            className="ml-1 inline-flex items-center gap-1.5 rounded-lg bg-pink-600 hover:bg-pink-500 px-3 py-1 text-xs font-semibold text-white shadow-xs transition cursor-pointer"
-                                                                        >
-                                                                            <Sparkles className="size-3.5" />
-                                                                            <span>{t('createScriptCta')}</span>
-                                                                        </button>
-                                                                    </div>
+                                                                                        <Tooltip>
+                                                                                            <TooltipTrigger asChild>
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    onClick={() => handleToggleLike(msg.id)}
+                                                                                                    aria-label={t('like')}
+                                                                                                    aria-pressed={Boolean(msg.liked)}
+                                                                                                    className={`inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 cursor-pointer ${
+                                                                                                        msg.liked
+                                                                                                            ? 'text-pink-600 dark:text-pink-400 bg-pink-500/10'
+                                                                                                            : 'text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground'
+                                                                                                    }`}
+                                                                                                >
+                                                                                                    <ThumbsUp className="size-3.5" />
+                                                                                                </button>
+                                                                                            </TooltipTrigger>
+                                                                                            <TooltipContent side="top">{t('like')}</TooltipContent>
+                                                                                        </Tooltip>
 
-                                                                    <span className="text-[11px] text-zinc-600 dark:text-zinc-400">
-                                                                        {formatMessageTimestamp(msg.createdAt, locale, dateLabels)}
-                                                                    </span>
-                                                                </div>
+                                                                                        <Tooltip>
+                                                                                            <TooltipTrigger asChild>
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    onClick={() => handleToggleDislike(msg.id)}
+                                                                                                    aria-label={t('dislike')}
+                                                                                                    aria-pressed={Boolean(msg.disliked)}
+                                                                                                    className={`inline-flex size-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 cursor-pointer ${
+                                                                                                        msg.disliked
+                                                                                                            ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10'
+                                                                                                            : 'text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground'
+                                                                                                    }`}
+                                                                                                >
+                                                                                                    <ThumbsDown className="size-3.5" />
+                                                                                                </button>
+                                                                                            </TooltipTrigger>
+                                                                                            <TooltipContent side="top">{t('dislike')}</TooltipContent>
+                                                                                        </Tooltip>
+                                                                                    </div>
+
+                                                                                    {/* Mobile overflow menu for secondary actions */}
+                                                                                    <div className="sm:hidden">
+                                                                                        <DropdownMenu>
+                                                                                            <DropdownMenuTrigger asChild>
+                                                                                                <button
+                                                                                                    type="button"
+                                                                                                    aria-label={t('moreActionsAria')}
+                                                                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-card text-zinc-600 dark:text-zinc-400 hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                                                                                                >
+                                                                                                    <MoreHorizontal className="size-4" />
+                                                                                                </button>
+                                                                                            </DropdownMenuTrigger>
+                                                                                            <DropdownMenuContent align="start" className="w-44">
+                                                                                                <DropdownMenuItem onClick={() => handleCopy(msg.id, msg.content)}>
+                                                                                                    {copiedId === msg.id ? <Check className="size-3.5 text-emerald-500" /> : <Copy className="size-3.5" />}
+                                                                                                    <span>{copiedId === msg.id ? t('copied') : t('copy')}</span>
+                                                                                                </DropdownMenuItem>
+                                                                                                {canRegenerate && (
+                                                                                                    <DropdownMenuItem
+                                                                                                        className={isAnyLoading ? 'opacity-40 pointer-events-none' : undefined}
+                                                                                                        onClick={() => {
+                                                                                                            if (!isAnyLoading) handleRegenerate(msgIndex);
+                                                                                                        }}
+                                                                                                    >
+                                                                                                        <RotateCcw className="size-3.5" />
+                                                                                                        <span>{t('regenerate')}</span>
+                                                                                                    </DropdownMenuItem>
+                                                                                                )}
+                                                                                                <DropdownMenuSeparator />
+                                                                                                <DropdownMenuItem onClick={() => handleToggleLike(msg.id)}>
+                                                                                                    <ThumbsUp className={`size-3.5 ${msg.liked ? 'text-pink-500' : ''}`} />
+                                                                                                    <span>{t('like')}</span>
+                                                                                                </DropdownMenuItem>
+                                                                                                <DropdownMenuItem onClick={() => handleToggleDislike(msg.id)}>
+                                                                                                    <ThumbsDown className={`size-3.5 ${msg.disliked ? 'text-amber-500' : ''}`} />
+                                                                                                    <span>{t('dislike')}</span>
+                                                                                                </DropdownMenuItem>
+                                                                                            </DropdownMenuContent>
+                                                                                        </DropdownMenu>
+                                                                                    </div>
+                                                                                </div>
+
+                                                                                <span className="text-[11px] text-zinc-600 dark:text-zinc-400 shrink-0 tabular-nums">
+                                                                                    {formatMessageTimestamp(msg.createdAt, locale, dateLabels)}
+                                                                                </span>
+                                                                            </div>
+                                                                        </TooltipProvider>
+                                                                    );
+                                                                })()}
                                                                 {actionError?.msgId === msg.id && (
                                                                     <p className="text-xs text-destructive" role="alert">
                                                                         {actionError.text}
                                                                     </p>
                                                                 )}
-                                                                {renderMessageHoverActions(msg, 'left')}
                                                             </div>
                                                         )}
                                                     </div>

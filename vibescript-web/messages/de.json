@@ -794,11 +794,11 @@
     "onboardingPlaceholder": "Beispiel: Nenne mich Alex, antworte kurz und freundlich...",
     "saveAndStart": "Speichern & starten",
     "removeAttachmentAria": "Anhang entfernen",
-    "attachFileAria": "Datei anhängen (.png, .jpg, .txt, .pdf, .docx)",
-    "attachFileTooltip": "Bild oder Dokument anhängen (.png, .jpg, .txt, .pdf, .docx)",
+    "attachFileAria": "Datei anhängen (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "Bild, PDF oder Textdatei anhängen (max. 10 MB, bis zu 3 Dateien)",
     "attachmentFallback": "Anhang",
-    "uploadTypeError": "Es werden nur Bilder (.png, .jpg, .webp) oder Dokumente (.txt, .pdf, .docx) unterstützt.",
-    "uploadSizeError": "Die Datei überschreitet das Limit von 15 MB.",
+    "uploadTypeError": "Es werden nur Bilder (PNG, JPG, WEBP, GIF), PDF oder TXT unterstützt.",
+    "uploadSizeError": "Die Datei überschreitet das Limit von 10 MB.",
     "uploadFailedError": "Die Datei konnte derzeit nicht hochgeladen werden.",
     "uploadConnectionError": "Verbindungsfehler beim Hochladen der Datei.",
     "emptyReplyError": "Das System hat keine Antwort zurückgegeben. Bitte erneut versuchen.",
@@ -838,7 +838,15 @@
       "Warme KI-Stimme für ein Abendradio wählen",
       "Kurzes 3-Minuten-Skript über Entschleunigung",
       "Hintergrundmusik für eine Regen-Geschichte"
-    ]
+    ],
+    "uploadMaxCountError": "Maximal {max} Anhänge pro Nachricht.",
+    "uploadingAttachment": "Wird hochgeladen...",
+    "attachmentImageCostHint": "+1 Credit pro Bild (Vision)",
+    "createScriptTooltip": "Diese Antwort vorausgefüllt im Studio öffnen",
+    "createScriptLoading": "Studio wird geöffnet...",
+    "createScriptDisabledEmpty": "Kein Inhalt für Studio vorhanden",
+    "createScriptDisabledCredits": "Nicht genügend Credits — Upgrade zum Erstellen",
+    "moreActionsAria": "Weitere Aktionen"
   },
   "TaskBoard": {
     "title": "Aufgabenboard",

@@ -1,3 +1,11 @@
+export interface ChatAttachment {
+    fileId?: string;
+    url: string;
+    mimeType?: string;
+    fileName?: string;
+    size?: number;
+}
+
 export interface ChatMessage {
     id: string;
     role: 'user' | 'assistant';
@@ -5,6 +13,7 @@ export interface ChatMessage {
     editHistory?: string[];
     attachmentUrl?: string;
     attachmentName?: string;
+    attachments?: ChatAttachment[];
     createdAt: number;
     filterTag?: string;
     tasksUpdated?: boolean;
@@ -441,4 +450,84 @@ export function togglePinSession(sessionId: string): ChatSession[] {
     );
     saveChatState(updated, state.currentSessionId, true);
     return sortSessionsByUpdated(updated);
+}
+
+const TRAILING_STUDIO_CTA_PATTERNS: RegExp[] = [
+    // Vietnamese: instructions to click pen icon / create script button / action button -> Studio
+    /(bấm|nhấn|chọn|dùng|click).{0,80}(biểu tượng cây bút|biểu tượng bút|cây bút|nút tạo kịch bản|tạo kịch bản|nút hành động).{0,100}studio/i,
+    /^hãy\s+(bấm|nhấn|dùng|chọn).{0,80}(tạo kịch bản|studio|cây bút|bên dưới)/i,
+    // English: instructions to click the pen icon / Create script button -> Studio
+    /(click|tap|press|hit|use).{0,60}(pen icon|edit icon|pencil icon|create script|action button).{0,100}studio/i,
+    /(click|tap|press|hit).{0,40}(pen|pencil)\s+icon.{0,40}(below|under)/i,
+];
+
+/**
+ * Cleans Markdown formatting and removes trailing UI CTA instructions (e.g. "click the pen icon below...")
+ * before prefilling an assistant reply into the Studio script textarea.
+ * Does NOT alter the message stored or rendered in chat history.
+ */
+export function sanitizeScriptPrefill(rawText: string): string {
+    if (!rawText) return '';
+
+    let text = rawText.replace(/\r\n?/g, '\n').trim();
+    if (!text) return '';
+
+    const lines = text.split('\n').map((rawLine) => {
+        let line = rawLine;
+
+        // Convert Markdown bullet markers at line start to clean bullets before stripping *
+        line = line.replace(/^(\s*)[-*+]\s+/, '$1• ');
+
+        // Remove Markdown heading prefixes and blockquote prefixes
+        line = line.replace(/^#{1,6}\s+/, '');
+        line = line.replace(/^>\s?/, '');
+
+        // Unwrap Markdown links [label](url) -> label
+        line = line.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1');
+
+        // Remove inline code backticks and fenced code block markers
+        if (/^\s*```/.test(line)) {
+            return '';
+        }
+        line = line.replace(/`([^`]*)`/g, '$1');
+
+        // Strip bold/italic emphasis markers (**text**, __text__, *text*)
+        line = line.replace(/\*\*([^*]+)\*\*/g, '$1');
+        line = line.replace(/__([^_]+)__/g, '$1');
+        line = line.replace(/\*([^*\n]+)\*/g, '$1');
+        line = line.replace(/\*\*|__/g, '');
+        line = line.replace(/\*+/g, '');
+
+        return line.replace(/[ \t]+$/g, '');
+    });
+
+    // Drop trailing blank lines before inspecting closing CTA line(s)
+    while (lines.length > 0 && !lines[lines.length - 1].trim()) {
+        lines.pop();
+    }
+
+    // Remove up to 2 trailing closing UI CTA lines if they clearly match button/icon-to-Studio instructions
+    for (let i = 0; i < 2 && lines.length > 0; i++) {
+        const last = lines[lines.length - 1].trim();
+        if (!last) {
+            lines.pop();
+            continue;
+        }
+        const isTrailingCta = TRAILING_STUDIO_CTA_PATTERNS.some((re) => re.test(last));
+        if (isTrailingCta) {
+            lines.pop();
+            while (lines.length > 0 && !lines[lines.length - 1].trim()) {
+                lines.pop();
+            }
+            continue;
+        }
+        break;
+    }
+
+    text = lines
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+    return text;
 }

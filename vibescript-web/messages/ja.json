@@ -460,7 +460,19 @@
     "editSaveError": "編集を保存できませんでした。元の内容に戻しました。",
     "undoError": "サーバー上で元に戻せませんでした。再試行してください。",
     "hideSidebar": "履歴を非表示",
-    "showSidebar": "履歴を表示"
+    "showSidebar": "履歴を表示",
+    "attachFileAria": "ファイルを添付 (PNG, JPG, WEBP, GIF, PDF, TXT)",
+    "attachFileTooltip": "画像・PDF・テキストを添付（最大10MB、最大3件）",
+    "uploadTypeError": "画像（PNG, JPG, WEBP, GIF）、PDF、TXTのみ対応しています。",
+    "uploadSizeError": "ファイルサイズが10 MBの上限を超えています。",
+    "uploadMaxCountError": "1メッセージにつき最大{max}ファイルまで添付できます。",
+    "uploadingAttachment": "アップロード中...",
+    "attachmentImageCostHint": "画像1枚につき+1クレジット（Vision）",
+    "createScriptTooltip": "この回答を下書きとしてStudioで開く",
+    "createScriptLoading": "Studioを開いています...",
+    "createScriptDisabledEmpty": "Studioに送る内容がありません",
+    "createScriptDisabledCredits": "クレジット不足です。アップグレードしてください",
+    "moreActionsAria": "その他の操作"
   },
   "TaskBoard": {
     "title": "Task Board",

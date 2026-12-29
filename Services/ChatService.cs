@@ -14,7 +14,8 @@ namespace VibeScript.Api.Services;
 public class ChatService : IChatService
 {
     private const string PromptFileName = "ChatAgent.system.txt";
-    private const int MaxAttachmentBytes = 15 * 1024 * 1024;
+    private const int MaxAttachmentBytes = 10 * 1024 * 1024;
+    private const int MaxAttachmentsPerMessage = 3;
     private const int MaxExtractedChars = 12000;
     private readonly Kernel _kernel;
     private readonly IPromptService _promptService;
@@ -41,7 +42,8 @@ public class ChatService : IChatService
         Guid? userId = null,
         string? preferences = null,
         IReadOnlyList<string>? attachmentUrls = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IReadOnlyList<ChatAttachmentInput>? attachments = null)
     {
         var systemPrompt = await _promptService.GetPromptAsync(PromptFileName, cancellationToken);
         var reqKernel = _kernel.Clone();
@@ -72,9 +74,10 @@ public class ChatService : IChatService
             : message.Trim();
         userItems.Add(new TextContent(promptText));
 
-        if (attachmentUrls is { Count: > 0 })
+        var resolvedAttachments = ResolveAttachmentInputs(attachments, attachmentUrls);
+        if (resolvedAttachments.Count > 0)
         {
-            await AppendAttachmentsAsync(userItems, attachmentUrls, cancellationToken);
+            await AppendAttachmentsAsync(userItems, resolvedAttachments, cancellationToken);
         }
 
         chatHistory.AddUserMessage(userItems);
@@ -160,7 +163,8 @@ public class ChatService : IChatService
         Guid? userId = null,
         string? preferences = null,
         IReadOnlyList<string>? attachmentUrls = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default,
+        IReadOnlyList<ChatAttachmentInput>? attachments = null)
     {
         var systemPrompt = await _promptService.GetPromptAsync(PromptFileName, cancellationToken);
         var reqKernel = _kernel.Clone();
@@ -191,9 +195,10 @@ public class ChatService : IChatService
             : message.Trim();
         userItems.Add(new TextContent(promptText));
 
-        if (attachmentUrls is { Count: > 0 })
+        var resolvedStreamAttachments = ResolveAttachmentInputs(attachments, attachmentUrls);
+        if (resolvedStreamAttachments.Count > 0)
         {
-            await AppendAttachmentsAsync(userItems, attachmentUrls, cancellationToken);
+            await AppendAttachmentsAsync(userItems, resolvedStreamAttachments, cancellationToken);
         }
 
         chatHistory.AddUserMessage(userItems);
@@ -320,7 +325,7 @@ public class ChatService : IChatService
 
         if (streamFallbackNeeded || string.IsNullOrWhiteSpace(fullReply.ToString()))
         {
-            var fallback = await AskAsync(message, userId, preferences, attachmentUrls, cancellationToken);
+            var fallback = await AskAsync(message, userId, preferences, attachmentUrls, cancellationToken, resolvedStreamAttachments);
             if (!string.IsNullOrWhiteSpace(fallback.Reply))
             {
                 yield return new ChatStreamChunk("delta", fallback.Reply);
@@ -334,16 +339,53 @@ public class ChatService : IChatService
         yield return new ChatStreamChunk("done", fullReply.ToString().Trim(), pmPlugin?.TasksUpdated ?? false);
     }
 
+    private static List<ChatAttachmentInput> ResolveAttachmentInputs(
+        IReadOnlyList<ChatAttachmentInput>? attachments,
+        IReadOnlyList<string>? attachmentUrls)
+    {
+        var list = new List<ChatAttachmentInput>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (attachments != null)
+        {
+            foreach (var item in attachments)
+            {
+                if (item == null || string.IsNullOrWhiteSpace(item.Url)) continue;
+                var url = item.Url.Trim();
+                if (seen.Add(url))
+                {
+                    list.Add(item with { Url = url });
+                }
+            }
+        }
+
+        if (attachmentUrls != null)
+        {
+            foreach (var rawUrl in attachmentUrls)
+            {
+                if (string.IsNullOrWhiteSpace(rawUrl)) continue;
+                var url = rawUrl.Trim();
+                if (seen.Add(url))
+                {
+                    list.Add(new ChatAttachmentInput(url));
+                }
+            }
+        }
+
+        return list.Take(MaxAttachmentsPerMessage).ToList();
+    }
+
     private async Task AppendAttachmentsAsync(
         ChatMessageContentItemCollection userItems,
-        IReadOnlyList<string> attachmentUrls,
+        IReadOnlyList<ChatAttachmentInput> attachments,
         CancellationToken cancellationToken)
     {
         var httpClient = _httpClientFactory.CreateClient();
         httpClient.Timeout = TimeSpan.FromSeconds(25);
 
-        foreach (var rawUrl in attachmentUrls.Take(5))
+        foreach (var attachment in attachments.Take(MaxAttachmentsPerMessage))
         {
+            var rawUrl = attachment.Url;
             if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri) ||
                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
@@ -365,20 +407,25 @@ public class ChatService : IChatService
                     continue;
                 }
 
-                var mediaType = response.Content.Headers.ContentType?.MediaType ?? string.Empty;
-                var ext = Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
-                var fileName = Path.GetFileName(uri.AbsolutePath);
+                var mediaType = !string.IsNullOrWhiteSpace(attachment.MimeType)
+                    ? attachment.MimeType.Trim().ToLowerInvariant()
+                    : (response.Content.Headers.ContentType?.MediaType ?? string.Empty).ToLowerInvariant();
+                var ext = Path.GetExtension(!string.IsNullOrWhiteSpace(attachment.FileName) ? attachment.FileName : uri.AbsolutePath).ToLowerInvariant();
+                var fileName = !string.IsNullOrWhiteSpace(attachment.FileName)
+                    ? Path.GetFileName(attachment.FileName.Trim())
+                    : Path.GetFileName(uri.AbsolutePath);
                 if (string.IsNullOrWhiteSpace(fileName)) fileName = "attachment";
 
                 if (mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase) ||
-                    ext is ".png" or ".jpg" or ".jpeg" or ".webp")
+                    ext is ".png" or ".jpg" or ".jpeg" or ".webp" or ".gif")
                 {
-                    var mimeType = !string.IsNullOrWhiteSpace(mediaType) && mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                    var mimeType = mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
                         ? mediaType
                         : ext switch
                         {
                             ".png" => "image/png",
                             ".webp" => "image/webp",
+                            ".gif" => "image/gif",
                             _ => "image/jpeg"
                         };
                     userItems.Add(new ImageContent(bytes, mimeType));
@@ -392,8 +439,23 @@ public class ChatService : IChatService
                 }
                 else if (ext == ".pdf" || mediaType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase))
                 {
-                    using var ms = new MemoryStream(bytes);
-                    extracted = ExtractTextFromPdf(ms);
+                    try
+                    {
+                        using var ms = new MemoryStream(bytes);
+                        extracted = ExtractTextFromPdf(ms);
+                    }
+                    catch (Exception pdfEx)
+                    {
+                        _logger.LogWarning(pdfEx, "Không thể trích xuất văn bản từ PDF đính kèm: {FileName}", fileName);
+                        userItems.Add(new TextContent($"\n\n[Tệp PDF đính kèm: {fileName}]\nKhông trích xuất được nội dung văn bản từ tệp PDF này (tệp có thể bị lỗi hoặc dạng ảnh scan). Hãy thông báo lịch sự và đề nghị người dùng gửi tệp .txt hoặc chụp ảnh trang cần hỏi."));
+                        continue;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(extracted))
+                    {
+                        userItems.Add(new TextContent($"\n\n[Tệp PDF đính kèm: {fileName}]\nTệp PDF không có văn bản trích xuất được (có thể là PDF dạng ảnh scan). Hãy thông báo lịch sự và đề nghị người dùng gửi tệp .txt hoặc ảnh chụp trang cần phân tích."));
+                        continue;
+                    }
                 }
                 else if (ext == ".docx" || mediaType.Contains("wordprocessingml", StringComparison.OrdinalIgnoreCase))
                 {
