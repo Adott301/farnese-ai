@@ -1063,7 +1063,13 @@
       },
       "moveEarlier": "クリップを前へ移動",
       "moveLater": "クリップを後ろへ移動",
-      "snapHint": "スナップ: {step}"
+      "snapHint": "スナップ: {step}",
+      "trimLeftAria": "クリップの先頭をトリム",
+      "trimRightAria": "クリップの末尾をトリム",
+      "duplicate": "複製",
+      "duplicateTooltip": "選択したクリップを複製 (Ctrl/Cmd+D)",
+      "delete": "削除",
+      "deleteTooltip": "選択したクリップを削除 (Delete / Backspace)"
     },
     "properties": {
       "title": "Properties",

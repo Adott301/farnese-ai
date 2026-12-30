@@ -1251,7 +1251,13 @@
       },
       "moveEarlier": "Clip nach vorne verschieben",
       "moveLater": "Clip nach hinten verschieben",
-      "snapHint": "Raster: {step}"
+      "snapHint": "Raster: {step}",
+      "trimLeftAria": "Clip-Anfang zuschneiden",
+      "trimRightAria": "Clip-Ende zuschneiden",
+      "duplicate": "Duplizieren",
+      "duplicateTooltip": "Ausgewählten Clip duplizieren (Strg/Cmd+D)",
+      "delete": "Löschen",
+      "deleteTooltip": "Ausgewählten Clip löschen (Entf / Rücktaste)"
     },
     "properties": {
       "title": "Properties",

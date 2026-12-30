@@ -1063,7 +1063,13 @@
       },
       "moveEarlier": "Сдвинуть клип раньше",
       "moveLater": "Сдвинуть клип позже",
-      "snapHint": "Привязка: {step}"
+      "snapHint": "Привязка: {step}",
+      "trimLeftAria": "Обрезать начало клипа",
+      "trimRightAria": "Обрезать конец клипа",
+      "duplicate": "Дублировать",
+      "duplicateTooltip": "Дублировать выбранный клип (Ctrl/Cmd+D)",
+      "delete": "Удалить",
+      "deleteTooltip": "Удалить выбранный клип (Delete / Backspace)"
     },
     "properties": {
       "title": "Properties",

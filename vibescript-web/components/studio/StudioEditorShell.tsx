@@ -13,9 +13,13 @@ import { Timeline } from './Timeline';
 import { PropertiesPanel } from './PropertiesPanel';
 import { AIMagicForm, type AIMagicInput } from './AIMagicForm';
 import {
+  duplicateClipInTrack,
   INITIAL_PRO_CLIPS,
+  MIN_CLIP_DURATION,
   reorderClipInTrack,
+  snapToGrid,
   TIMELINE_MAX_HISTORY,
+  TIMELINE_SNAP_SEC,
   type EditorMode,
   type StudioAssetItem,
   type TimelineClip,
@@ -171,6 +175,18 @@ export function StudioEditorShell() {
     commitClips((prev) => reorderClipInTrack(prev, clipId, direction, totalDurationSec));
   };
 
+  const handleDuplicateClip = (clipId: string) => {
+    let createdId: string | null = null;
+    commitClips((prev) => {
+      const result = duplicateClipInTrack(prev, clipId, totalDurationSec);
+      createdId = result.newClipId;
+      return result.clips;
+    });
+    if (createdId) {
+      setSelectedClipId(createdId);
+    }
+  };
+
   const handleDeleteClip = (clipId: string) => {
     commitClips((prev) => prev.filter((clip) => clip.id !== clipId));
     setSelectedClipId((current) => (current === clipId ? null : current));
@@ -179,17 +195,22 @@ export function StudioEditorShell() {
   const handleSplitClip = (clipId: string, atSec: number) => {
     const target = clips.find((c) => c.id === clipId);
     if (!target) return;
-    const splitPoint = Math.max(target.startSec + 0.25, Math.min(target.startSec + target.durationSec - 0.25, atSec));
+    const snappedAt = snapToGrid(atSec, TIMELINE_SNAP_SEC);
+    const splitPoint = Math.max(
+      target.startSec + MIN_CLIP_DURATION,
+      Math.min(target.startSec + target.durationSec - MIN_CLIP_DURATION, snappedAt)
+    );
     const firstDur = Number((splitPoint - target.startSec).toFixed(2));
     const secondDur = Number((target.startSec + target.durationSec - splitPoint).toFixed(2));
-    if (firstDur < 0.25 || secondDur < 0.25) return;
+    if (firstDur < MIN_CLIP_DURATION || secondDur < MIN_CLIP_DURATION) return;
 
     const firstClip: TimelineClip = { ...target, durationSec: firstDur };
     const secondClip: TimelineClip = {
       ...target,
       id: `${target.id}-part-${Date.now()}`,
-      startSec: splitPoint,
+      startSec: Number(splitPoint.toFixed(2)),
       durationSec: secondDur,
+      properties: { ...target.properties },
     };
 
     commitClips((prev) => prev.flatMap((c) => (c.id === clipId ? [firstClip, secondClip] : [c])));
@@ -465,6 +486,7 @@ export function StudioEditorShell() {
               onSelectClip={setSelectedClipId}
               onUpdateClip={handleUpdateClipTiming}
               onReorderClip={handleReorderClip}
+              onDuplicateClip={handleDuplicateClip}
               onDeleteClip={handleDeleteClip}
               onSplitClip={handleSplitClip}
               totalDurationSec={totalDurationSec}

@@ -1251,7 +1251,13 @@
       },
       "moveEarlier": "Déplacer le clip plus tôt",
       "moveLater": "Déplacer le clip plus tard",
-      "snapHint": "Magnétisme : {step}"
+      "snapHint": "Magnétisme : {step}",
+      "trimLeftAria": "Rogner le début du clip",
+      "trimRightAria": "Rogner la fin du clip",
+      "duplicate": "Dupliquer",
+      "duplicateTooltip": "Dupliquer le clip sélectionné (Ctrl/Cmd+D)",
+      "delete": "Supprimer",
+      "deleteTooltip": "Supprimer le clip sélectionné (Suppr / Retour)"
     },
     "properties": {
       "title": "Properties",

@@ -1327,7 +1327,13 @@
       },
       "moveEarlier": "Chuyển clip lên trước",
       "moveLater": "Chuyển clip ra sau",
-      "snapHint": "Bám lưới: {step}"
+      "snapHint": "Bám lưới: {step}",
+      "trimLeftAria": "Cắt đầu clip",
+      "trimRightAria": "Cắt cuối clip",
+      "duplicate": "Nhân bản",
+      "duplicateTooltip": "Nhân bản clip đang chọn (Ctrl/Cmd+D)",
+      "delete": "Xóa",
+      "deleteTooltip": "Xóa clip đang chọn (Delete / Backspace)"
     },
     "properties": {
       "title": "Thuộc tính",

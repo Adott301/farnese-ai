@@ -13,8 +13,11 @@ export interface TimelineTrack {
   role: TrackType;
 }
 
-/** Snap-to-grid interval for timeline drag-to-move (0.25s = quarter-second precision). */
+/** Snap-to-grid interval for timeline drag-to-move and trim (0.25s = quarter-second precision). */
 export const TIMELINE_SNAP_SEC = 0.25;
+
+/** Minimum allowed duration for any timeline clip after trim or split. */
+export const MIN_CLIP_DURATION = 0.25;
 
 /** Bounded undo/redo stack depth for timeline edits. */
 export const TIMELINE_MAX_HISTORY = 30;
@@ -120,6 +123,120 @@ export function reorderClipInTrack(
   });
 
   return clips.map((clip) => updatedById.get(clip.id) ?? clip);
+}
+
+/**
+ * Computes snapped, non-overlapping trim bounds for a clip's left or right edge.
+ * - Left edge keeps the right edge fixed and clamps to [prevEnd, end - MIN_CLIP_DURATION].
+ * - Right edge keeps startSec fixed and clamps to [start + MIN_CLIP_DURATION, nextStart].
+ */
+export function computeTrimBounds(
+  clips: TimelineClip[],
+  clipId: string,
+  edge: 'left' | 'right',
+  initialStart: number,
+  initialDuration: number,
+  deltaSec: number,
+  totalDurationSec: number
+): { startSec: number; durationSec: number } {
+  const target = clips.find((c) => c.id === clipId);
+  if (!target) {
+    return { startSec: initialStart, durationSec: initialDuration };
+  }
+
+  const others = clips
+    .filter((c) => c.track === target.track && c.id !== clipId)
+    .sort((a, b) => a.startSec - b.startSec);
+
+  const initialEnd = initialStart + initialDuration;
+
+  if (edge === 'left') {
+    const prevEnd = others
+      .filter((c) => c.startSec + c.durationSec <= initialStart + 0.001)
+      .reduce((max, c) => Math.max(max, c.startSec + c.durationSec), 0);
+    const minStart = Math.max(0, prevEnd);
+    const maxStart = Math.max(minStart, initialEnd - MIN_CLIP_DURATION);
+    const nextStart = Math.max(
+      minStart,
+      Math.min(maxStart, snapToGrid(initialStart + deltaSec, TIMELINE_SNAP_SEC))
+    );
+    return {
+      startSec: Number(nextStart.toFixed(2)),
+      durationSec: Number(Math.max(MIN_CLIP_DURATION, initialEnd - nextStart).toFixed(2)),
+    };
+  }
+
+  const nextNeighborStart = others
+    .filter((c) => c.startSec >= initialEnd - 0.001)
+    .reduce((min, c) => Math.min(min, c.startSec), totalDurationSec);
+  const maxEnd = Math.min(totalDurationSec, nextNeighborStart);
+  const minEnd = Math.min(maxEnd, initialStart + MIN_CLIP_DURATION);
+  const nextEnd = Math.max(
+    minEnd,
+    Math.min(maxEnd, snapToGrid(initialEnd + deltaSec, TIMELINE_SNAP_SEC))
+  );
+  return {
+    startSec: initialStart,
+    durationSec: Number(Math.max(MIN_CLIP_DURATION, nextEnd - initialStart).toFixed(2)),
+  };
+}
+
+/**
+ * Duplicates a clip immediately after it on the same track without overlapping neighbors.
+ * If the immediate gap is too small, places the duplicate at the end of that track.
+ */
+export function duplicateClipInTrack(
+  clips: TimelineClip[],
+  clipId: string,
+  totalDurationSec: number
+): { clips: TimelineClip[]; newClipId: string | null } {
+  const source = clips.find((c) => c.id === clipId);
+  if (!source) return { clips, newClipId: null };
+
+  const sameTrack = clips
+    .filter((c) => c.track === source.track)
+    .sort((a, b) => a.startSec - b.startSec || (a.order ?? 0) - (b.order ?? 0));
+
+  const sourceEnd = snapToGrid(source.startSec + source.durationSec, TIMELINE_SNAP_SEC);
+  const nextNeighbor = sameTrack.find(
+    (c) => c.id !== source.id && c.startSec >= source.startSec + source.durationSec - 0.001
+  );
+
+  const trackEnd = sameTrack.reduce(
+    (max, c) => Math.max(max, c.startSec + c.durationSec),
+    0
+  );
+
+  const fitsAfterSource =
+    !nextNeighbor || nextNeighbor.startSec - sourceEnd >= source.durationSec - 0.001;
+  const rawStart = fitsAfterSource ? sourceEnd : snapToGrid(trackEnd, TIMELINE_SNAP_SEC);
+  const maxStart = Math.max(0, totalDurationSec);
+  const nextStart = Math.min(rawStart, maxStart);
+
+  const newClipId = `${source.id}-copy-${Date.now()}`;
+  const clone: TimelineClip = {
+    ...source,
+    id: newClipId,
+    trackId: source.trackId ?? source.track,
+    type: source.type ?? getClipCategory(source.track),
+    startSec: Number(nextStart.toFixed(2)),
+    properties: { ...source.properties },
+  };
+
+  const nextAll = [...clips, clone];
+  // Keep explicit order values sequential within the affected track
+  const orderedIds = nextAll
+    .filter((c) => c.track === source.track)
+    .sort((a, b) => a.startSec - b.startSec)
+    .map((c) => c.id);
+  const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+
+  return {
+    clips: nextAll.map((c) =>
+      orderMap.has(c.id) ? { ...c, order: orderMap.get(c.id) } : c
+    ),
+    newClipId,
+  };
 }
 
 /**

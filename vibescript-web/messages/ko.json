@@ -1063,7 +1063,13 @@
       },
       "moveEarlier": "클립 앞으로 이동",
       "moveLater": "클립 뒤로 이동",
-      "snapHint": "스냅: {step}"
+      "snapHint": "스냅: {step}",
+      "trimLeftAria": "클립 시작 자르기",
+      "trimRightAria": "클립 끝 자르기",
+      "duplicate": "복제",
+      "duplicateTooltip": "선택한 클립 복제 (Ctrl/Cmd+D)",
+      "delete": "삭제",
+      "deleteTooltip": "선택한 클립 삭제 (Delete / Backspace)"
     },
     "properties": {
       "title": "Properties",

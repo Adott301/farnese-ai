@@ -1327,7 +1327,13 @@
       },
       "moveEarlier": "Move clip earlier",
       "moveLater": "Move clip later",
-      "snapHint": "Snap: {step}"
+      "snapHint": "Snap: {step}",
+      "trimLeftAria": "Trim clip start",
+      "trimRightAria": "Trim clip end",
+      "duplicate": "Duplicate",
+      "duplicateTooltip": "Duplicate selected clip (Ctrl/Cmd+D)",
+      "delete": "Delete",
+      "deleteTooltip": "Delete selected clip (Delete / Backspace)"
     },
     "properties": {
       "title": "Properties",

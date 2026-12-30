@@ -1063,7 +1063,13 @@
       },
       "moveEarlier": "向前移动片段",
       "moveLater": "向后移动片段",
-      "snapHint": "吸附：{step}"
+      "snapHint": "吸附：{step}",
+      "trimLeftAria": "裁剪片段开头",
+      "trimRightAria": "裁剪片段结尾",
+      "duplicate": "复制",
+      "duplicateTooltip": "复制所选片段 (Ctrl/Cmd+D)",
+      "delete": "删除",
+      "deleteTooltip": "删除所选片段 (Delete / Backspace)"
     },
     "properties": {
       "title": "Properties",

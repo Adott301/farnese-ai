@@ -1,11 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Film, Mic, Music, Type, Scissors, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Film, Mic, Music, Type, Scissors, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Trash2, Copy } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   clampClipStart,
+  computeTrimBounds,
+  MIN_CLIP_DURATION,
   TIMELINE_SNAP_SEC,
   type TimelineClip,
   type TrackType,
@@ -17,6 +19,7 @@ interface TimelineProps {
   onSelectClip: (clipId: string) => void;
   onUpdateClip: (clipId: string, patch: Pick<TimelineClip, 'startSec' | 'durationSec'>) => void;
   onReorderClip?: (clipId: string, direction: 'left' | 'right') => void;
+  onDuplicateClip?: (clipId: string) => void;
   onDeleteClip: (clipId: string) => void;
   onSplitClip: (clipId: string, atSec: number) => void;
   totalDurationSec?: number;
@@ -64,14 +67,20 @@ function AudioWaveformSvg({ seed }: { seed: string }) {
 
 function TimelineBlock({
   clip,
+  allClips,
   selected,
   totalDurationSec,
+  trimLeftLabel,
+  trimRightLabel,
   onSelect,
   onUpdate,
 }: {
   clip: TimelineClip;
+  allClips: TimelineClip[];
   selected: boolean;
   totalDurationSec: number;
+  trimLeftLabel: string;
+  trimRightLabel: string;
   onSelect: () => void;
   onUpdate: TimelineProps['onUpdateClip'];
 }) {
@@ -83,12 +92,22 @@ function TimelineBlock({
     moved: boolean;
   } | null>(null);
   const [dragStartSec, setDragStartSec] = useState<number | null>(null);
+  const [trimPreview, setTrimPreview] = useState<{ startSec: number; durationSec: number } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const resizeRef = useRef<{ edge: 'left' | 'right'; pointerX: number; start: number; duration: number; width: number } | null>(null);
+  const resizeRef = useRef<{
+    pointerId: number;
+    edge: 'left' | 'right';
+    pointerX: number;
+    start: number;
+    duration: number;
+    width: number;
+    moved: boolean;
+  } | null>(null);
 
-  const effectiveStart = dragStartSec ?? clip.startSec;
+  const effectiveStart = trimPreview?.startSec ?? dragStartSec ?? clip.startSec;
+  const effectiveDuration = trimPreview?.durationSec ?? clip.durationSec;
   const leftPct = (effectiveStart / totalDurationSec) * 100;
-  const widthPct = (clip.durationSec / totalDurationSec) * 100;
+  const widthPct = (effectiveDuration / totalDurationSec) * 100;
   const isAudioTrack = clip.track === 'voice' || clip.track === 'music';
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -160,40 +179,82 @@ function TimelineBlock({
     event.stopPropagation();
     const track = event.currentTarget.parentElement?.parentElement;
     if (!track) return;
+    const width = track.getBoundingClientRect().width;
+    if (width <= 0) return;
+
     resizeRef.current = {
+      pointerId: event.pointerId,
       edge,
       pointerX: event.clientX,
       start: clip.startSec,
       duration: clip.durationSec,
-      width: track.getBoundingClientRect().width,
+      width,
+      moved: false,
     };
     event.currentTarget.setPointerCapture(event.pointerId);
+    setTrimPreview({ startSec: clip.startSec, durationSec: clip.durationSec });
     onSelect();
   };
 
   const resize = (event: React.PointerEvent<HTMLDivElement>) => {
     const initial = resizeRef.current;
-    if (!initial || initial.width <= 0) return;
-    const deltaSec = ((event.clientX - initial.pointerX) / initial.width) * totalDurationSec;
-    const minimum = 0.25;
-    if (initial.edge === 'left') {
-      const end = initial.start + initial.duration;
-      const nextStart = Math.max(0, Math.min(end - minimum, initial.start + deltaSec));
-      onUpdate(clip.id, { startSec: nextStart, durationSec: end - nextStart });
-    } else {
-      const nextDuration = Math.max(minimum, Math.min(totalDurationSec - initial.start, initial.duration + deltaSec));
-      onUpdate(clip.id, { startSec: initial.start, durationSec: nextDuration });
-    }
+    if (!initial || initial.pointerId !== event.pointerId || initial.width <= 0) return;
+    event.stopPropagation();
+    const deltaPx = event.clientX - initial.pointerX;
+    if (Math.abs(deltaPx) > 1) initial.moved = true;
+    const deltaSec = (deltaPx / initial.width) * totalDurationSec;
+    const bounds = computeTrimBounds(
+      allClips,
+      clip.id,
+      initial.edge,
+      initial.start,
+      initial.duration,
+      deltaSec,
+      totalDurationSec
+    );
+    setTrimPreview(bounds);
   };
 
-  const finishResize = () => { resizeRef.current = null; };
+  const finishResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const initial = resizeRef.current;
+    if (!initial || initial.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    resizeRef.current = null;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // ignore release errors
+    }
+
+    const deltaSec = ((event.clientX - initial.pointerX) / initial.width) * totalDurationSec;
+    const bounds = computeTrimBounds(
+      allClips,
+      clip.id,
+      initial.edge,
+      initial.start,
+      initial.duration,
+      deltaSec,
+      totalDurationSec
+    );
+    setTrimPreview(null);
+
+    if (
+      initial.moved &&
+      (Math.abs(bounds.startSec - clip.startSec) >= 0.001 ||
+        Math.abs(bounds.durationSec - clip.durationSec) >= 0.001)
+    ) {
+      onUpdate(clip.id, bounds);
+    }
+  };
 
   return (
     <div
       data-draggable-id={clip.id}
       role="button"
       tabIndex={0}
-      aria-label={`${clip.label}, ${effectiveStart.toFixed(2)}s - ${(effectiveStart + clip.durationSec).toFixed(2)}s`}
+      aria-label={`${clip.label}, ${effectiveStart.toFixed(2)}s - ${(effectiveStart + effectiveDuration).toFixed(2)}s`}
       onClick={onSelect}
       onPointerDown={startDrag}
       onPointerMove={handleDragMove}
@@ -207,9 +268,9 @@ function TimelineBlock({
         width: `${widthPct}%`,
         touchAction: 'none',
       }}
-      className={`absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium select-none cursor-grab active:cursor-grabbing transition-shadow ${clip.accentClass} ${
+      className={`group absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium select-none cursor-grab active:cursor-grabbing transition-shadow ${clip.accentClass} ${
         selected ? 'ring-2 ring-pink-600 dark:ring-pink-400 shadow-md z-10' : 'hover:brightness-95 dark:hover:brightness-110'
-      } ${isDragging ? 'opacity-85 z-20 shadow-lg' : ''}`}
+      } ${isDragging || trimPreview ? 'opacity-85 z-20 shadow-lg' : ''}`}
     >
       <div
         role="presentation"
@@ -217,8 +278,12 @@ function TimelineBlock({
         onPointerMove={resize}
         onPointerUp={finishResize}
         onPointerCancel={finishResize}
-        className="absolute left-0 top-0 bottom-0 z-20 w-2 cursor-ew-resize rounded-l-lg hover:bg-pink-500/40"
-        aria-label="Resize clip start"
+        style={{ touchAction: 'none' }}
+        className={`absolute left-0 top-0 bottom-0 z-20 w-2.5 cursor-ew-resize rounded-l-lg bg-pink-600/20 hover:bg-pink-500/50 transition-opacity ${
+          selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        }`}
+        aria-label={trimLeftLabel}
+        title={trimLeftLabel}
       />
       <span className="relative z-10 block w-full truncate leading-tight pointer-events-none">
         {clip.label}
@@ -230,8 +295,12 @@ function TimelineBlock({
         onPointerMove={resize}
         onPointerUp={finishResize}
         onPointerCancel={finishResize}
-        className="absolute right-0 top-0 bottom-0 z-20 w-2 cursor-ew-resize rounded-r-lg hover:bg-pink-500/40"
-        aria-label="Resize clip end"
+        style={{ touchAction: 'none' }}
+        className={`absolute right-0 top-0 bottom-0 z-20 w-2.5 cursor-ew-resize rounded-r-lg bg-pink-600/20 hover:bg-pink-500/50 transition-opacity ${
+          selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        }`}
+        aria-label={trimRightLabel}
+        title={trimRightLabel}
       />
     </div>
   );
@@ -243,6 +312,7 @@ export function Timeline({
   onSelectClip,
   onUpdateClip,
   onReorderClip,
+  onDuplicateClip,
   onDeleteClip,
   onSplitClip,
   totalDurationSec = 30,
@@ -267,21 +337,42 @@ export function Timeline({
   const canMoveRight = Boolean(onReorderClip && selectedTrackIdx >= 0 && selectedTrackIdx < sameTrackClips.length - 1);
   const canSplit = Boolean(
     selectedClip &&
-      currentTimeSec > selectedClip.startSec + 0.25 &&
-      currentTimeSec < selectedClip.startSec + selectedClip.durationSec - 0.25
+      currentTimeSec >= selectedClip.startSec + MIN_CLIP_DURATION &&
+      currentTimeSec <= selectedClip.startSec + selectedClip.durationSec - MIN_CLIP_DURATION
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Delete' || !selectedClipId) return;
       const target = event.target as HTMLElement | null;
       if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) return;
-      event.preventDefault();
-      onDeleteClip(selectedClipId);
+
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedClipId) {
+        event.preventDefault();
+        onDeleteClip(selectedClipId);
+        return;
+      }
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd' && selectedClipId && onDuplicateClip) {
+        event.preventDefault();
+        onDuplicateClip(selectedClipId);
+        return;
+      }
+
+      if (
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === 's' &&
+        selectedClip &&
+        canSplit
+      ) {
+        event.preventDefault();
+        onSplitClip(selectedClip.id, currentTimeSec);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedClipId, onDeleteClip]);
+  }, [selectedClipId, selectedClip, canSplit, currentTimeSec, onDeleteClip, onDuplicateClip, onSplitClip]);
 
   const seekFromClientX = (clientX: number) => {
     if (!rulerRef.current) return;
@@ -319,6 +410,32 @@ export function Timeline({
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
+
+          {onDuplicateClip && (
+            <button
+              type="button"
+              disabled={!selectedClipId}
+              onClick={() => selectedClipId && onDuplicateClip(selectedClipId)}
+              aria-label={t('duplicate')}
+              title={t('duplicateTooltip')}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <Copy className="size-3.5" />
+              <span className="hidden lg:inline">{t('duplicate')}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            disabled={!selectedClipId}
+            onClick={() => selectedClipId && onDeleteClip(selectedClipId)}
+            aria-label={t('delete')}
+            title={t('deleteTooltip')}
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-red-600 dark:text-red-400 shadow-2xs transition-colors hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <Trash2 className="size-3.5" />
+            <span className="hidden lg:inline">{t('delete')}</span>
+          </button>
 
           {onReorderClip && (
             <div className="inline-flex items-center gap-1 border-l border-border/70 pl-2">
@@ -452,8 +569,11 @@ export function Timeline({
                         <TimelineBlock
                           key={clip.id}
                           clip={clip}
+                          allClips={clips}
                           selected={clip.id === selectedClipId}
                           totalDurationSec={totalDurationSec}
+                          trimLeftLabel={t('trimLeftAria')}
+                          trimRightLabel={t('trimRightAria')}
                           onSelect={() => onSelectClip(clip.id)}
                           onUpdate={onUpdateClip}
                         />

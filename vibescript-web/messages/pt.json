@@ -1063,7 +1063,13 @@
       },
       "moveEarlier": "Mover clipe antes",
       "moveLater": "Mover clipe depois",
-      "snapHint": "Ajuste: {step}"
+      "snapHint": "Ajuste: {step}",
+      "trimLeftAria": "Aparar início do clipe",
+      "trimRightAria": "Aparar fim do clipe",
+      "duplicate": "Duplicar",
+      "duplicateTooltip": "Duplicar clipe selecionado (Ctrl/Cmd+D)",
+      "delete": "Excluir",
+      "deleteTooltip": "Excluir clipe selecionado (Delete / Backspace)"
     },
     "properties": {
       "title": "Properties",
