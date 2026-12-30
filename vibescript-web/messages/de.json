@@ -1248,7 +1248,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "Clip nach vorne verschieben",
+      "moveLater": "Clip nach hinten verschieben",
+      "snapHint": "Raster: {step}"
     },
     "properties": {
       "title": "Properties",

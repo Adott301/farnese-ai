@@ -1060,7 +1060,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "Mover clipe antes",
+      "moveLater": "Mover clipe depois",
+      "snapHint": "Ajuste: {step}"
     },
     "properties": {
       "title": "Properties",

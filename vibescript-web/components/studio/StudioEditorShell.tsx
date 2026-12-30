@@ -14,6 +14,8 @@ import { PropertiesPanel } from './PropertiesPanel';
 import { AIMagicForm, type AIMagicInput } from './AIMagicForm';
 import {
   INITIAL_PRO_CLIPS,
+  reorderClipInTrack,
+  TIMELINE_MAX_HISTORY,
   type EditorMode,
   type StudioAssetItem,
   type TimelineClip,
@@ -95,7 +97,7 @@ export function StudioEditorShell() {
   const commitClips = useCallback((updater: (prev: TimelineClip[]) => TimelineClip[]) => {
     setClips((prev) => {
       const next = updater(prev);
-      setHistoryPast((past) => [...past.slice(-29), prev]);
+      setHistoryPast((past) => [...past.slice(-(TIMELINE_MAX_HISTORY - 1)), prev]);
       setHistoryFuture([]);
       return next;
     });
@@ -106,7 +108,7 @@ export function StudioEditorShell() {
       if (past.length === 0) return past;
       const previous = past[past.length - 1];
       setClips((current) => {
-        setHistoryFuture((future) => [current, ...future]);
+        setHistoryFuture((future) => [current, ...future].slice(0, TIMELINE_MAX_HISTORY));
         return previous;
       });
       return past.slice(0, -1);
@@ -118,7 +120,7 @@ export function StudioEditorShell() {
       if (future.length === 0) return future;
       const nextState = future[0];
       setClips((current) => {
-        setHistoryPast((past) => [...past, current]);
+        setHistoryPast((past) => [...past.slice(-(TIMELINE_MAX_HISTORY - 1)), current]);
         return nextState;
       });
       return future.slice(1);
@@ -128,12 +130,18 @@ export function StudioEditorShell() {
   useEffect(() => {
     if (mode !== 'pro') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
       const target = event.target as HTMLElement | null;
       if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) return;
-      event.preventDefault();
-      if (event.shiftKey) handleRedo();
-      else handleUndo();
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) handleRedo();
+        else handleUndo();
+      } else if (key === 'y' && !event.shiftKey) {
+        event.preventDefault();
+        handleRedo();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
@@ -157,6 +165,10 @@ export function StudioEditorShell() {
     patch: Pick<TimelineClip, 'startSec' | 'durationSec'>
   ) => {
     commitClips((prev) => prev.map((clip) => (clip.id === clipId ? { ...clip, ...patch } : clip)));
+  };
+
+  const handleReorderClip = (clipId: string, direction: 'left' | 'right') => {
+    commitClips((prev) => reorderClipInTrack(prev, clipId, direction, totalDurationSec));
   };
 
   const handleDeleteClip = (clipId: string) => {
@@ -452,6 +464,7 @@ export function StudioEditorShell() {
               selectedClipId={selectedClipId}
               onSelectClip={setSelectedClipId}
               onUpdateClip={handleUpdateClipTiming}
+              onReorderClip={handleReorderClip}
               onDeleteClip={handleDeleteClip}
               onSplitClip={handleSplitClip}
               totalDurationSec={totalDurationSec}

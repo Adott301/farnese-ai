@@ -1060,7 +1060,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "클립 앞으로 이동",
+      "moveLater": "클립 뒤로 이동",
+      "snapHint": "스냅: {step}"
     },
     "properties": {
       "title": "Properties",

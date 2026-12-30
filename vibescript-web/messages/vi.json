@@ -1324,7 +1324,10 @@
         "voice": "Giọng đọc",
         "music": "Nhạc nền",
         "text": "Chữ"
-      }
+      },
+      "moveEarlier": "Chuyển clip lên trước",
+      "moveLater": "Chuyển clip ra sau",
+      "snapHint": "Bám lưới: {step}"
     },
     "properties": {
       "title": "Thuộc tính",

@@ -1248,7 +1248,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "Déplacer le clip plus tôt",
+      "moveLater": "Déplacer le clip plus tard",
+      "snapHint": "Magnétisme : {step}"
     },
     "properties": {
       "title": "Properties",

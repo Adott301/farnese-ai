@@ -1324,7 +1324,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "Move clip earlier",
+      "moveLater": "Move clip later",
+      "snapHint": "Snap: {step}"
     },
     "properties": {
       "title": "Properties",

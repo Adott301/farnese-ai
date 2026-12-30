@@ -1060,7 +1060,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "向前移动片段",
+      "moveLater": "向后移动片段",
+      "snapHint": "吸附：{step}"
     },
     "properties": {
       "title": "Properties",

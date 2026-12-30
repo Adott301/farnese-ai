@@ -4,6 +4,21 @@ export type ToolTabId = 'media' | 'text' | 'audio' | 'effects' | 'ai';
 
 export type TrackType = 'video' | 'voice' | 'music' | 'text';
 
+/** Normalized coarse track category for timeline compatibility and serialization. */
+export type TimelineTrackType = 'video' | 'audio' | 'text';
+
+export interface TimelineTrack {
+  id: TrackType;
+  type: TimelineTrackType;
+  role: TrackType;
+}
+
+/** Snap-to-grid interval for timeline drag-to-move (0.25s = quarter-second precision). */
+export const TIMELINE_SNAP_SEC = 0.25;
+
+/** Bounded undo/redo stack depth for timeline edits. */
+export const TIMELINE_MAX_HISTORY = 30;
+
 export interface ClipProperties {
   x: number;
   y: number;
@@ -15,9 +30,15 @@ export interface ClipProperties {
 export interface TimelineClip {
   id: string;
   track: TrackType;
+  /** Normalized track identifier (defaults to `track` for backward compatibility). */
+  trackId?: string;
+  /** Normalized coarse clip category (`video` | `audio` | `text`). */
+  type?: TimelineTrackType;
   label: string;
   startSec: number;
   durationSec: number;
+  /** Optional explicit ordering index within the same track. */
+  order?: number;
   accentClass: string;
   properties: ClipProperties;
   sourceUrl?: string;
@@ -36,10 +57,96 @@ export interface StudioAssetItem {
   properties?: Partial<ClipProperties>;
 }
 
+export function getClipCategory(track: TrackType): TimelineTrackType {
+  if (track === 'video') return 'video';
+  if (track === 'text') return 'text';
+  return 'audio';
+}
+
+export function snapToGrid(valueSec: number, gridSec: number = TIMELINE_SNAP_SEC): number {
+  if (gridSec <= 0) return valueSec;
+  return Number((Math.round(valueSec / gridSec) * gridSec).toFixed(2));
+}
+
+export function clampClipStart(
+  startSec: number,
+  durationSec: number,
+  totalDurationSec: number,
+  gridSec: number = TIMELINE_SNAP_SEC
+): number {
+  const maxStart = Math.max(0, totalDurationSec - durationSec);
+  const snapped = snapToGrid(startSec, gridSec);
+  return Math.max(0, Math.min(maxStart, snapped));
+}
+
+/**
+ * Reorders a clip one slot earlier/later within its own track, packing the two swapped
+ * clips' start positions cleanly so they never overlap or go negative.
+ */
+export function reorderClipInTrack(
+  clips: TimelineClip[],
+  clipId: string,
+  direction: 'left' | 'right',
+  totalDurationSec: number
+): TimelineClip[] {
+  const target = clips.find((c) => c.id === clipId);
+  if (!target) return clips;
+
+  const sameTrack = clips
+    .filter((c) => c.track === target.track)
+    .sort((a, b) => a.startSec - b.startSec || (a.order ?? 0) - (b.order ?? 0));
+
+  const idx = sameTrack.findIndex((c) => c.id === clipId);
+  const swapIdx = direction === 'left' ? idx - 1 : idx + 1;
+  if (idx < 0 || swapIdx < 0 || swapIdx >= sameTrack.length) return clips;
+
+  const reordered = [...sameTrack];
+  const [moved] = reordered.splice(idx, 1);
+  reordered.splice(swapIdx, 0, moved);
+
+  // Re-pack swapped track sequentially starting at the earliest clip's startSec
+  let cursor = Math.max(0, sameTrack[0].startSec);
+  const updatedById = new Map<string, TimelineClip>();
+  reordered.forEach((clip, orderIdx) => {
+    const startSec = clampClipStart(cursor, clip.durationSec, totalDurationSec, TIMELINE_SNAP_SEC);
+    updatedById.set(clip.id, {
+      ...clip,
+      trackId: clip.trackId ?? clip.track,
+      type: clip.type ?? getClipCategory(clip.track),
+      startSec,
+      order: orderIdx,
+    });
+    cursor = Number((startSec + clip.durationSec).toFixed(2));
+  });
+
+  return clips.map((clip) => updatedById.get(clip.id) ?? clip);
+}
+
+/**
+ * Preserves backward-compatible payload serialization for POST /api/Video/render-timeline.
+ */
+export function serializeVideoClipsForRender(clips: TimelineClip[]): Array<{
+  url: string;
+  durationSec: number;
+  startSec: number;
+}> {
+  return clips
+    .filter((c) => c.track === 'video' && Boolean(c.sourceUrl))
+    .sort((a, b) => a.startSec - b.startSec)
+    .map((c) => ({
+      url: c.sourceUrl as string,
+      durationSec: c.durationSec,
+      startSec: c.startSec,
+    }));
+}
+
 export const INITIAL_PRO_CLIPS: TimelineClip[] = [
   {
     id: 'clip-video-1',
     track: 'video',
+    trackId: 'video',
+    type: 'video',
+    order: 0,
     label: 'Intro Studio Scene.mp4',
     startSec: 0,
     durationSec: 11,
@@ -49,6 +156,9 @@ export const INITIAL_PRO_CLIPS: TimelineClip[] = [
   {
     id: 'clip-video-2',
     track: 'video',
+    trackId: 'video',
+    type: 'video',
+    order: 1,
     label: 'Podcast B-Roll.mp4',
     startSec: 11,
     durationSec: 12,
@@ -58,6 +168,9 @@ export const INITIAL_PRO_CLIPS: TimelineClip[] = [
   {
     id: 'clip-voice-1',
     track: 'voice',
+    trackId: 'voice',
+    type: 'audio',
+    order: 0,
     label: 'AI Voice-Over.mp3',
     startSec: 1,
     durationSec: 18,
@@ -67,6 +180,9 @@ export const INITIAL_PRO_CLIPS: TimelineClip[] = [
   {
     id: 'clip-music-1',
     track: 'music',
+    trackId: 'music',
+    type: 'audio',
+    order: 0,
     label: 'Lofi Chill Beat.wav',
     startSec: 0,
     durationSec: 25,
@@ -76,6 +192,9 @@ export const INITIAL_PRO_CLIPS: TimelineClip[] = [
   {
     id: 'clip-text-1',
     track: 'text',
+    trackId: 'text',
+    type: 'text',
+    order: 0,
     label: 'Subtitle: "Welcome to Farnese Studio"',
     startSec: 1.5,
     durationSec: 9,

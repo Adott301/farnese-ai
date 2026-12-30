@@ -1060,7 +1060,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "Сдвинуть клип раньше",
+      "moveLater": "Сдвинуть клип позже",
+      "snapHint": "Привязка: {step}"
     },
     "properties": {
       "title": "Properties",

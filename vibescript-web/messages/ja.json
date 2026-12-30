@@ -1060,7 +1060,10 @@
         "voice": "Voice",
         "music": "Music",
         "text": "Text"
-      }
+      },
+      "moveEarlier": "クリップを前へ移動",
+      "moveLater": "クリップを後ろへ移動",
+      "snapHint": "スナップ: {step}"
     },
     "properties": {
       "title": "Properties",

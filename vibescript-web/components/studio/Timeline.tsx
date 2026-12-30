@@ -1,18 +1,22 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { DndContext, PointerSensor, useDraggable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { restrictToHorizontalAxis } from '@dnd-kit/modifiers';
-import { Film, Mic, Music, Type, Scissors, ZoomIn, ZoomOut } from 'lucide-react';
+import { Film, Mic, Music, Type, Scissors, ZoomIn, ZoomOut, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { TimelineClip, TrackType } from './types';
+import {
+  clampClipStart,
+  TIMELINE_SNAP_SEC,
+  type TimelineClip,
+  type TrackType,
+} from './types';
 
 interface TimelineProps {
   clips: TimelineClip[];
   selectedClipId: string | null;
   onSelectClip: (clipId: string) => void;
   onUpdateClip: (clipId: string, patch: Pick<TimelineClip, 'startSec' | 'durationSec'>) => void;
+  onReorderClip?: (clipId: string, direction: 'left' | 'right') => void;
   onDeleteClip: (clipId: string) => void;
   onSplitClip: (clipId: string, atSec: number) => void;
   totalDurationSec?: number;
@@ -71,11 +75,85 @@ function TimelineBlock({
   onSelect: () => void;
   onUpdate: TimelineProps['onUpdateClip'];
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: clip.id });
+  const dragRef = useRef<{
+    pointerId: number;
+    pointerX: number;
+    initialStart: number;
+    width: number;
+    moved: boolean;
+  } | null>(null);
+  const [dragStartSec, setDragStartSec] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const resizeRef = useRef<{ edge: 'left' | 'right'; pointerX: number; start: number; duration: number; width: number } | null>(null);
-  const leftPct = (clip.startSec / totalDurationSec) * 100;
+
+  const effectiveStart = dragStartSec ?? clip.startSec;
+  const leftPct = (effectiveStart / totalDurationSec) * 100;
   const widthPct = (clip.durationSec / totalDurationSec) * 100;
   const isAudioTrack = clip.track === 'voice' || clip.track === 'music';
+
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    const track = event.currentTarget.parentElement;
+    if (!track) return;
+    const width = track.getBoundingClientRect().width;
+    if (width <= 0) return;
+
+    dragRef.current = {
+      pointerId: event.pointerId,
+      pointerX: event.clientX,
+      initialStart: clip.startSec,
+      width,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
+    setDragStartSec(clip.startSec);
+    onSelect();
+  };
+
+  const handleDragMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const initial = dragRef.current;
+    if (!initial || initial.pointerId !== event.pointerId) return;
+    const deltaPx = event.clientX - initial.pointerX;
+    if (Math.abs(deltaPx) > 2) {
+      initial.moved = true;
+    }
+    const deltaSec = (deltaPx / initial.width) * totalDurationSec;
+    const nextStart = clampClipStart(
+      initial.initialStart + deltaSec,
+      clip.durationSec,
+      totalDurationSec,
+      TIMELINE_SNAP_SEC
+    );
+    setDragStartSec(nextStart);
+  };
+
+  const finishDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const initial = dragRef.current;
+    if (!initial || initial.pointerId !== event.pointerId) return;
+    dragRef.current = null;
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // ignore release errors
+    }
+
+    const deltaSec = ((event.clientX - initial.pointerX) / initial.width) * totalDurationSec;
+    const nextStart = clampClipStart(
+      initial.initialStart + deltaSec,
+      clip.durationSec,
+      totalDurationSec,
+      TIMELINE_SNAP_SEC
+    );
+    setIsDragging(false);
+    setDragStartSec(null);
+
+    if (initial.moved && Math.abs(nextStart - clip.startSec) >= 0.001) {
+      onUpdate(clip.id, { startSec: nextStart, durationSec: clip.durationSec });
+    }
+  };
 
   const startResize = (edge: 'left' | 'right', event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
@@ -112,24 +190,26 @@ function TimelineBlock({
 
   return (
     <div
-      ref={setNodeRef}
       data-draggable-id={clip.id}
-      aria-label={`${clip.label}, ${clip.startSec.toFixed(1)}s - ${(clip.startSec + clip.durationSec).toFixed(1)}s`}
+      role="button"
+      tabIndex={0}
+      aria-label={`${clip.label}, ${effectiveStart.toFixed(2)}s - ${(effectiveStart + clip.durationSec).toFixed(2)}s`}
       onClick={onSelect}
+      onPointerDown={startDrag}
+      onPointerMove={handleDragMove}
+      onPointerUp={finishDrag}
+      onPointerCancel={finishDrag}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); }
       }}
-      {...attributes}
-      {...listeners}
       style={{
         left: `${leftPct}%`,
         width: `${widthPct}%`,
-        transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         touchAction: 'none',
       }}
-      className={`absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium cursor-grab active:cursor-grabbing transition-shadow ${clip.accentClass} ${
+      className={`absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium select-none cursor-grab active:cursor-grabbing transition-shadow ${clip.accentClass} ${
         selected ? 'ring-2 ring-pink-600 dark:ring-pink-400 shadow-md z-10' : 'hover:brightness-95 dark:hover:brightness-110'
-      } ${isDragging ? 'opacity-80 z-20' : ''}`}
+      } ${isDragging ? 'opacity-85 z-20 shadow-lg' : ''}`}
     >
       <div
         role="presentation"
@@ -162,6 +242,7 @@ export function Timeline({
   selectedClipId,
   onSelectClip,
   onUpdateClip,
+  onReorderClip,
   onDeleteClip,
   onSplitClip,
   totalDurationSec = 30,
@@ -173,10 +254,17 @@ export function Timeline({
   const [isScrubbing, setIsScrubbing] = useState(false);
 
   const ticks = [0, 5, 10, 15, 20, 25, 30].filter((sec) => sec <= totalDurationSec);
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
   const rulerRef = useRef<HTMLDivElement>(null);
 
   const selectedClip = clips.find((c) => c.id === selectedClipId) || null;
+  const sameTrackClips = selectedClip
+    ? clips
+        .filter((c) => c.track === selectedClip.track)
+        .sort((a, b) => a.startSec - b.startSec || (a.order ?? 0) - (b.order ?? 0))
+    : [];
+  const selectedTrackIdx = selectedClip ? sameTrackClips.findIndex((c) => c.id === selectedClip.id) : -1;
+  const canMoveLeft = Boolean(onReorderClip && selectedTrackIdx > 0);
+  const canMoveRight = Boolean(onReorderClip && selectedTrackIdx >= 0 && selectedTrackIdx < sameTrackClips.length - 1);
   const canSplit = Boolean(
     selectedClip &&
       currentTimeSec > selectedClip.startSec + 0.25 &&
@@ -194,17 +282,6 @@ export function Timeline({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedClipId, onDeleteClip]);
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    if (!event.active || event.delta.x === 0) return;
-    const clip = clips.find((item) => item.id === String(event.active.id));
-    const block = document.querySelector(`[data-draggable-id="${event.active.id}"]`);
-    const track = block?.parentElement;
-    const width = track?.getBoundingClientRect().width ?? 0;
-    if (!clip || width <= 0) return;
-    const startSec = Math.max(0, Math.min(totalDurationSec - clip.durationSec, clip.startSec + (event.delta.x / width) * totalDurationSec));
-    onUpdateClip(clip.id, { startSec, durationSec: clip.durationSec });
-  };
 
   const seekFromClientX = (clientX: number) => {
     if (!rulerRef.current) return;
@@ -242,6 +319,35 @@ export function Timeline({
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
+
+          {onReorderClip && (
+            <div className="inline-flex items-center gap-1 border-l border-border/70 pl-2">
+              <button
+                type="button"
+                disabled={!canMoveLeft}
+                onClick={() => selectedClip && onReorderClip(selectedClip.id, 'left')}
+                aria-label={t('moveEarlier')}
+                title={t('moveEarlier')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronLeft className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={!canMoveRight}
+                onClick={() => selectedClip && onReorderClip(selectedClip.id, 'right')}
+                aria-label={t('moveLater')}
+                title={t('moveLater')}
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <ChevronRight className="size-3.5" />
+              </button>
+            </div>
+          )}
+
+          <span className="hidden md:inline text-[10px] font-mono text-muted-foreground pl-1">
+            {t('snapHint', { step: `${TIMELINE_SNAP_SEC}s` })}
+          </span>
         </div>
 
         <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -316,8 +422,7 @@ export function Timeline({
           </div>
 
           {/* Tracks & Playhead */}
-          <DndContext sensors={sensors} modifiers={[restrictToHorizontalAxis]} onDragEnd={handleDragEnd}>
-            <div className="relative divide-y divide-border/70">
+          <div className="relative divide-y divide-border/70">
               {/* Continuous high-contrast Playhead */}
               <div
                 style={{ left: `calc(7rem + ${playheadPct}% - ${(playheadPct / 100) * 7}rem)` }}
@@ -342,6 +447,7 @@ export function Timeline({
                   <div className="flex-1 relative h-13">
                     {clips
                       .filter((clip) => clip.track === id)
+                      .sort((a, b) => a.startSec - b.startSec || (a.order ?? 0) - (b.order ?? 0))
                       .map((clip) => (
                         <TimelineBlock
                           key={clip.id}
@@ -355,8 +461,7 @@ export function Timeline({
                   </div>
                 </div>
               ))}
-            </div>
-          </DndContext>
+          </div>
         </div>
       </div>
     </div>
