@@ -7,6 +7,9 @@ export const MOCK_ADMIN_SESSION = {
     email: 'admin@farnese.test',
     role: 'Admin',
     hasAcceptedTerms: true,
+    surveyCompleted: true,
+    onboardingCompleted: true,
+    useCase: 'Administration',
     credits: 999,
   },
   accessToken: 'mock-admin-jwt-token',
@@ -92,19 +95,31 @@ export const MOCK_AUDIT_LOGS = [
 ];
 
 /**
- * Sets up deterministic route mocks for NextAuth session and Admin backend APIs.
- * Note: Because `proxy.ts` enforces server-side NextAuth JWT verification on `/admin`,
- * provide a valid Admin storageState (e.g. PLAYWRIGHT_ADMIN_STORAGE_STATE) when running
- * authenticated Admin specs against a live Next.js server.
+ * Sets up deterministic, case-insensitive route mocks for NextAuth session and
+ * Admin backend APIs. Register BEFORE calling page.goto().
  */
 export async function mockAdminApis(page: Page) {
   const recordedRequests = {
     users: [] as string[],
     exports: [] as string[],
     auditLogs: [] as string[],
+    unhandledApi: [] as string[],
   };
 
-  await page.route('**/api/auth/session', async (route) => {
+  // Fallback for any unexpected backend API call on port 5167 so it never triggers a 401 redirect.
+  // Registered FIRST because Playwright evaluates routes in LIFO order.
+  await page.route(/^https?:\/\/(?:localhost|127\.0\.0\.1):5167\/api\//i, async (route) => {
+    const url = route.request().url();
+    recordedRequests.unhandledApi.push(url);
+    console.warn(`[mockAdmin] Unhandled backend API request mocked with 200: ${url}`);
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({}),
+    });
+  });
+
+  await page.route(/\/api\/auth\/session\/?(?:$|\?)/i, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -112,7 +127,7 @@ export async function mockAdminApis(page: Page) {
     });
   });
 
-  await page.route('**/api/Auth/me', async (route) => {
+  await page.route(/\/api\/auth\/me\/?(?:$|\?)/i, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -122,11 +137,14 @@ export async function mockAdminApis(page: Page) {
         fullName: MOCK_ADMIN_SESSION.user.name,
         role: MOCK_ADMIN_SESSION.user.role,
         credits: MOCK_ADMIN_SESSION.user.credits,
+        hasAcceptedTerms: true,
+        surveyCompleted: true,
+        onboardingCompleted: true,
       }),
     });
   });
 
-  await page.route('**/api/admin/stats', async (route) => {
+  await page.route(/\/api\/admin\/stats\/?(?:$|\?)/i, async (route) => {
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
@@ -134,7 +152,7 @@ export async function mockAdminApis(page: Page) {
     });
   });
 
-  await page.route('**/api/admin/users/export**', async (route) => {
+  await page.route(/\/api\/admin\/users\/export\/?(?:$|\?)/i, async (route) => {
     recordedRequests.exports.push(route.request().url());
     const csv =
       '\uFEFFId,Email,FullName,Role,Credits,IsLocked,CreatedAt,LastLoginDate,SurveyCompleted,OnboardingCompleted\n' +
@@ -149,7 +167,23 @@ export async function mockAdminApis(page: Page) {
     });
   });
 
-  await page.route('**/api/admin/users?**', async (route) => {
+  await page.route(/\/api\/admin\/users\/[^/?]+\/?(?:$|\?)/i, async (route) => {
+    const url = route.request().url();
+    if (/\/export|\/role|\/lock|\/unlock/i.test(url)) {
+      await route.fallback();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        ...MOCK_USERS[0],
+        recentActivities: [],
+      }),
+    });
+  });
+
+  await page.route(/\/api\/admin\/users\/?(?:$|\?)/i, async (route) => {
     const url = route.request().url();
     recordedRequests.users.push(url);
     const parsed = new URL(url);
@@ -183,7 +217,7 @@ export async function mockAdminApis(page: Page) {
     });
   });
 
-  await page.route('**/api/admin/audit-logs**', async (route) => {
+  await page.route(/\/api\/admin\/audit-logs\/?(?:$|\?)/i, async (route) => {
     const url = route.request().url();
     recordedRequests.auditLogs.push(url);
     const parsed = new URL(url);
@@ -214,22 +248,6 @@ export async function mockAdminApis(page: Page) {
         page: pageNum,
         pageSize,
         totalPages: Math.max(1, Math.ceil(items.length / pageSize)),
-      }),
-    });
-  });
-
-  await page.route('**/api/admin/users/*', async (route) => {
-    const url = route.request().url();
-    if (url.includes('/export') || url.includes('/role') || url.includes('/lock') || url.includes('/unlock')) {
-      await route.fallback();
-      return;
-    }
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        ...MOCK_USERS[0],
-        recentActivities: [],
       }),
     });
   });

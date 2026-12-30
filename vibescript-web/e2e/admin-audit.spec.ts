@@ -1,35 +1,44 @@
 import { test, expect } from '@playwright/test';
 import { mockAdminApis } from './helpers/mockAdmin';
+import { requireAuthStorageState } from './helpers/requireAuth';
 
 test.describe('Admin Audit Log tab (mocked API)', () => {
   test('renders audit headers, rows, action filter, date inputs, and pagination', async ({ page }) => {
+    requireAuthStorageState();
     const recorded = await mockAdminApis(page);
 
     await page.goto('/en/admin');
     await page.getByRole('tab', { name: 'Audit Log' }).click();
 
+    const main = page.getByRole('main');
+    const table = main.getByRole('table');
+
     // Table headers
-    await expect(page.getByRole('columnheader', { name: 'Timestamp' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Admin' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Action' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Target / Summary' })).toBeVisible();
-    await expect(page.getByRole('columnheader', { name: 'Details' })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Timestamp', exact: true })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Admin', exact: true })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Action', exact: true })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Target / Summary', exact: true })).toBeVisible();
+    await expect(table.getByRole('columnheader', { name: 'Details', exact: true })).toBeVisible();
 
     // Rows
-    await expect(page.getByText('alice@farnese.test (Free → Premium)')).toBeVisible();
-    await expect(page.getByText('1 rows exported')).toBeVisible();
+    await expect(table.getByText('alice@farnese.test (Free → Premium)')).toBeVisible();
+    await expect(table.getByText('1 rows exported')).toBeVisible();
 
     // Controls: date inputs, action filter, pagination
-    await expect(page.getByLabel('From')).toBeVisible();
-    await expect(page.getByLabel('To')).toBeVisible();
-    await expect(page.getByText('Showing 1–2 of 2')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await expect(main.getByLabel('From', { exact: true })).toBeVisible();
+    await expect(main.getByLabel('To', { exact: true })).toBeVisible();
+    await expect(main.getByText('Showing 1–2 of 2')).toBeVisible();
+    await expect(main.getByRole('button', { name: 'Previous', exact: true })).toBeDisabled();
+    await expect(main.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
 
     // Action type filter triggers filtered API call
-    await page.getByRole('combobox').nth(0).selectOption('ADMIN_EXPORT_USERS');
-    await page.waitForLoadState('networkidle');
+    const responsePromise = page.waitForResponse((res) =>
+      /\/api\/admin\/audit-logs/i.test(res.url()) &&
+      res.url().includes('actionType=ADMIN_EXPORT_USERS')
+    );
+    await main.getByRole('combobox').nth(0).selectOption('ADMIN_EXPORT_USERS');
+    await responsePromise;
     expect(recorded.auditLogs.some((url) => url.includes('actionType=ADMIN_EXPORT_USERS'))).toBe(true);
-    await expect(page.getByText('1 rows exported')).toBeVisible();
+    await expect(table.getByText('1 rows exported')).toBeVisible();
   });
 });

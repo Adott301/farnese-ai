@@ -1,10 +1,23 @@
+import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+
+const authStorageState = path.resolve(
+  process.cwd(),
+  process.env.PLAYWRIGHT_STORAGE_STATE || 'e2e/.auth/admin.json'
+);
 
 /**
  * Playwright E2E configuration for vibescript-web.
+ *
+ * Projects:
+ *   - auth-setup:    manual one-time login to create e2e/.auth/admin.json (gitignored)
+ *   - chromium:      unauthenticated smoke tests (auth-guard.spec.ts)
+ *   - chromium-auth: authenticated tests using storageState (admin-*.spec.ts, chat-*.spec.ts)
+ *
  * Run against an already running frontend server (default: http://localhost:3000):
- *   npm run test:e2e
- *   npm run test:e2e:ui
+ *   npx playwright test --project=auth-setup --headed   # once
+ *   npm run test:e2e                                     # run tests
+ *   npm run test:e2e:ui                                  # interactive UI
  */
 export default defineConfig({
   testDir: './e2e',
@@ -25,9 +38,25 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'chromium',
+      name: 'auth-setup',
+      testMatch: /auth\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
+      },
+    },
+    {
+      name: 'chromium',
+      testMatch: /auth-guard\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+      },
+    },
+    {
+      name: 'chromium-auth',
+      testMatch: /(admin-|chat-).*\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: authStorageState,
       },
     },
   ],
