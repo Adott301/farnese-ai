@@ -171,6 +171,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
     const [showOnboarding, setShowOnboarding] = useState<boolean>(false);
     const [onboardingInput, setOnboardingInput] = useState<string>('');
     const [isHydrated, setIsHydrated] = useState(false);
+    const [hasSyncedSessions, setHasSyncedSessions] = useState(false);
     const [taskRefreshTrigger, setTaskRefreshTrigger] = useState(0);
     const [isTaskBoardOpen, setIsTaskBoardOpen] = useState(embedded);
     const [isChatSidebarOpen, setIsChatSidebarOpen] = useState(true);
@@ -272,9 +273,16 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
     useEffect(() => {
         const timer = setTimeout(() => {
             try {
+                const urlParams = new URLSearchParams(window.location.search);
+                const hasIncomingPrompt = Boolean(
+                    urlParams.get('prompt')?.trim() || urlParams.get('chatPrompt')?.trim()
+                );
                 const savedPrefs = localStorage.getItem(CHAT_PREFS_STORAGE_KEY)?.trim() || '';
                 if (savedPrefs) {
                     setUserPrefs(savedPrefs);
+                    setShowOnboarding(false);
+                } else if (hasIncomingPrompt) {
+                    // Do not hide incoming HeroSearch auto-send behind onboarding
                     setShowOnboarding(false);
                 } else {
                     setShowOnboarding(true);
@@ -326,7 +334,7 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 const res = await fetch(`${apiBase}/api/chat/sessions`, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
-                if (!res.ok || cancelled) return;
+                if (!res.ok || cancelled || isSendingRef.current) return;
                 const serverRows = (await res.json()) as Array<{
                     id: string;
                     title: string;
@@ -334,9 +342,10 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                     createdAt: number;
                     updatedAt: number;
                 }>;
-                if (cancelled || !Array.isArray(serverRows) || serverRows.length === 0) return;
+                if (cancelled || isSendingRef.current || !Array.isArray(serverRows) || serverRows.length === 0) return;
 
                 setSessions((prev) => {
+                    if (isSendingRef.current) return prev;
                     const localById = new Map(prev.map((s) => [s.id, s]));
                     const serverIds = new Set(serverRows.map((r) => r.id));
 
@@ -352,9 +361,14 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                         };
                     });
 
-                    // Keep unsaved local-only sessions (e.g., fresh New Chat before first message)
+                    // Preserve unsaved local sessions and any active/non-empty session
+                    // so a stale GET /api/chat/sessions response never wipes a live auto-sent chat.
                     const unsavedLocal = prev.filter(
-                        (s) => !serverIds.has(s.id) && !isServerSessionId(s.id)
+                        (s) =>
+                            !serverIds.has(s.id) &&
+                            (!isServerSessionId(s.id) ||
+                                s.id === currentSessionIdRef.current ||
+                                s.messages.length > 0)
                     );
 
                     const merged = sortSessionsByUpdated([...unsavedLocal, ...mergedServer]);
@@ -362,6 +376,10 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
                 });
             } catch {
                 // fallback to localStorage silently
+            } finally {
+                if (!cancelled) {
+                    setHasSyncedSessions(true);
+                }
             }
         })();
 
@@ -1046,22 +1064,60 @@ function ChatWorkspaceInner({ embedded = false }: { embedded?: boolean }) {
         [t, token, userPrefs, credits, locale, notifyInsufficientCredits, refreshCredits]
     );
 
-    // Consume ?prompt=... once when hydrated and authenticated
+    // Consume ?prompt=... or ?chatPrompt=... once after hydration, auth, and initial session sync
     useEffect(() => {
-        if (!isHydrated || authStatus !== 'authenticated' || !session?.accessToken || isAnyLoading) return;
-        const urlPrompt = searchParams?.get('prompt')?.trim();
+        if (
+            !isHydrated ||
+            authStatus !== 'authenticated' ||
+            !token ||
+            !hasSyncedSessions ||
+            isAnyLoading ||
+            isSendingRef.current
+        ) {
+            return;
+        }
+        const urlPrompt = (searchParams?.get('prompt') || searchParams?.get('chatPrompt'))?.trim();
         if (!urlPrompt || hasProcessedInitialPrompt.current) return;
 
-        const timer = setTimeout(() => {
-            if (hasProcessedInitialPrompt.current) return;
-            hasProcessedInitialPrompt.current = true;
-            setShowOnboarding(false);
-            window.history.replaceState({}, '', window.location.pathname);
-            void sendPrompt(urlPrompt, activeFilter, true, null, true);
-        }, 0);
+        hasProcessedInitialPrompt.current = true;
+        setShowOnboarding(false);
 
-        return () => clearTimeout(timer);
-    }, [isHydrated, authStatus, session?.accessToken, searchParams, isAnyLoading, sendPrompt, activeFilter]);
+        // Persist default addressing prefs when missing so F5 keeps the conversation visible
+        if (!userPrefs) {
+            const defaultPrefs =
+                locale === 'vi'
+                    ? 'Gọi mình là bạn, xưng mình.'
+                    : 'Address me politely and keep responses clear.';
+            setUserPrefs(defaultPrefs);
+            try {
+                localStorage.setItem(CHAT_PREFS_STORAGE_KEY, defaultPrefs);
+            } catch {
+                // ignore storage errors
+            }
+        }
+
+        // Strip only prompt/chatPrompt while preserving locale, pathname, and other query params
+        const nextParams = new URLSearchParams(searchParams?.toString() || '');
+        nextParams.delete('prompt');
+        nextParams.delete('chatPrompt');
+        const nextQuery = nextParams.toString();
+        const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}`;
+        router.replace(nextUrl, { scroll: false });
+
+        void sendPrompt(urlPrompt, activeFilter, true, null, true);
+    }, [
+        isHydrated,
+        authStatus,
+        token,
+        hasSyncedSessions,
+        searchParams,
+        isAnyLoading,
+        userPrefs,
+        locale,
+        router,
+        sendPrompt,
+        activeFilter,
+    ]);
 
     const submitCurrentInput = () => {
         const trimmed = promptInput.trim();
