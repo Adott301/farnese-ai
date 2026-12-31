@@ -17,7 +17,11 @@ interface TimelineProps {
   clips: TimelineClip[];
   selectedClipId: string | null;
   onSelectClip: (clipId: string) => void;
-  onUpdateClip: (clipId: string, patch: Pick<TimelineClip, 'startSec' | 'durationSec'>) => void;
+  onUpdateClip: (
+    clipId: string,
+    patch: Pick<TimelineClip, 'startSec' | 'durationSec'> &
+      Partial<Pick<TimelineClip, 'trimStartSec' | 'trimEndSec'>>
+  ) => void;
   onReorderClip?: (clipId: string, direction: 'left' | 'right') => void;
   onDuplicateClip?: (clipId: string) => void;
   onDeleteClip: (clipId: string) => void;
@@ -245,7 +249,26 @@ function TimelineBlock({
       (Math.abs(bounds.startSec - clip.startSec) >= 0.001 ||
         Math.abs(bounds.durationSec - clip.durationSec) >= 0.001)
     ) {
-      onUpdate(clip.id, bounds);
+      const baseTrimStart = clip.trimStartSec ?? 0;
+      if (initial.edge === 'left') {
+        const startDelta = bounds.startSec - clip.startSec;
+        const nextTrimStart = Math.max(0, Number((baseTrimStart + startDelta).toFixed(2)));
+        const nextTrimEnd =
+          clip.trimEndSec !== undefined
+            ? Math.max(Number((nextTrimStart + bounds.durationSec).toFixed(2)), clip.trimEndSec)
+            : Number((nextTrimStart + bounds.durationSec).toFixed(2));
+        onUpdate(clip.id, {
+          ...bounds,
+          trimStartSec: nextTrimStart,
+          trimEndSec: nextTrimEnd,
+        });
+      } else {
+        onUpdate(clip.id, {
+          ...bounds,
+          trimStartSec: baseTrimStart,
+          trimEndSec: Number((baseTrimStart + bounds.durationSec).toFixed(2)),
+        });
+      }
     }
   };
 

@@ -57,7 +57,10 @@ export function PreviewPlayer({
     const audio = audioRef.current;
     if (audio) {
       if (mediaAudioSource?.sourceUrl) {
-        const targetOffset = Math.max(0, currentTimeSec - mediaAudioSource.startSec);
+        const targetOffset = Math.max(
+          0,
+          currentTimeSec - mediaAudioSource.startSec + (mediaAudioSource.trimStartSec ?? 0)
+        );
         if (Math.abs(audio.currentTime - targetOffset) > 0.35) {
           try {
             audio.currentTime = targetOffset;
@@ -75,7 +78,10 @@ export function PreviewPlayer({
     const video = videoRef.current;
     if (video) {
       if (activeVideo?.sourceUrl) {
-        const targetOffset = Math.max(0, currentTimeSec - activeVideo.startSec);
+        const targetOffset = Math.max(
+          0,
+          currentTimeSec - activeVideo.startSec + (activeVideo.trimStartSec ?? 0)
+        );
         if (Math.abs(video.currentTime - targetOffset) > 0.35) {
           try {
             video.currentTime = targetOffset;
@@ -95,9 +101,11 @@ export function PreviewPlayer({
     mediaAudioSource?.id,
     mediaAudioSource?.sourceUrl,
     mediaAudioSource?.startSec,
+    mediaAudioSource?.trimStartSec,
     activeVideo?.id,
     activeVideo?.sourceUrl,
     activeVideo?.startSec,
+    activeVideo?.trimStartSec,
   ]);
 
   // Clean up media playback on unmount

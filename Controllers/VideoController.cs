@@ -139,7 +139,42 @@ public class VideoController : ControllerBase
             return BadRequest(new { message = "Dữ liệu yêu cầu render không hợp lệ." });
         }
 
-        if (request.VideoUrls == null || request.VideoUrls.Count == 0 || request.VideoUrls.All(string.IsNullOrWhiteSpace))
+        var hasClips = request.Clips != null && request.Clips.Count > 0;
+        if (hasClips)
+        {
+            foreach (var clip in request.Clips!)
+            {
+                if (clip == null || string.IsNullOrWhiteSpace(clip.Url))
+                {
+                    return BadRequest(new { message = "Mỗi clip trong Timeline phải có đường dẫn Url hợp lệ." });
+                }
+
+                if (double.IsNaN(clip.StartSec) || double.IsInfinity(clip.StartSec) || clip.StartSec < 0)
+                {
+                    return BadRequest(new { message = "StartSec của clip phải lớn hơn hoặc bằng 0." });
+                }
+
+                if (double.IsNaN(clip.DurationSec) || double.IsInfinity(clip.DurationSec) || clip.DurationSec <= 0)
+                {
+                    return BadRequest(new { message = "DurationSec của clip phải lớn hơn 0." });
+                }
+
+                if (clip.TrimStartSec.HasValue && (double.IsNaN(clip.TrimStartSec.Value) || double.IsInfinity(clip.TrimStartSec.Value) || clip.TrimStartSec.Value < 0))
+                {
+                    return BadRequest(new { message = "TrimStartSec của clip phải lớn hơn hoặc bằng 0." });
+                }
+
+                if (clip.TrimEndSec.HasValue)
+                {
+                    var effectiveTrimStart = clip.TrimStartSec ?? 0;
+                    if (double.IsNaN(clip.TrimEndSec.Value) || double.IsInfinity(clip.TrimEndSec.Value) || clip.TrimEndSec.Value <= effectiveTrimStart)
+                    {
+                        return BadRequest(new { message = "TrimEndSec của clip phải lớn hơn TrimStartSec." });
+                    }
+                }
+            }
+        }
+        else if (request.VideoUrls == null || request.VideoUrls.Count == 0 || request.VideoUrls.All(string.IsNullOrWhiteSpace))
         {
             return BadRequest(new { message = "Cần cung cấp ít nhất một đường dẫn video trong Timeline." });
         }
@@ -179,7 +214,7 @@ public class VideoController : ControllerBase
             var details = System.Text.Json.JsonSerializer.Serialize(new
             {
                 fileName = result.FileName,
-                videoCount = request.VideoUrls?.Count ?? 0,
+                videoCount = hasClips ? request.Clips!.Count : (request.VideoUrls?.Count ?? 0),
                 hasSubtitles = request.EnableSubtitles
             });
             _ = _adminService.LogActivityAsync(userId.Value, "render_video", details);

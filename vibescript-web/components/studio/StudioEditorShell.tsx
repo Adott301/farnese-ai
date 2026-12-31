@@ -351,7 +351,8 @@ function StudioEditorShellInner() {
 
   const handleUpdateClipTiming = (
     clipId: string,
-    patch: Pick<TimelineClip, 'startSec' | 'durationSec'>
+    patch: Pick<TimelineClip, 'startSec' | 'durationSec'> &
+      Partial<Pick<TimelineClip, 'trimStartSec' | 'trimEndSec'>>
   ) => {
     commitClips((prev) => prev.map((clip) => (clip.id === clipId ? { ...clip, ...patch } : clip)));
   };
@@ -384,12 +385,21 @@ function StudioEditorShellInner() {
     const secondDur = Number((target.startSec + target.durationSec - splitPoint).toFixed(2));
     if (firstDur < MIN_CLIP_DURATION || secondDur < MIN_CLIP_DURATION) return;
 
-    const firstClip: TimelineClip = { ...target, durationSec: firstDur };
+    const baseTrimStart = target.trimStartSec ?? 0;
+    const firstClip: TimelineClip = {
+      ...target,
+      durationSec: firstDur,
+      trimStartSec: baseTrimStart,
+      trimEndSec: Number((baseTrimStart + firstDur).toFixed(2)),
+    };
+    const secondTrimStart = Number((baseTrimStart + firstDur).toFixed(2));
     const secondClip: TimelineClip = {
       ...target,
       id: `${target.id}-part-${Date.now()}`,
       startSec: Number(splitPoint.toFixed(2)),
       durationSec: secondDur,
+      trimStartSec: secondTrimStart,
+      trimEndSec: Number((secondTrimStart + secondDur).toFixed(2)),
       properties: { ...target.properties },
     };
 

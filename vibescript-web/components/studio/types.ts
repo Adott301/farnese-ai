@@ -40,6 +40,10 @@ export interface TimelineClip {
   label: string;
   startSec: number;
   durationSec: number;
+  /** Offset in seconds into the source media where playback begins (defaults to 0). */
+  trimStartSec?: number;
+  /** Optional end offset in seconds into the source media. */
+  trimEndSec?: number;
   /** Optional explicit ordering index within the same track. */
   order?: number;
   accentClass: string;
@@ -316,22 +320,37 @@ export function duplicateClipInTrack(
   };
 }
 
-/**
- * Preserves backward-compatible payload serialization for POST /api/Video/render-timeline.
- */
-export function serializeVideoClipsForRender(clips: TimelineClip[]): Array<{
+export interface RenderTimelineClipPayload {
   url: string;
-  durationSec: number;
   startSec: number;
-}> {
+  durationSec: number;
+  trimStartSec?: number;
+  trimEndSec?: number;
+}
+
+/**
+ * Serializes video clips with timeline placement and source trim offsets for POST /api/Video/render-timeline.
+ */
+export function serializeVideoClipsForRender(clips: TimelineClip[]): RenderTimelineClipPayload[] {
   return clips
     .filter((c) => c.track === 'video' && Boolean(c.sourceUrl))
     .sort((a, b) => a.startSec - b.startSec)
-    .map((c) => ({
-      url: c.sourceUrl as string,
-      durationSec: c.durationSec,
-      startSec: c.startSec,
-    }));
+    .map((c) => {
+      const trimStartSec = c.trimStartSec !== undefined ? Number(Math.max(0, c.trimStartSec).toFixed(2)) : undefined;
+      const trimEndSec =
+        c.trimEndSec !== undefined
+          ? Number(Math.max((trimStartSec ?? 0) + 0.01, c.trimEndSec).toFixed(2))
+          : trimStartSec !== undefined
+            ? Number((trimStartSec + c.durationSec).toFixed(2))
+            : undefined;
+      return {
+        url: c.sourceUrl as string,
+        startSec: Number(c.startSec.toFixed(2)),
+        durationSec: Number(c.durationSec.toFixed(2)),
+        ...(trimStartSec !== undefined ? { trimStartSec } : {}),
+        ...(trimEndSec !== undefined ? { trimEndSec } : {}),
+      };
+    });
 }
 
 export const INITIAL_PRO_CLIPS: TimelineClip[] = [
