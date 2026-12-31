@@ -40,9 +40,18 @@ export function StudioEditorShell() {
   const [activeToolTab, setActiveToolTab] = useState<ToolTabId>('media');
   const [isDrawerCollapsed, setIsDrawerCollapsed] = useState(false);
 
-  const [clips, setClips] = useState<TimelineClip[]>(INITIAL_PRO_CLIPS);
-  const [historyPast, setHistoryPast] = useState<TimelineClip[][]>([]);
-  const [historyFuture, setHistoryFuture] = useState<TimelineClip[][]>([]);
+  const [history, setHistory] = useState<{
+    past: TimelineClip[][];
+    present: TimelineClip[];
+    future: TimelineClip[][];
+  }>({
+    past: [],
+    present: INITIAL_PRO_CLIPS,
+    future: [],
+  });
+  const clips = history.present;
+  const historyPast = history.past;
+  const historyFuture = history.future;
 
   const [selectedClipId, setSelectedClipId] = useState<string | null>(INITIAL_PRO_CLIPS[0].id);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -99,35 +108,38 @@ export function StudioEditorShell() {
   }, [isPlaying, mode, totalDurationSec]);
 
   const commitClips = useCallback((updater: (prev: TimelineClip[]) => TimelineClip[]) => {
-    setClips((prev) => {
-      const next = updater(prev);
-      setHistoryPast((past) => [...past.slice(-(TIMELINE_MAX_HISTORY - 1)), prev]);
-      setHistoryFuture([]);
-      return next;
+    setHistory((prev) => {
+      const next = updater(prev.present);
+      if (next === prev.present) return prev;
+      return {
+        past: [...prev.past.slice(-(TIMELINE_MAX_HISTORY - 1)), prev.present],
+        present: next,
+        future: [],
+      };
     });
   }, []);
 
   const handleUndo = useCallback(() => {
-    setHistoryPast((past) => {
-      if (past.length === 0) return past;
-      const previous = past[past.length - 1];
-      setClips((current) => {
-        setHistoryFuture((future) => [current, ...future].slice(0, TIMELINE_MAX_HISTORY));
-        return previous;
-      });
-      return past.slice(0, -1);
+    setHistory((prev) => {
+      if (prev.past.length === 0) return prev;
+      const previous = prev.past[prev.past.length - 1];
+      return {
+        past: prev.past.slice(0, -1),
+        present: previous,
+        future: [prev.present, ...prev.future].slice(0, TIMELINE_MAX_HISTORY),
+      };
     });
   }, []);
 
   const handleRedo = useCallback(() => {
-    setHistoryFuture((future) => {
-      if (future.length === 0) return future;
-      const nextState = future[0];
-      setClips((current) => {
-        setHistoryPast((past) => [...past.slice(-(TIMELINE_MAX_HISTORY - 1)), current]);
-        return nextState;
-      });
-      return future.slice(1);
+    setHistory((prev) => {
+      if (prev.future.length === 0) return prev;
+      const nextState = prev.future[0];
+      return {
+        past: [...prev.past.slice(-(TIMELINE_MAX_HISTORY - 1)), prev.present],
+        present: nextState,
+        future: prev.future.slice(1),
+      };
     });
   }, []);
 
@@ -136,20 +148,32 @@ export function StudioEditorShell() {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) return;
+      if (event.key === ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        setIsPlaying((prev) => {
+          if (!prev && currentTimeSec >= totalDurationSec) {
+            setCurrentTimeSec(0);
+          }
+          return !prev;
+        });
+        return;
+      }
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
-      if (key === 'z') {
+      const isZ = key === 'z' || event.code === 'KeyZ';
+      const isY = key === 'y' || event.code === 'KeyY';
+      if (isZ) {
         event.preventDefault();
         if (event.shiftKey) handleRedo();
         else handleUndo();
-      } else if (key === 'y' && !event.shiftKey) {
+      } else if (isY && !event.shiftKey) {
         event.preventDefault();
         handleRedo();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mode, handleUndo, handleRedo]);
+  }, [mode, handleUndo, handleRedo, currentTimeSec, totalDurationSec]);
 
   const selectedClip = clips.find((c) => c.id === selectedClipId) || null;
 
@@ -302,9 +326,11 @@ export function StudioEditorShell() {
         properties: { x: 0, y: 0, scale: 100, color: '#ffffff', speed: 1.0 },
       })),
     ];
-    setClips(generatedClips);
-    setHistoryPast([]);
-    setHistoryFuture([]);
+    setHistory({
+      past: [],
+      present: generatedClips,
+      future: [],
+    });
     setSelectedClipId(generatedClips[0].id);
     setCurrentTimeSec(0);
     setIsPlaying(false);

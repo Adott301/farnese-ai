@@ -53,7 +53,7 @@ export default defineConfig({
     },
     {
       name: 'chromium-auth',
-      testMatch: /(admin-|chat-).*\.spec\.ts/,
+      testMatch: /(admin-|chat-|studio-).*\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         storageState: authStorageState,

@@ -55,16 +55,60 @@ export function PreviewPlayer({
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (mediaAudioSource?.sourceUrl && audio) {
-      if (isPlaying) void audio.play().catch(() => undefined);
-      else audio.pause();
+    if (audio) {
+      if (mediaAudioSource?.sourceUrl) {
+        const targetOffset = Math.max(0, currentTimeSec - mediaAudioSource.startSec);
+        if (Math.abs(audio.currentTime - targetOffset) > 0.35) {
+          try {
+            audio.currentTime = targetOffset;
+          } catch {
+            // metadata may not be loaded yet
+          }
+        }
+        if (isPlaying) void audio.play().catch(() => undefined);
+        else audio.pause();
+      } else {
+        audio.pause();
+      }
     }
+
     const video = videoRef.current;
-    if (activeVideo?.sourceUrl && video) {
-      if (isPlaying) void video.play().catch(() => undefined);
-      else video.pause();
+    if (video) {
+      if (activeVideo?.sourceUrl) {
+        const targetOffset = Math.max(0, currentTimeSec - activeVideo.startSec);
+        if (Math.abs(video.currentTime - targetOffset) > 0.35) {
+          try {
+            video.currentTime = targetOffset;
+          } catch {
+            // metadata may not be loaded yet
+          }
+        }
+        if (isPlaying) void video.play().catch(() => undefined);
+        else video.pause();
+      } else {
+        video.pause();
+      }
     }
-  }, [isPlaying, mediaAudioSource?.id, mediaAudioSource?.sourceUrl, activeVideo?.id, activeVideo?.sourceUrl]);
+  }, [
+    isPlaying,
+    currentTimeSec,
+    mediaAudioSource?.id,
+    mediaAudioSource?.sourceUrl,
+    mediaAudioSource?.startSec,
+    activeVideo?.id,
+    activeVideo?.sourceUrl,
+    activeVideo?.startSec,
+  ]);
+
+  // Clean up media playback on unmount
+  useEffect(() => {
+    const audio = audioRef.current;
+    const video = videoRef.current;
+    return () => {
+      audio?.pause();
+      video?.pause();
+    };
+  }, []);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col items-center justify-center p-3 sm:p-4 bg-zinc-100/80 dark:bg-zinc-950/60">
@@ -132,10 +176,10 @@ export function PreviewPlayer({
         {/* Active Text / Subtitle Overlay */}
         {activeText && (
           <div
-            className="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 max-w-[85%] rounded-lg bg-black/75 px-3 py-1.5 text-center backdrop-blur-sm border border-white/10"
+            className="absolute bottom-8 left-1/2 z-20 max-w-[85%] rounded-lg bg-black/75 px-3 py-1.5 text-center backdrop-blur-sm border border-white/10"
             style={{
               color: activeText.properties.color || '#ffffff',
-              transform: `scale(${Math.max(0.7, Math.min(1.4, activeText.properties.scale / 100))})`,
+              transform: `translateX(-50%) scale(${Math.max(0.7, Math.min(1.4, activeText.properties.scale / 100))})`,
             }}
           >
             <p className="text-xs sm:text-sm font-medium leading-snug">
