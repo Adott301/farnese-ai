@@ -3,11 +3,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useSession } from 'next-auth/react';
+import { getProjectScriptPreview } from '@/components/studio/types';
 
 /* ──────────────────────────────────────────────────────
    Types
 ────────────────────────────────────────────────────── */
-export type ProjectType = 'lyric' | 'radio';
+export type ProjectType = 'lyric' | 'radio' | 'studio-timeline';
+
+function normalizeProjectType(rawType?: string | null): ProjectType {
+    if (rawType === 'lyric') return 'lyric';
+    if (rawType === 'studio-timeline') return 'studio-timeline';
+    return 'radio';
+}
 
 export interface RecentProject {
     id:            string;
@@ -180,8 +187,8 @@ export async function saveRecentProject(
                 newProject = {
                     id: data.id,
                     title: data.title,
-                    type: (data.type === 'lyric' ? 'lyric' : 'radio') as ProjectType,
-                    scriptContent: data.content,
+                    type: normalizeProjectType(data.type),
+                    scriptContent: getProjectScriptPreview(data.content),
                     timestamp: new Date(data.updatedAt).getTime(),
                     createdAt: new Date(data.createdAt).getTime(),
                 };
@@ -263,8 +270,8 @@ export function useRecentProjects() {
                     const formatted: RecentProject[] = data.map(item => ({
                         id: item.id,
                         title: item.title,
-                        type: (item.type === 'lyric' ? 'lyric' : 'radio') as ProjectType,
-                        scriptContent: item.content,
+                        type: normalizeProjectType(item.type),
+                        scriptContent: getProjectScriptPreview(item.content),
                         timestamp: new Date(item.updatedAt).getTime(),
                         createdAt: new Date(item.createdAt).getTime(),
                     }));

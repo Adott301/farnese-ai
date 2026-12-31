@@ -1192,7 +1192,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Thu gọn bảng công cụ",
-      "expandTools": "Mở bảng công cụ"
+      "expandTools": "Mở bảng công cụ",
+      "saving": "Đang lưu…",
+      "saved": "Đã lưu",
+      "saveError": "Lưu thất bại",
+      "loadError": "Không thể tải dự án"
     },
     "aiMagic": {
       "stepCounter": "Bước {current}/4",

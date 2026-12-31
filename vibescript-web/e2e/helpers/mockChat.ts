@@ -161,7 +161,112 @@ export async function mockChatApis(page: Page, options: MockChatOptions = {}) {
     });
   });
 
-  await page.route(/\/api\/projects(?:\/[^/?]+)*\/?(?:$|\?)/i, async (route) => {
+  const mockProjects = new Map<string, {
+    id: string;
+    userId: string;
+    title: string;
+    type: string;
+    content: string;
+    createdAt: string;
+    updatedAt: string;
+  }>();
+  let projectSeq = 0;
+
+  await page.route(/\/api\/projects(?:\/([^/?]+))?\/?(?:$|\?)/i, async (route) => {
+    const req = route.request();
+    const method = req.method().toUpperCase();
+    const urlPath = new URL(req.url()).pathname;
+    const match = urlPath.match(/\/api\/projects\/([^/]+)\/?$/i);
+    const segment = match?.[1];
+
+    if (method === 'GET' && (!segment || segment.toLowerCase() === 'recent')) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(Array.from(mockProjects.values())),
+      });
+      return;
+    }
+
+    if (method === 'GET' && segment) {
+      const existing = mockProjects.get(segment);
+      await route.fulfill({
+        status: existing ? 200 : 404,
+        contentType: 'application/json',
+        body: JSON.stringify(existing ?? { message: 'Project not found' }),
+      });
+      return;
+    }
+
+    if (method === 'POST' && !segment) {
+      let body: { title?: string; type?: string; content?: string } = {};
+      try {
+        body = req.postDataJSON() as typeof body;
+      } catch {
+        // ignore
+      }
+      projectSeq += 1;
+      const now = new Date().toISOString();
+      const created = {
+        id: `e2e-project-${projectSeq}`,
+        userId: '00000000-0000-0000-0000-000000000001',
+        title: body.title || 'Untitled Project',
+        type: body.type || 'studio-timeline',
+        content: body.content || '',
+        createdAt: now,
+        updatedAt: now,
+      };
+      mockProjects.set(created.id, created);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(created),
+      });
+      return;
+    }
+
+    if (method === 'PUT' && segment) {
+      const existing = mockProjects.get(segment);
+      if (!existing) {
+        await route.fulfill({
+          status: 404,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Project not found' }),
+        });
+        return;
+      }
+      let body: { title?: string; type?: string; content?: string } = {};
+      try {
+        body = req.postDataJSON() as typeof body;
+      } catch {
+        // ignore
+      }
+      const updated = {
+        ...existing,
+        title: body.title ?? existing.title,
+        type: body.type ?? existing.type,
+        content: body.content ?? existing.content,
+        updatedAt: new Date().toISOString(),
+      };
+      mockProjects.set(segment, updated);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(updated),
+      });
+      return;
+    }
+
+    if (method === 'DELETE' && segment) {
+      mockProjects.delete(segment);
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ id: segment }),
+      });
+      return;
+    }
+
     await route.fulfill({
       status: 200,
       contentType: 'application/json',

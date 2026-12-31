@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { useParams, usePathname } from 'next/navigation';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import { Undo2, Redo2, Download, Sparkles, SlidersHorizontal, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { AppLogo } from '@/components/ui/app-logo';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ToolSidebar } from './ToolSidebar';
@@ -20,20 +22,45 @@ import {
   snapToGrid,
   TIMELINE_MAX_HISTORY,
   TIMELINE_SNAP_SEC,
+  parseStudioProjectContent,
+  serializeStudioProjectContent,
   type EditorMode,
   type StudioAssetItem,
   type TimelineClip,
   type ToolTabId,
 } from './types';
 
+type SaveStatus = 'idle' | 'saving' | 'saved' | 'saveError' | 'loadError';
+
 export function StudioEditorShell() {
+  return (
+    <Suspense fallback={null}>
+      <StudioEditorShellInner />
+    </Suspense>
+  );
+}
+
+function StudioEditorShellInner() {
   const params = useParams();
   const pathname = usePathname();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { data: session, status: sessionStatus } = useSession();
+  const accessToken = session?.accessToken;
+  const userId = session?.user?.id;
   const locale = (params?.locale as string) || 'vi';
   const t = useTranslations('StudioEditor.topBar');
 
   const [mode, setMode] = useState<EditorMode>(pathname?.includes('/generator/radio') ? 'ai' : 'pro');
   const [projectName, setProjectName] = useState(t('untitledProject'));
+  const [projectId, setProjectId] = useState<string | null>(null);
+  const projectIdRef = useRef<string | null>(null);
+  const skipLoadForLocalProjectIdRef = useRef<string | null>(null);
+  const [isProjectLoaded, setIsProjectLoaded] = useState(false);
+  const [editRevision, setEditRevision] = useState(0);
+  const [savedRevision, setSavedRevision] = useState(0);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [isEditingName, setIsEditingName] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
 
@@ -59,6 +86,137 @@ export function StudioEditorShell() {
   const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(null);
   const [generatedVideoUrl, setGeneratedVideoUrl] = useState<string | null>(null);
   const [projectNotice, setProjectNotice] = useState('');
+
+  const markDirty = useCallback(() => {
+    setEditRevision((revision) => revision + 1);
+  }, []);
+
+  useEffect(() => {
+    if (sessionStatus === 'loading' || isProjectLoaded) return;
+    let cancelled = false;
+    const requestedId = searchParams.get('projectId');
+    if (requestedId && skipLoadForLocalProjectIdRef.current === requestedId) {
+      skipLoadForLocalProjectIdRef.current = null;
+      setIsProjectLoaded(true);
+      return;
+    }
+    projectIdRef.current = requestedId;
+    setProjectId(requestedId);
+
+    const localKey = `farnese_studio_${userId || 'guest'}_${requestedId || 'draft'}`;
+    const applyContent = (content: string, title: string) => {
+      const saved = parseStudioProjectContent(content);
+      setProjectName(saved?.projectName || title || t('untitledProject'));
+      const loadedClips = saved ? saved.clips : INITIAL_PRO_CLIPS;
+      setHistory({ past: [], present: loadedClips, future: [] });
+      setSelectedClipId(loadedClips[0]?.id ?? null);
+      setCurrentTimeSec(0);
+      setIsPlaying(false);
+    };
+
+    const loadLocalDraft = () => {
+      try {
+        const local = window.localStorage.getItem(localKey);
+        if (local) applyContent(local, t('untitledProject'));
+      } catch {
+        // Continue with the initial clips when browser storage is unavailable.
+      }
+    };
+
+    const loadProject = async () => {
+      if (requestedId && accessToken) {
+        try {
+          const response = await fetch(`${(process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167').replace(/\/$/, '')}/api/projects/${requestedId}`, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (handleUnauthorized401(response.status)) return;
+          if (response.ok) {
+            const project = await response.json() as { title?: string; content?: string };
+            if (!cancelled) {
+              applyContent(project.content ?? '', project.title ?? t('untitledProject'));
+              setSaveStatus('idle');
+            }
+          } else {
+            if (!cancelled) setSaveStatus('loadError');
+            loadLocalDraft();
+          }
+        } catch {
+          if (!cancelled) setSaveStatus('loadError');
+          loadLocalDraft();
+        }
+      } else {
+        loadLocalDraft();
+      }
+
+      if (!cancelled) {
+        setEditRevision(0);
+        setSavedRevision(0);
+        setIsProjectLoaded(true);
+      }
+    };
+
+    void loadProject();
+    return () => { cancelled = true; };
+  }, [sessionStatus, accessToken, userId, isProjectLoaded, searchParams, t]);
+
+  useEffect(() => {
+    if (!isProjectLoaded || editRevision === savedRevision) return;
+
+    const title = (projectName.trim() || t('untitledProject')).slice(0, 256);
+    const content = serializeStudioProjectContent(title, clips);
+    const localKey = `farnese_studio_${userId || 'guest'}_${projectId || 'draft'}`;
+    try {
+      window.localStorage.setItem(localKey, content);
+    } catch {
+      // Backend save below remains available when local storage is full or disabled.
+    }
+
+    const revisionToSave = editRevision;
+    const timer = window.setTimeout(() => {
+      if (sessionStatus !== 'authenticated' || !accessToken) {
+        setSavedRevision(revisionToSave);
+        return;
+      }
+
+      const save = async () => {
+        setSaveStatus('saving');
+        const currentId = projectIdRef.current;
+        const baseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167').replace(/\/$/, '');
+        const response = await fetch(currentId ? `${baseUrl}/api/projects/${currentId}` : `${baseUrl}/api/projects`, {
+          method: currentId ? 'PUT' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify({ title, type: 'studio-timeline', content }),
+        });
+        if (handleUnauthorized401(response.status)) return;
+        if (!response.ok) throw new Error('Project save failed');
+        const savedProject = await response.json() as { id: string };
+        if (!currentId && savedProject.id) {
+          projectIdRef.current = savedProject.id;
+          skipLoadForLocalProjectIdRef.current = savedProject.id;
+          setProjectId(savedProject.id);
+          const nextParams = new URLSearchParams(searchParams.toString());
+          nextParams.set('projectId', savedProject.id);
+          router.replace(`${pathname}?${nextParams.toString()}`, { scroll: false });
+          try {
+            window.localStorage.setItem(`farnese_studio_${userId || 'guest'}_${savedProject.id}`, content);
+          } catch {
+            // The server copy is already saved.
+          }
+        }
+        setSavedRevision(revisionToSave);
+        setSaveStatus('saved');
+      };
+
+      saveQueueRef.current = saveQueueRef.current.catch(() => undefined).then(save).catch(() => {
+        setSaveStatus('saveError');
+      });
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [clips, projectName, projectId, editRevision, savedRevision, isProjectLoaded, sessionStatus, accessToken, userId, pathname, router, searchParams, t]);
 
   // Auto-collapse tool drawer on compact viewports (< 1440px) so Preview/Timeline get maximum space
   useEffect(() => {
@@ -108,6 +266,7 @@ export function StudioEditorShell() {
   }, [isPlaying, mode, totalDurationSec]);
 
   const commitClips = useCallback((updater: (prev: TimelineClip[]) => TimelineClip[]) => {
+    markDirty();
     setHistory((prev) => {
       const next = updater(prev.present);
       if (next === prev.present) return prev;
@@ -117,9 +276,10 @@ export function StudioEditorShell() {
         future: [],
       };
     });
-  }, []);
+  }, [markDirty]);
 
   const handleUndo = useCallback(() => {
+    markDirty();
     setHistory((prev) => {
       if (prev.past.length === 0) return prev;
       const previous = prev.past[prev.past.length - 1];
@@ -129,9 +289,10 @@ export function StudioEditorShell() {
         future: [prev.present, ...prev.future].slice(0, TIMELINE_MAX_HISTORY),
       };
     });
-  }, []);
+  }, [markDirty]);
 
   const handleRedo = useCallback(() => {
+    markDirty();
     setHistory((prev) => {
       if (prev.future.length === 0) return prev;
       const nextState = prev.future[0];
@@ -141,7 +302,7 @@ export function StudioEditorShell() {
         future: prev.future.slice(1),
       };
     });
-  }, []);
+  }, [markDirty]);
 
   useEffect(() => {
     if (mode !== 'pro') return;
@@ -200,15 +361,10 @@ export function StudioEditorShell() {
   };
 
   const handleDuplicateClip = (clipId: string) => {
-    let createdId: string | null = null;
-    commitClips((prev) => {
-      const result = duplicateClipInTrack(prev, clipId, totalDurationSec);
-      createdId = result.newClipId;
-      return result.clips;
-    });
-    if (createdId) {
-      setSelectedClipId(createdId);
-    }
+    const result = duplicateClipInTrack(clips, clipId, totalDurationSec);
+    if (!result.newClipId) return;
+    commitClips(() => result.clips);
+    setSelectedClipId(result.newClipId);
   };
 
   const handleDeleteClip = (clipId: string) => {
@@ -335,6 +491,7 @@ export function StudioEditorShell() {
     setCurrentTimeSec(0);
     setIsPlaying(false);
     setMode('pro');
+    markDirty();
   };
 
   return (
@@ -350,8 +507,12 @@ export function StudioEditorShell() {
             <input
               ref={nameInputRef}
               type="text"
+              maxLength={256}
               value={projectName}
-              onChange={(e) => setProjectName(e.target.value)}
+              onChange={(e) => {
+                setProjectName(e.target.value);
+                markDirty();
+              }}
               onBlur={() => {
                 if (!projectName.trim()) setProjectName(t('untitledProject'));
                 setIsEditingName(false);
@@ -456,8 +617,23 @@ export function StudioEditorShell() {
           </div>
         </div>
 
-        {/* Right: Export */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Right: Save Status + Export */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          {saveStatus !== 'idle' && (
+            <span
+              role="status"
+              data-testid="studio-save-status"
+              className={`hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                saveStatus === 'saveError' || saveStatus === 'loadError'
+                  ? 'bg-destructive/10 text-destructive'
+                  : saveStatus === 'saving'
+                    ? 'bg-muted text-muted-foreground'
+                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              }`}
+            >
+              {t(saveStatus)}
+            </span>
+          )}
           <button
             type="button"
             className="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 px-3 sm:px-4 py-2 text-xs font-semibold text-white shadow-md shadow-pink-600/25 transition active:scale-95 cursor-pointer"

@@ -928,7 +928,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Collapse tool drawer",
-      "expandTools": "Expand tool drawer"
+      "expandTools": "Expand tool drawer",
+      "saving": "Сохранение…",
+      "saved": "Сохранено",
+      "saveError": "Ошибка сохранения",
+      "loadError": "Не удалось загрузить проект"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",

@@ -1192,7 +1192,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Collapse tool drawer",
-      "expandTools": "Expand tool drawer"
+      "expandTools": "Expand tool drawer",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveError": "Save failed",
+      "loadError": "Could not load project"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",

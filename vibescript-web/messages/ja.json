@@ -928,7 +928,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Collapse tool drawer",
-      "expandTools": "Expand tool drawer"
+      "expandTools": "Expand tool drawer",
+      "saving": "保存中…",
+      "saved": "保存済み",
+      "saveError": "保存に失敗しました",
+      "loadError": "プロジェクトを読み込めませんでした"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",

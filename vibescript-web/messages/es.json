@@ -928,7 +928,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Collapse tool drawer",
-      "expandTools": "Expand tool drawer"
+      "expandTools": "Expand tool drawer",
+      "saving": "Guardando…",
+      "saved": "Guardado",
+      "saveError": "Error al guardar",
+      "loadError": "No se pudo cargar el proyecto"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",

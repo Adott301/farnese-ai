@@ -48,6 +48,83 @@ export interface TimelineClip {
   content?: string;
 }
 
+export interface PersistedStudioProject {
+  __farneseKind: 'studio-timeline';
+  version: 1;
+  projectName: string;
+  previewText: string;
+  clips: TimelineClip[];
+}
+
+function stripTransientBlobUrls(clips: TimelineClip[]): TimelineClip[] {
+  return clips.map((clip) => {
+    if (clip.sourceUrl?.startsWith('blob:')) {
+      const { sourceUrl: _transientUrl, ...metadata } = clip;
+      return metadata;
+    }
+    return clip;
+  });
+}
+
+export function isStudioProjectEnvelope(value: unknown): value is PersistedStudioProject {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Partial<PersistedStudioProject> & { format?: string };
+  const hasKnownKind =
+    candidate.__farneseKind === 'studio-timeline' || candidate.format === 'farnese-studio';
+  return (
+    hasKnownKind &&
+    candidate.version === 1 &&
+    typeof candidate.projectName === 'string' &&
+    Array.isArray(candidate.clips)
+  );
+}
+
+export function serializeStudioProjectContent(projectName: string, clips: TimelineClip[]): string {
+  const safeClips = stripTransientBlobUrls(clips);
+  const textClipPreview = safeClips.find((clip) => clip.track === 'text' && clip.content)?.content?.trim();
+  const previewText =
+    textClipPreview ||
+    (safeClips.length > 0 ? `${safeClips.length} clips · ${projectName}` : projectName);
+
+  const snapshot: PersistedStudioProject = {
+    __farneseKind: 'studio-timeline',
+    version: 1,
+    projectName,
+    previewText,
+    clips: safeClips,
+  };
+  return JSON.stringify(snapshot);
+}
+
+export function parseStudioProjectContent(content: string): PersistedStudioProject | null {
+  try {
+    const value: unknown = JSON.parse(content);
+    if (!isStudioProjectEnvelope(value)) return null;
+    const legacyOrCurrent = value as Partial<PersistedStudioProject> & { scriptPreview?: string };
+    const previewText =
+      typeof legacyOrCurrent.previewText === 'string'
+        ? legacyOrCurrent.previewText
+        : typeof legacyOrCurrent.scriptPreview === 'string'
+          ? legacyOrCurrent.scriptPreview
+          : '';
+    return {
+      __farneseKind: 'studio-timeline',
+      version: 1,
+      projectName: value.projectName,
+      previewText,
+      clips: stripTransientBlobUrls(value.clips),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function getProjectScriptPreview(content: string): string {
+  const parsed = parseStudioProjectContent(content);
+  if (!parsed) return content;
+  return parsed.previewText || parsed.projectName || '';
+}
+
 export interface StudioAssetItem {
   id: string;
   tab: ToolTabId;

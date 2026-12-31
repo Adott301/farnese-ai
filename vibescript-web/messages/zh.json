@@ -928,7 +928,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Collapse tool drawer",
-      "expandTools": "Expand tool drawer"
+      "expandTools": "Expand tool drawer",
+      "saving": "正在保存…",
+      "saved": "已保存",
+      "saveError": "保存失败",
+      "loadError": "无法加载项目"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",

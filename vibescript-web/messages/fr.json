@@ -1116,7 +1116,11 @@
       "proEditor": "Pro Editor",
       "export": "Export",
       "collapseTools": "Collapse tool drawer",
-      "expandTools": "Expand tool drawer"
+      "expandTools": "Expand tool drawer",
+      "saving": "Enregistrement…",
+      "saved": "Enregistré",
+      "saveError": "Échec de l’enregistrement",
+      "loadError": "Impossible de charger le projet"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",

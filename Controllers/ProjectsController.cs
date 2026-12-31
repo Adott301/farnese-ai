@@ -128,9 +128,11 @@ public class ProjectsController : ControllerBase
             return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
         }
 
-        if (string.IsNullOrWhiteSpace(request.Content))
+        if (string.IsNullOrWhiteSpace(request.Content)
+            || (request.Title?.Trim().Length ?? 0) > 256
+            || (request.Type?.Trim().Length ?? 0) > 50)
         {
-            return BadRequest(new { message = "Nội dung kịch bản không được để trống." });
+            return BadRequest(new { message = "Nội dung hoặc thông tin dự án không hợp lệ." });
         }
 
         try
@@ -144,7 +146,7 @@ public class ProjectsController : ControllerBase
                 Id = Guid.NewGuid(),
                 UserId = userId.Value,
                 Title = title,
-                Type = string.IsNullOrWhiteSpace(request.Type) ? "radio" : request.Type.ToLowerInvariant(),
+                Type = string.IsNullOrWhiteSpace(request.Type) ? "radio" : request.Type.Trim().ToLowerInvariant(),
                 Content = request.Content,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
@@ -174,6 +176,57 @@ public class ProjectsController : ControllerBase
     /// <summary>
     /// Xóa một dự án
     /// </summary>
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> UpdateProject(Guid id, [FromBody] UpdateProjectRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "User identity could not be verified." });
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Title)
+            || request.Title.Length > 256
+            || string.IsNullOrWhiteSpace(request.Content)
+            || (request.Type?.Length ?? 0) > 50)
+        {
+            return BadRequest(new { message = "Project title/content are invalid or exceed supported limits." });
+        }
+
+        try
+        {
+            var project = await _context.Projects
+                .FirstOrDefaultAsync(p => p.Id == id && p.UserId == userId.Value);
+
+            if (project == null)
+            {
+                return NotFound(new { message = "Project not found or access denied." });
+            }
+
+            project.Title = request.Title.Trim();
+            project.Type = string.IsNullOrWhiteSpace(request.Type) ? "radio" : request.Type.Trim().ToLowerInvariant();
+            project.Content = request.Content;
+            project.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return Ok(new ProjectDto
+            {
+                Id = project.Id,
+                UserId = project.UserId,
+                Title = project.Title,
+                Type = project.Type,
+                Content = project.Content,
+                CreatedAt = project.CreatedAt,
+                UpdatedAt = project.UpdatedAt
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update project {Id} for user {UserId}", id, userId);
+            return StatusCode(500, new { message = "Could not update project." });
+        }
+    }
+
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteProject(Guid id)
     {

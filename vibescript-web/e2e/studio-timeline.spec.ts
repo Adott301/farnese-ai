@@ -85,4 +85,33 @@ test.describe('Studio Timeline interactions (mocked API)', () => {
     await page.keyboard.press('Control+z');
     await expect(page.locator('[data-draggable-id*="-copy-"]')).toHaveCount(1);
   });
+
+  test('autosaves timeline and project name via POST/PUT and restores on reload', async ({ page }) => {
+    requireAuthStorageState();
+    await mockChatApis(page, { initialCredits: 10 });
+
+    await page.goto('/en/studio');
+
+    // Rename project
+    const renameBtn = page.getByTitle('Click to rename project');
+    await renameBtn.click();
+    const nameInput = page.getByLabel('Project name');
+    await nameInput.fill('Phase 5B Podcast');
+    await nameInput.press('Enter');
+
+    // Duplicate a clip to trigger timeline edit
+    const introClip = page.locator('[data-draggable-id="clip-video-1"]');
+    await introClip.click();
+    await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
+    await expect(page.locator('[data-draggable-id*="-copy-"]')).toHaveCount(1);
+
+    // Wait for debounced POST save to update URL with ?projectId= and show Saved
+    await expect(page).toHaveURL(/projectId=e2e-project-1/, { timeout: 5000 });
+    await expect(page.getByTestId('studio-save-status')).toHaveText('Saved', { timeout: 5000 });
+
+    // Reload and verify project name + duplicated clip are restored from mocked GET /api/projects/:id
+    await page.reload();
+    await expect(page.getByTitle('Click to rename project')).toContainText('Phase 5B Podcast');
+    await expect(page.locator('[data-draggable-id*="-copy-"]')).toHaveCount(1);
+  });
 });

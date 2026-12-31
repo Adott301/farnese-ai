@@ -14,6 +14,7 @@ import {
     type RecentProject,
     type ProjectType,
 } from '@/hooks/useRecentProjects';
+import { getProjectScriptPreview } from '@/components/studio/types';
 
 /* ── Type filter options ──────────────────────────────── */
 type SortKey   = 'newest' | 'oldest' | 'type';
@@ -45,7 +46,8 @@ function deleteProject(id: string): void {
 
 /* ── Script preview (first 120 chars, clean) ─────────── */
 function getPreview(content: string): string {
-    const cleaned = content
+    const resolved = getProjectScriptPreview(content);
+    const cleaned = resolved
         .replace(/\[.*?\]/g, '')
         .replace(/HOST:\s*/g, '')
         .replace(/\s+/g, ' ')
@@ -63,12 +65,13 @@ function ScriptCard({
     onDelete: (id: string) => void;
     locale: string;
 }) {
-    const tab = project.type === 'radio' ? 'radio' : 'text';
-    const href = `/${locale}/generator/radio?tab=${tab}&projectId=${encodeURIComponent(project.id)}`;
+    const href = project.type === 'studio-timeline'
+        ? `/${locale}/studio?projectId=${encodeURIComponent(project.id)}`
+        : `/${locale}/generator/radio?tab=${project.type === 'radio' ? 'radio' : 'text'}&projectId=${encodeURIComponent(project.id)}`;
 
     const [confirmDelete, setConfirmDelete] = useState(false);
 
-    const isRadio = project.type === 'radio';
+    const isRadio = project.type === 'radio' || project.type === 'studio-timeline';
 
     return (
         <div className="group relative flex flex-col rounded-3xl border border-border/70 bg-card
@@ -110,7 +113,7 @@ function ScriptCard({
                             : 'bg-pink-900/60 text-pink-200 border-pink-500/30'
                     }`}>
                         {isRadio ? <Radio className="size-3" /> : <FileText className="size-3" />}
-                        <span>{isRadio ? 'Radio Podcast' : 'Lyric Script'}</span>
+                        <span>{project.type === 'studio-timeline' ? 'Studio Timeline' : isRadio ? 'Radio Podcast' : 'Lyric Script'}</span>
                     </span>
                 </div>
 
@@ -198,8 +201,9 @@ function ScriptRow({
     onDelete: (id: string) => void;
     locale: string;
 }) {
-    const tab = project.type === 'radio' ? 'radio' : 'text';
-    const href = `/${locale}/generator/radio?tab=${tab}&projectId=${encodeURIComponent(project.id)}`;
+    const href = project.type === 'studio-timeline'
+        ? `/${locale}/studio?projectId=${encodeURIComponent(project.id)}`
+        : `/${locale}/generator/radio?tab=${project.type === 'radio' ? 'radio' : 'text'}&projectId=${encodeURIComponent(project.id)}`;
 
     const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -238,7 +242,9 @@ function ScriptRow({
             </div>
 
             {/* Type badge */}
-            {project.type === 'radio' ? (
+            {project.type === 'studio-timeline' ? (
+                <span className="hidden sm:inline font-mono text-[10px] text-secondary-container/70">Studio</span>
+            ) : project.type === 'radio' ? (
                 <span className="hidden sm:inline font-mono text-[10px] text-secondary-container/70">Radio</span>
             ) : (
                 <span className="hidden sm:inline font-mono text-[10px] text-primary/70">Lyric</span>
