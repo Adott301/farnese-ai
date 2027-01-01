@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { ArrowLeft, ArrowRight, Check, Loader2, Link2, Mic2, Music2, Pause, Play, Search, Video, Upload, WandSparkles, RefreshCw } from 'lucide-react';
@@ -64,6 +64,7 @@ function PlatformIcon({ platform, className = 'size-5' }: { platform: string; cl
 export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFormProps) {
   const t = useTranslations('StudioEditor.aiMagic');
   const tSteps = useTranslations('StudioEditor.steps');
+  const prefersReducedMotion = useReducedMotion();
   const { data: session } = useSession();
   const token = session?.accessToken || (session as unknown as { token?: string } | null)?.token;
   const { refreshCredits, notifyInsufficientCredits } = useCredits();
@@ -495,19 +496,81 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
               </div>
             ) : (
               <div
-                className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed backdrop-blur-md px-6 py-8 text-center transition-all ${isFileDragActive ? 'border-pink-600 bg-pink-500/10 dark:border-pink-400' : 'border-amber-700/35 bg-white/80 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:shadow-[0_0_18px_-6px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60'}`}
+                role="button"
+                tabIndex={0}
+                aria-label={t('dropzoneTitle')}
+                className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed backdrop-blur-md px-6 py-8 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/50 dark:focus-visible:ring-[#F2D08A]/60 ${isFileDragActive ? 'border-pink-600 bg-pink-500/10 dark:border-pink-400' : 'border-amber-700/35 bg-white/80 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:shadow-[0_0_18px_-6px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60'}`}
+                onClick={() => mediaFileInputRef.current?.click()}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    mediaFileInputRef.current?.click();
+                  }
+                }}
                 onDragEnter={(event) => { event.preventDefault(); setIsFileDragActive(true); }}
                 onDragOver={(event) => event.preventDefault()}
                 onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsFileDragActive(false); }}
                 onDrop={(event) => { event.preventDefault(); setIsFileDragActive(false); if (!isUploadingMedia) void handleMediaFile(event.dataTransfer.files[0]); }}
               >
                 <input ref={mediaFileInputRef} type="file" accept=".mp4,.mov,.mp3,.wav,video/mp4,video/quicktime,audio/mpeg,audio/wav" className="sr-only" onChange={(event) => { void handleMediaFile(event.target.files?.[0]); event.target.value = ''; }} />
-                <Upload className="mb-4 size-8 text-zinc-600 dark:text-zinc-300" />
+                {/* Subtle animated waveform SVG (respects prefers-reduced-motion) */}
+                <svg
+                  width="76"
+                  height="44"
+                  viewBox="0 0 76 44"
+                  fill="none"
+                  aria-hidden="true"
+                  className="mb-4 shrink-0"
+                >
+                  {[
+                    { x: 6, h: 16, delay: 0, cls: 'fill-amber-600/70 dark:fill-[#E6C27A]/75' },
+                    { x: 20, h: 28, delay: 0.2, cls: 'fill-pink-600/75 dark:fill-pink-400/80' },
+                    { x: 34, h: 36, delay: 0.4, cls: 'fill-pink-600/90 dark:fill-pink-400/95' },
+                    { x: 48, h: 26, delay: 0.6, cls: 'fill-pink-600/75 dark:fill-pink-400/80' },
+                    { x: 62, h: 18, delay: 0.8, cls: 'fill-amber-600/70 dark:fill-[#E6C27A]/75' },
+                  ].map((bar) => {
+                    const y = (44 - bar.h) / 2;
+                    return (
+                      <motion.rect
+                        key={bar.x}
+                        x={bar.x}
+                        y={y}
+                        width="8"
+                        height={bar.h}
+                        rx="4"
+                        className={bar.cls}
+                        style={{ transformOrigin: `${bar.x + 4}px 22px` }}
+                        animate={
+                          prefersReducedMotion
+                            ? undefined
+                            : { scaleY: [0.62, 1, 0.62], opacity: [0.7, 1, 0.7] }
+                        }
+                        transition={
+                          prefersReducedMotion
+                            ? undefined
+                            : {
+                                duration: 2.2,
+                                repeat: Infinity,
+                                ease: 'easeInOut',
+                                delay: bar.delay,
+                              }
+                        }
+                      />
+                    );
+                  })}
+                </svg>
                 <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 sm:text-xl">{t('dropzoneTitle')}</h2>
-                <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-300">{t('dropzoneFormats')}</p>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <Button type="button" variant="outline" onClick={() => mediaFileInputRef.current?.click()} className="border-amber-700/30 bg-white/90 text-zinc-900 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      mediaFileInputRef.current?.click();
+                    }}
+                    className="border-amber-700/30 bg-white/90 text-zinc-900 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900"
+                  >
                     <Upload className="size-4" /> {t('chooseFile')}
                   </Button>
                 </div>
@@ -730,6 +793,60 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                           <div className="h-3.5 w-2/3 animate-pulse rounded bg-muted" />
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Subtle idle empty state (script -> voice -> timeline flow; zero new i18n keys) */}
+                  {!lyricsText.trim() && !isExtracting && !isUploadingMedia && !isGenerating && !isSynthesizing && (
+                    <div
+                      aria-hidden="true"
+                      className="flex max-h-[148px] flex-1 flex-col items-center justify-center rounded-xl border border-amber-700/15 bg-zinc-100/40 px-4 py-6 dark:border-[#E6C27A]/20 dark:bg-zinc-900/35"
+                    >
+                      <svg
+                        width="196"
+                        height="48"
+                        viewBox="0 0 196 48"
+                        fill="none"
+                        className="shrink-0"
+                      >
+                        {/* Connecting lines */}
+                        <line x1="44" y1="24" x2="78" y2="24" stroke="currentColor" strokeWidth="1.25" strokeDasharray="3 4" className="text-amber-700/30 dark:text-[#E6C27A]/35" />
+                        <line x1="118" y1="24" x2="152" y2="24" stroke="currentColor" strokeWidth="1.25" strokeDasharray="3 4" className="text-amber-700/30 dark:text-[#E6C27A]/35" />
+
+                        {/* Node 1: Script lines */}
+                        <motion.g
+                          animate={prefersReducedMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
+                          transition={prefersReducedMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0 }}
+                        >
+                          <circle cx="24" cy="24" r="16" className="fill-pink-500/10 stroke-pink-600/50 dark:fill-pink-400/10 dark:stroke-pink-400/55" strokeWidth="1.25" />
+                          <rect x="17" y="18" width="14" height="2" rx="1" className="fill-pink-600/80 dark:fill-pink-400/85" />
+                          <rect x="17" y="23" width="11" height="2" rx="1" className="fill-pink-600/70 dark:fill-pink-400/75" />
+                          <rect x="17" y="28" width="8" height="2" rx="1" className="fill-pink-600/60 dark:fill-pink-400/65" />
+                        </motion.g>
+
+                        {/* Node 2: Voice wave */}
+                        <motion.g
+                          animate={prefersReducedMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
+                          transition={prefersReducedMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
+                        >
+                          <circle cx="98" cy="24" r="16" className="fill-amber-600/10 stroke-amber-700/45 dark:fill-[#E6C27A]/10 dark:stroke-[#E6C27A]/55" strokeWidth="1.25" />
+                          <rect x="90" y="21" width="2.5" height="6" rx="1.25" className="fill-amber-700/75 dark:fill-[#E6C27A]/80" />
+                          <rect x="94.5" y="17" width="2.5" height="14" rx="1.25" className="fill-amber-700/85 dark:fill-[#E6C27A]/90" />
+                          <rect x="99" y="19" width="2.5" height="10" rx="1.25" className="fill-amber-700/80 dark:fill-[#E6C27A]/85" />
+                          <rect x="103.5" y="21.5" width="2.5" height="5" rx="1.25" className="fill-amber-700/70 dark:fill-[#E6C27A]/75" />
+                        </motion.g>
+
+                        {/* Node 3: Timeline clips */}
+                        <motion.g
+                          animate={prefersReducedMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
+                          transition={prefersReducedMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 1.8 }}
+                        >
+                          <circle cx="172" cy="24" r="16" className="fill-pink-500/10 stroke-pink-600/50 dark:fill-pink-400/10 dark:stroke-pink-400/55" strokeWidth="1.25" />
+                          <rect x="164" y="18.5" width="9" height="3" rx="1.5" className="fill-pink-600/80 dark:fill-pink-400/85" />
+                          <rect x="169" y="23" width="11" height="3" rx="1.5" className="fill-amber-700/75 dark:fill-[#E6C27A]/80" />
+                          <rect x="164" y="27.5" width="13" height="3" rx="1.5" className="fill-pink-600/65 dark:fill-pink-400/70" />
+                        </motion.g>
+                      </svg>
                     </div>
                   )}
                 </div>
