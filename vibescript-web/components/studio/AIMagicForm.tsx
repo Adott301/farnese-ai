@@ -405,7 +405,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                 disabled={disabled}
                 aria-label={`${t('stepAria', { step, label })} (${complete ? t('stepCompleted') : t('stepUnavailable')})`}
                 title={label}
-                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !font-medium !text-zinc-700 dark:!text-zinc-200 hover:!bg-muted/60 disabled:!cursor-not-allowed disabled:!opacity-80 disabled:!text-zinc-500 dark:disabled:!text-zinc-300 data-[state=active]:!bg-pink-500/15 data-[state=active]:!text-pink-700 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
+                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !font-medium !text-zinc-700 dark:!text-zinc-200 hover:!bg-muted/60 disabled:!cursor-default disabled:select-none disabled:!opacity-80 disabled:!text-zinc-500 dark:disabled:!text-zinc-300 data-[state=active]:!bg-pink-500/15 data-[state=active]:!text-pink-700 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
               >
                 <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-600 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-1 dark:ring-[#E6C27A]/25'}`}>
                   {complete ? <Check className="size-3" /> : step}

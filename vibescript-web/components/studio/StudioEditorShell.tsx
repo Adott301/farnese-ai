@@ -578,7 +578,7 @@ function StudioEditorShellInner() {
                       onClick={handleUndo}
                       disabled={historyPast.length === 0}
                       aria-label={t('undo')}
-                      className="inline-flex size-8 items-center justify-center rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-default transition-colors cursor-pointer"
                     >
                       <Undo2 className="size-4" />
                     </button>
@@ -593,7 +593,7 @@ function StudioEditorShellInner() {
                       onClick={handleRedo}
                       disabled={historyFuture.length === 0}
                       aria-label={t('redo')}
-                      className="inline-flex size-8 items-center justify-center rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-default transition-colors cursor-pointer"
                     >
                       <Redo2 className="size-4" />
                     </button>

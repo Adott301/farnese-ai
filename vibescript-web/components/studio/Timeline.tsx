@@ -421,7 +421,7 @@ export function Timeline({
                     disabled={!canSplit}
                     onClick={() => selectedClip && onSplitClip(selectedClip.id, currentTimeSec)}
                     aria-label={t('split')}
-                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border/80 bg-background px-2.5 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-45 disabled:cursor-default cursor-pointer"
                   >
                     <Scissors className="size-3.5" />
                     <span>{t('split')}</span>
@@ -441,7 +441,7 @@ export function Timeline({
               onClick={() => selectedClipId && onDuplicateClip(selectedClipId)}
               aria-label={t('duplicate')}
               title={t('duplicateTooltip')}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-default cursor-pointer"
             >
               <Copy className="size-3.5" />
               <span className="hidden lg:inline">{t('duplicate')}</span>
@@ -454,7 +454,7 @@ export function Timeline({
             onClick={() => selectedClipId && onDeleteClip(selectedClipId)}
             aria-label={t('delete')}
             title={t('deleteTooltip')}
-            className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-red-600 dark:text-red-400 shadow-2xs transition-colors hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-red-600 dark:text-red-400 shadow-2xs transition-colors hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-default cursor-pointer"
           >
             <Trash2 className="size-3.5" />
             <span className="hidden lg:inline">{t('delete')}</span>
@@ -468,7 +468,7 @@ export function Timeline({
                 onClick={() => selectedClip && onReorderClip(selectedClip.id, 'left')}
                 aria-label={t('moveEarlier')}
                 title={t('moveEarlier')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-35 disabled:cursor-default cursor-pointer"
               >
                 <ChevronLeft className="size-3.5" />
               </button>
@@ -478,7 +478,7 @@ export function Timeline({
                 onClick={() => selectedClip && onReorderClip(selectedClip.id, 'right')}
                 aria-label={t('moveLater')}
                 title={t('moveLater')}
-                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border/80 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-35 disabled:cursor-default cursor-pointer"
               >
                 <ChevronRight className="size-3.5" />
               </button>
