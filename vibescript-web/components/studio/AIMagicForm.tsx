@@ -406,9 +406,9 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                 disabled={disabled}
                 aria-label={`${t('stepAria', { step, label })} (${complete ? t('stepCompleted') : t('stepUnavailable')})`}
                 title={label}
-                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !font-medium !text-zinc-700 dark:!text-zinc-200 hover:!bg-muted/60 disabled:!cursor-default disabled:select-none disabled:!opacity-80 disabled:!text-zinc-500 dark:disabled:!text-zinc-300 data-[state=active]:!bg-pink-500/15 data-[state=active]:!text-pink-700 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
+                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !font-medium !text-zinc-700 dark:!text-zinc-200 hover:!bg-pink-50 dark:hover:!bg-muted/60 disabled:!cursor-default disabled:select-none disabled:!opacity-80 disabled:!text-zinc-500 dark:disabled:!text-zinc-300 data-[state=active]:!bg-pink-600 data-[state=active]:!text-white dark:data-[state=active]:!bg-pink-500/15 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
               >
-                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-600 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-1 dark:ring-[#E6C27A]/25'}`}>
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-white/25 text-white dark:bg-pink-600 dark:text-white' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-1 dark:ring-[#E6C27A]/25'}`}>
                   {complete ? <Check className="size-3" /> : step}
                 </span>
                 <span className="hidden md:inline truncate font-medium max-w-[84px]">{label}</span>
@@ -431,7 +431,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
         )}
 
       {/* Center Canvas */}
-      <main className={`${stepperContainer ? 'row-start-1 xl:row-start-1' : 'row-start-2 xl:row-start-2'} flex min-h-0 min-w-0 flex-col items-center justify-center overflow-y-auto border-b border-border bg-muted/15 p-4 sm:p-6 xl:col-start-1 xl:border-b-0 xl:border-r xl:p-6`}>
+      <main className={`${stepperContainer ? 'row-start-1 xl:row-start-1' : 'row-start-2 xl:row-start-2'} flex min-h-0 min-w-0 flex-col items-center justify-center overflow-y-auto border-b border-zinc-200 dark:border-border bg-zinc-50/70 dark:bg-muted/15 p-4 sm:p-6 xl:col-start-1 xl:border-b-0 xl:border-r xl:p-6`}>
         {currentStep === 1 ? (
           <div className="w-full max-w-4xl">
             {isUploadingMedia ? (
@@ -499,7 +499,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                 role="button"
                 tabIndex={0}
                 aria-label={t('dropzoneTitle')}
-                className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed backdrop-blur-md px-6 py-8 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700/50 dark:focus-visible:ring-[#F2D08A]/60 ${isFileDragActive ? 'border-pink-600 bg-pink-500/10 dark:border-pink-400' : 'border-amber-700/35 bg-white/80 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:shadow-[0_0_18px_-6px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60'}`}
+                className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed backdrop-blur-md px-6 py-8 text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-500/40 dark:focus-visible:ring-[#F2D08A]/60 ${isFileDragActive ? 'border-pink-600 bg-pink-50 dark:bg-pink-500/10 dark:border-pink-400' : 'border-amber-700/45 bg-amber-50/35 hover:border-amber-700/65 hover:bg-amber-50/60 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:shadow-[0_0_18px_-6px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60 dark:hover:bg-[#E6C27A]/5'}`}
                 onClick={() => mediaFileInputRef.current?.click()}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
@@ -523,11 +523,11 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                   className="mb-4 shrink-0"
                 >
                   {[
-                    { x: 6, h: 16, delay: 0, cls: 'fill-amber-600/70 dark:fill-[#E6C27A]/75' },
-                    { x: 20, h: 28, delay: 0.2, cls: 'fill-pink-600/75 dark:fill-pink-400/80' },
-                    { x: 34, h: 36, delay: 0.4, cls: 'fill-pink-600/90 dark:fill-pink-400/95' },
-                    { x: 48, h: 26, delay: 0.6, cls: 'fill-pink-600/75 dark:fill-pink-400/80' },
-                    { x: 62, h: 18, delay: 0.8, cls: 'fill-amber-600/70 dark:fill-[#E6C27A]/75' },
+                    { x: 6, h: 16, delay: 0, cls: 'fill-amber-600/95 dark:fill-[#E6C27A]/75' },
+                    { x: 20, h: 28, delay: 0.2, cls: 'fill-rose-500/95 dark:fill-pink-400/80' },
+                    { x: 34, h: 36, delay: 0.4, cls: 'fill-rose-600 dark:fill-pink-400/95' },
+                    { x: 48, h: 26, delay: 0.6, cls: 'fill-rose-500/95 dark:fill-pink-400/80' },
+                    { x: 62, h: 18, delay: 0.8, cls: 'fill-amber-600/95 dark:fill-[#E6C27A]/75' },
                   ].map((bar) => {
                     const y = (44 - bar.h) / 2;
                     return (
@@ -569,7 +569,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                       event.stopPropagation();
                       mediaFileInputRef.current?.click();
                     }}
-                    className="border-amber-700/30 bg-white/90 text-zinc-900 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900"
+                    className="border-amber-700/35 bg-white/95 text-zinc-900 hover:bg-pink-50 hover:border-pink-500/60 hover:text-pink-700 active:bg-pink-100 focus-visible:ring-1 focus-visible:ring-pink-500/40 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900 dark:hover:text-zinc-100 dark:active:bg-zinc-800"
                   >
                     <Upload className="size-4" /> {t('chooseFile')}
                   </Button>
@@ -611,8 +611,8 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
       </main>
 
       {/* Right Panel (clean single header; top stepper is the primary progress indicator) */}
-      <aside className={`${stepperContainer ? 'row-start-2 xl:row-start-1' : 'row-start-3 xl:row-start-2'} flex min-h-0 flex-col overflow-hidden bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md border-l border-amber-700/20 dark:border-[#E6C27A]/30 xl:col-start-2`}>
-        <div className="shrink-0 border-b border-amber-700/20 dark:border-[#E6C27A]/25 px-4 py-3">
+      <aside className={`${stepperContainer ? 'row-start-2 xl:row-start-1' : 'row-start-3 xl:row-start-2'} flex min-h-0 flex-col overflow-hidden bg-white dark:bg-zinc-950/75 backdrop-blur-md border-l border-zinc-200 dark:border-[#E6C27A]/30 shadow-sm dark:shadow-none xl:col-start-2`}>
+        <div className="shrink-0 border-b border-zinc-200/80 dark:border-[#E6C27A]/25 px-4 py-3">
           <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{stepMeta[currentStep].title}</h2>
           {currentStep !== 1 && (
             <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">{stepMeta[currentStep].desc}</p>
@@ -665,7 +665,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                         </div>
                       )}
                       <div className="space-y-2">
-                        <label htmlFor="source-url" className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                        <label htmlFor="source-url" className="text-xs font-medium text-zinc-900 dark:text-zinc-200">
                           {t('urlLabel')}
                         </label>
                         <div className="relative">
@@ -695,14 +695,14 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                               setCompletedSteps((existing) => existing.filter((step) => step !== 1));
                             }}
                             placeholder={t('urlPlaceholder')}
-                            className="h-10 rounded-xl pl-10 border-amber-700/30 bg-white/90 text-zinc-900 placeholder:text-zinc-500 hover:border-amber-700/50 focus-visible:border-amber-700/70 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:shadow-[0_0_16px_-8px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60 dark:focus-visible:border-[#F2D08A]/80 dark:focus-visible:ring-1 dark:focus-visible:ring-[#F2D08A]/40"
+                            className="h-10 rounded-xl pl-10 border-amber-700/40 bg-white text-zinc-900 placeholder:text-zinc-500 hover:border-amber-700/60 focus-visible:border-pink-500 focus-visible:ring-1 focus-visible:ring-pink-500/40 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:shadow-[0_0_16px_-8px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60 dark:focus-visible:border-[#F2D08A]/80 dark:focus-visible:ring-1 dark:focus-visible:ring-[#F2D08A]/40"
                           />
                         </div>
                         <div className="flex items-center gap-2">
                           <Button
                             type="button"
                             variant="outline"
-                            className="flex-1 rounded-xl border-amber-700/30 bg-white/90 text-zinc-900 hover:border-amber-700/55 disabled:opacity-70 disabled:text-zinc-500 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900 dark:disabled:border-[#E6C27A]/20 dark:disabled:text-zinc-300 dark:disabled:opacity-65"
+                            className="flex-1 rounded-xl border-amber-700/40 bg-white text-zinc-900 hover:bg-pink-50 hover:border-pink-500/60 hover:text-pink-700 active:bg-pink-100 focus-visible:ring-1 focus-visible:ring-pink-500/40 disabled:bg-zinc-100 disabled:text-zinc-400 disabled:border-zinc-200 disabled:opacity-100 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900 dark:hover:text-zinc-100 dark:active:bg-zinc-800 dark:disabled:bg-zinc-900/40 dark:disabled:border-[#E6C27A]/20 dark:disabled:text-zinc-300 dark:disabled:opacity-65"
                             onClick={() => {
                               setIsEditingSource(false);
                               void extractLyrics();
@@ -800,7 +800,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                   {!lyricsText.trim() && !isExtracting && !isUploadingMedia && !isGenerating && !isSynthesizing && (
                     <div
                       aria-hidden="true"
-                      className="flex max-h-[148px] flex-1 flex-col items-center justify-center rounded-xl border border-amber-700/15 bg-zinc-100/40 px-4 py-6 dark:border-[#E6C27A]/20 dark:bg-zinc-900/35"
+                      className="flex max-h-[148px] flex-1 flex-col items-center justify-center rounded-xl border border-amber-700/30 bg-amber-50/35 px-4 py-6 dark:border-[#E6C27A]/20 dark:bg-zinc-900/35"
                     >
                       <svg
                         width="196"
@@ -810,18 +810,18 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                         className="shrink-0"
                       >
                         {/* Connecting lines */}
-                        <line x1="44" y1="24" x2="78" y2="24" stroke="currentColor" strokeWidth="1.25" strokeDasharray="3 4" className="text-amber-700/30 dark:text-[#E6C27A]/35" />
-                        <line x1="118" y1="24" x2="152" y2="24" stroke="currentColor" strokeWidth="1.25" strokeDasharray="3 4" className="text-amber-700/30 dark:text-[#E6C27A]/35" />
+                        <line x1="44" y1="24" x2="78" y2="24" stroke="currentColor" strokeWidth="1.25" strokeDasharray="3 4" className="text-amber-700/55 dark:text-[#E6C27A]/35" />
+                        <line x1="118" y1="24" x2="152" y2="24" stroke="currentColor" strokeWidth="1.25" strokeDasharray="3 4" className="text-amber-700/55 dark:text-[#E6C27A]/35" />
 
                         {/* Node 1: Script lines */}
                         <motion.g
                           animate={prefersReducedMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
                           transition={prefersReducedMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0 }}
                         >
-                          <circle cx="24" cy="24" r="16" className="fill-pink-500/10 stroke-pink-600/50 dark:fill-pink-400/10 dark:stroke-pink-400/55" strokeWidth="1.25" />
-                          <rect x="17" y="18" width="14" height="2" rx="1" className="fill-pink-600/80 dark:fill-pink-400/85" />
-                          <rect x="17" y="23" width="11" height="2" rx="1" className="fill-pink-600/70 dark:fill-pink-400/75" />
-                          <rect x="17" y="28" width="8" height="2" rx="1" className="fill-pink-600/60 dark:fill-pink-400/65" />
+                          <circle cx="24" cy="24" r="16" className="fill-pink-500/15 stroke-pink-600/75 dark:fill-pink-400/10 dark:stroke-pink-400/55" strokeWidth="1.25" />
+                          <rect x="17" y="18" width="14" height="2" rx="1" className="fill-pink-600 dark:fill-pink-400/85" />
+                          <rect x="17" y="23" width="11" height="2" rx="1" className="fill-pink-600/90 dark:fill-pink-400/75" />
+                          <rect x="17" y="28" width="8" height="2" rx="1" className="fill-pink-600/80 dark:fill-pink-400/65" />
                         </motion.g>
 
                         {/* Node 2: Voice wave */}
@@ -829,11 +829,11 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                           animate={prefersReducedMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
                           transition={prefersReducedMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0.9 }}
                         >
-                          <circle cx="98" cy="24" r="16" className="fill-amber-600/10 stroke-amber-700/45 dark:fill-[#E6C27A]/10 dark:stroke-[#E6C27A]/55" strokeWidth="1.25" />
-                          <rect x="90" y="21" width="2.5" height="6" rx="1.25" className="fill-amber-700/75 dark:fill-[#E6C27A]/80" />
-                          <rect x="94.5" y="17" width="2.5" height="14" rx="1.25" className="fill-amber-700/85 dark:fill-[#E6C27A]/90" />
-                          <rect x="99" y="19" width="2.5" height="10" rx="1.25" className="fill-amber-700/80 dark:fill-[#E6C27A]/85" />
-                          <rect x="103.5" y="21.5" width="2.5" height="5" rx="1.25" className="fill-amber-700/70 dark:fill-[#E6C27A]/75" />
+                          <circle cx="98" cy="24" r="16" className="fill-amber-600/15 stroke-amber-700/70 dark:fill-[#E6C27A]/10 dark:stroke-[#E6C27A]/55" strokeWidth="1.25" />
+                          <rect x="90" y="21" width="2.5" height="6" rx="1.25" className="fill-amber-700 dark:fill-[#E6C27A]/80" />
+                          <rect x="94.5" y="17" width="2.5" height="14" rx="1.25" className="fill-amber-700 dark:fill-[#E6C27A]/90" />
+                          <rect x="99" y="19" width="2.5" height="10" rx="1.25" className="fill-amber-700/95 dark:fill-[#E6C27A]/85" />
+                          <rect x="103.5" y="21.5" width="2.5" height="5" rx="1.25" className="fill-amber-700/85 dark:fill-[#E6C27A]/75" />
                         </motion.g>
 
                         {/* Node 3: Timeline clips */}
@@ -841,10 +841,10 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                           animate={prefersReducedMotion ? undefined : { opacity: [0.45, 1, 0.45] }}
                           transition={prefersReducedMotion ? undefined : { duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 1.8 }}
                         >
-                          <circle cx="172" cy="24" r="16" className="fill-pink-500/10 stroke-pink-600/50 dark:fill-pink-400/10 dark:stroke-pink-400/55" strokeWidth="1.25" />
-                          <rect x="164" y="18.5" width="9" height="3" rx="1.5" className="fill-pink-600/80 dark:fill-pink-400/85" />
-                          <rect x="169" y="23" width="11" height="3" rx="1.5" className="fill-amber-700/75 dark:fill-[#E6C27A]/80" />
-                          <rect x="164" y="27.5" width="13" height="3" rx="1.5" className="fill-pink-600/65 dark:fill-pink-400/70" />
+                          <circle cx="172" cy="24" r="16" className="fill-pink-500/15 stroke-pink-600/75 dark:fill-pink-400/10 dark:stroke-pink-400/55" strokeWidth="1.25" />
+                          <rect x="164" y="18.5" width="9" height="3" rx="1.5" className="fill-pink-600 dark:fill-pink-400/85" />
+                          <rect x="169" y="23" width="11" height="3" rx="1.5" className="fill-amber-700 dark:fill-[#E6C27A]/80" />
+                          <rect x="164" y="27.5" width="13" height="3" rx="1.5" className="fill-pink-600/85 dark:fill-pink-400/70" />
                         </motion.g>
                       </svg>
                     </div>
@@ -976,7 +976,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
           const showGenerate = currentStep === 4 && !isBusy && !isLoadingMusic && Boolean(selectedVoiceId);
           if (!showBack && !showContinue && !showGenerate) return null;
           return (
-            <footer className={`relative z-10 flex shrink-0 items-center gap-2 border-t border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md px-4 py-3.5 ${showBack && (showContinue || showGenerate) ? 'justify-between' : showBack ? 'justify-start' : 'justify-end'}`}>
+            <footer className={`relative z-10 flex shrink-0 items-center gap-2 border-t border-zinc-200 dark:border-[#E6C27A]/30 bg-white dark:bg-zinc-950/75 backdrop-blur-md px-4 py-3.5 ${showBack && (showContinue || showGenerate) ? 'justify-between' : showBack ? 'justify-start' : 'justify-end'}`}>
               {showBack && (
                 <Button type="button" variant="outline" onClick={goBack} className="transition-colors">
                   <ArrowLeft className="size-4" /> {t('back')}
@@ -987,7 +987,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                   type="button"
                   size="lg"
                   onClick={advance}
-                  className="min-w-36 bg-pink-700 text-white shadow-none transition-colors hover:bg-pink-800"
+                  className="min-w-36 bg-pink-600 text-white shadow-xs transition-colors hover:bg-pink-500 dark:bg-pink-700 dark:hover:bg-pink-800"
                 >
                   {t('continue')} <ArrowRight className="size-4" />
                 </Button>
@@ -997,7 +997,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                   type="button"
                   size="lg"
                   onClick={handleGenerate}
-                  className="min-w-36 bg-pink-700 text-white shadow-none transition-colors hover:bg-pink-800"
+                  className="min-w-36 bg-pink-600 text-white shadow-xs transition-colors hover:bg-pink-500 dark:bg-pink-700 dark:hover:bg-pink-800"
                 >
                   <Video className="size-4" /> {t('generateVideo')}
                 </Button>

@@ -563,9 +563,9 @@ function StudioEditorShellInner() {
   };
 
   return (
-    <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-background text-foreground antialiased tracking-[-0.01em] overflow-hidden">
+    <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-zinc-50 dark:bg-background text-foreground antialiased tracking-[-0.01em] overflow-hidden">
       {/* ── 1. COMPACT SINGLE-ROW UTILITY BAR (true 3-column center) ── */}
-      <div className="h-11 shrink-0 border-b border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md dark:shadow-[0_1px_18px_-8px_rgba(230,194,122,0.2)] px-2.5 sm:px-4 grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2 overflow-hidden">
+      <div className="h-11 shrink-0 border-b border-zinc-200 dark:border-[#E6C27A]/30 bg-white/95 dark:bg-zinc-950/75 backdrop-blur-md shadow-xs dark:shadow-[0_1px_18px_-8px_rgba(230,194,122,0.2)] px-2.5 sm:px-4 grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2 overflow-hidden">
         {/* Left: Compact 4-step stepper (Guided) OR Undo/Redo (Timeline) */}
         <div className="flex items-center justify-start gap-1 min-w-0">
           {mode === 'ai' ? (
@@ -629,7 +629,7 @@ function StudioEditorShellInner() {
                   }}
                   autoFocus
                   aria-label={t('projectNameAria')}
-                  className="w-36 sm:w-56 min-w-0 rounded-lg border border-amber-700/45 dark:border-[#E6C27A]/60 bg-background/95 dark:bg-zinc-950/80 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus-visible:border-amber-700/70 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:focus-visible:ring-[#F2D08A]/40"
+                  className="w-36 sm:w-56 min-w-0 rounded-lg border border-amber-700/50 dark:border-[#E6C27A]/60 bg-white dark:bg-zinc-950/80 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus-visible:border-pink-500 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-pink-500/40 dark:focus-visible:ring-[#F2D08A]/40"
                 />
                 {nameDraft.length >= 60 && (
                   <span
@@ -656,7 +656,7 @@ function StudioEditorShellInner() {
                   setTimeout(() => nameInputRef.current?.select(), 0);
                 }}
                 aria-label={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
-                className="inline-flex items-center min-w-0 max-w-full rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-white/10 hover:ring-1 hover:ring-amber-700/20 dark:hover:ring-[#E6C27A]/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-700/50 dark:focus-visible:ring-[#F2D08A]/60 transition-colors cursor-text"
+                className="inline-flex items-center min-w-0 max-w-full rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-pink-50 dark:hover:bg-white/10 hover:ring-1 hover:ring-amber-700/40 dark:hover:ring-[#E6C27A]/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-pink-500/40 dark:focus-visible:ring-[#F2D08A]/60 transition-colors cursor-text"
               >
                 <span className="truncate">{projectName || t('untitledProject')}</span>
               </button>
@@ -698,12 +698,12 @@ function StudioEditorShellInner() {
                 proTabRef.current?.focus();
               }
             }}
-            className="relative inline-grid grid-cols-2 items-center rounded-full bg-zinc-200/70 dark:bg-zinc-900/80 p-1 border border-amber-700/25 dark:border-[#E6C27A]/35 dark:shadow-[0_0_16px_-6px_rgba(230,194,122,0.2)] shrink-0"
+            className="relative inline-grid grid-cols-2 items-center rounded-full bg-zinc-100 dark:bg-zinc-900/80 p-1 border border-amber-700/40 dark:border-[#E6C27A]/35 shadow-inner dark:shadow-[0_0_16px_-6px_rgba(230,194,122,0.2)] shrink-0"
           >
             {/* Sliding active pill (always mounted, GPU-composited) */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full z-0 bg-white dark:bg-zinc-950/90 shadow-xs ring-1 ring-amber-700/20 dark:ring-[#E6C27A]/35 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full z-0 bg-pink-600 dark:bg-zinc-950/90 shadow-xs ring-1 ring-pink-700/30 dark:ring-[#E6C27A]/35 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 mode === 'pro' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -716,7 +716,7 @@ function StudioEditorShellInner() {
               onClick={() => { setIsPlaying(false); setMode('ai'); }}
               className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${
                 mode === 'ai'
-                  ? 'text-pink-600 dark:text-pink-400'
+                  ? 'text-white dark:text-pink-400'
                   : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
               }`}
             >
@@ -732,7 +732,7 @@ function StudioEditorShellInner() {
               onClick={() => setMode('pro')}
               className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${
                 mode === 'pro'
-                  ? 'text-zinc-900 dark:text-zinc-100'
+                  ? 'text-white dark:text-zinc-100'
                   : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
               }`}
             >

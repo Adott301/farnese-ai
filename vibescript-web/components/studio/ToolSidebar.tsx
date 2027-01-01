@@ -190,9 +190,9 @@ export function ToolSidebar({
   const addedLabels = new Set(clips.map((c) => c.label));
 
   return (
-    <aside className="flex shrink-0 border-r border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md antialiased tracking-[-0.01em]">
+    <aside className="flex shrink-0 border-r border-zinc-200 dark:border-[#E6C27A]/30 bg-white shadow-sm dark:shadow-none dark:bg-zinc-950/75 backdrop-blur-md antialiased tracking-[-0.01em]">
       {/* Vertical Icon Rail */}
-      <div className="w-16 sm:w-[72px] flex flex-col items-center py-3 gap-1.5 border-r border-amber-700/15 dark:border-[#E6C27A]/20 bg-white/80 dark:bg-zinc-950/60">
+      <div className="w-16 sm:w-[72px] flex flex-col items-center py-3 gap-1.5 border-r border-zinc-200/80 dark:border-[#E6C27A]/20 bg-zinc-50/80 dark:bg-zinc-950/60">
         {toolTabs.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -208,8 +208,8 @@ export function ToolSidebar({
               }}
               className={`flex flex-col items-center justify-center gap-1 w-14 py-2 rounded-xl text-[10px] font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-pink-500/15 text-pink-600 dark:text-pink-400 ring-1 ring-pink-500/30'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
+                  ? 'bg-pink-600 text-white shadow-xs dark:bg-pink-500/15 dark:text-pink-400 dark:ring-1 dark:ring-pink-500/30'
+                  : 'text-zinc-600 hover:text-zinc-900 hover:bg-pink-50 dark:text-muted-foreground dark:hover:text-foreground dark:hover:bg-muted/70'
               }`}
             >
               <Icon className="size-4 shrink-0" />
@@ -257,7 +257,7 @@ export function ToolSidebar({
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-amber-700/20 bg-white/90 dark:border-[#E6C27A]/30 dark:bg-zinc-950/75 p-2.5 transition-colors hover:border-amber-700/45 dark:hover:border-[#F2D08A]/55 dark:shadow-[0_0_14px_-8px_rgba(230,194,122,0.18)]"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-amber-700/30 bg-white shadow-2xs dark:border-[#E6C27A]/30 dark:bg-zinc-950/75 p-2.5 transition-colors hover:border-amber-700/55 dark:hover:border-[#F2D08A]/55 dark:shadow-[0_0_14px_-8px_rgba(230,194,122,0.18)]"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-foreground truncate">{item.title}</p>
