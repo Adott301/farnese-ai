@@ -726,21 +726,10 @@ function StudioEditorShellInner() {
             </button>
           </div>
 
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                {mode === 'ai' ? (
-                  <span tabIndex={0} className="inline-flex">
-                    <button
-                      type="button"
-                      disabled
-                      aria-label={t('exportDisabledHint')}
-                      className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-muted/50 text-zinc-500 dark:text-zinc-400 opacity-70 cursor-not-allowed"
-                    >
-                      <Download className="size-4" />
-                    </button>
-                  </span>
-                ) : (
+          {mode === 'pro' && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
                   <button
                     type="button"
                     aria-label={t('export')}
@@ -748,13 +737,11 @@ function StudioEditorShellInner() {
                   >
                     <Download className="size-4" />
                   </button>
-                )}
-              </TooltipTrigger>
-              <TooltipContent side="bottom">
-                {mode === 'ai' ? t('exportDisabledHint') : t('export')}
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{t('export')}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
         </div>
       </div>
 

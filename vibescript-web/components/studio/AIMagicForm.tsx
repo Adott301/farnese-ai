@@ -848,26 +848,46 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
             <span>{t('prefillReadyHint')}</span>
           </div>
         )}
-        <footer className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-4 py-3.5">
-          <Button type="button" variant="outline" onClick={goBack} disabled={currentStep === 1 || isExtracting || isUploadingMedia} className="transition-colors">
-            <ArrowLeft className="size-4" /> {t('back')}
-          </Button>
-          {currentStep < 4 ? (
-            <Button
-              type="button"
-              size="lg"
-              disabled={(currentStep === 1 && !lyricsText.trim()) || (currentStep === 2 && !selectedVoiceId) || isSearchingVideos || isExtracting || isUploadingMedia}
-              onClick={advance}
-              className="min-w-36 bg-pink-700 text-white shadow-none transition-colors hover:bg-pink-800 disabled:opacity-45"
-            >
-              {t('continue')} <ArrowRight className="size-4" />
-            </Button>
-          ) : (
-            <Button type="button" size="lg" disabled={isLoadingMusic || !selectedVoiceId} onClick={handleGenerate} className="min-w-36 bg-pink-700 text-white shadow-none transition-colors hover:bg-pink-800 disabled:opacity-45">
-              <Video className="size-4" /> {t('generateVideo')}
-            </Button>
-          )}
-        </footer>
+        {(() => {
+          const isBusy = isExtracting || isUploadingMedia || isGenerating || isSynthesizing;
+          const showBack = currentStep > 1 && !isBusy;
+          const showContinue =
+            !isBusy &&
+            ((currentStep === 1 && Boolean(lyricsText.trim())) ||
+              (currentStep === 2 && Boolean(selectedVoiceId)) ||
+              (currentStep === 3 && !isSearchingVideos));
+          const showGenerate = currentStep === 4 && !isBusy && !isLoadingMusic && Boolean(selectedVoiceId);
+          if (!showBack && !showContinue && !showGenerate) return null;
+          return (
+            <footer className={`relative z-10 flex shrink-0 items-center gap-2 border-t border-border bg-card px-4 py-3.5 ${showBack && (showContinue || showGenerate) ? 'justify-between' : showBack ? 'justify-start' : 'justify-end'}`}>
+              {showBack && (
+                <Button type="button" variant="outline" onClick={goBack} className="transition-colors">
+                  <ArrowLeft className="size-4" /> {t('back')}
+                </Button>
+              )}
+              {showContinue && (
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={advance}
+                  className="min-w-36 bg-pink-700 text-white shadow-none transition-colors hover:bg-pink-800"
+                >
+                  {t('continue')} <ArrowRight className="size-4" />
+                </Button>
+              )}
+              {showGenerate && (
+                <Button
+                  type="button"
+                  size="lg"
+                  onClick={handleGenerate}
+                  className="min-w-36 bg-pink-700 text-white shadow-none transition-colors hover:bg-pink-800"
+                >
+                  <Video className="size-4" /> {t('generateVideo')}
+                </Button>
+              )}
+            </footer>
+          );
+        })()}
         <span className="sr-only"><Video /><Mic2 /><Music2 /></span>
       </aside>
     </div>
