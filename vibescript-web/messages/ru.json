@@ -1043,7 +1043,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "Добавить на таймлайн",
+      "addToVideoTrack": "Добавить на видеодорожку",
+      "addToAudioTrack": "Добавить на аудиодорожку"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1078,7 +1081,24 @@
       "duplicate": "Дублировать",
       "duplicateTooltip": "Дублировать выбранный клип (Ctrl/Cmd+D)",
       "delete": "Удалить",
-      "deleteTooltip": "Удалить выбранный клип (Delete / Backspace)"
+      "deleteTooltip": "Удалить выбранный клип (Delete / Backspace)",
+      "contextMenuAria": "Действия с клипом",
+      "copy": "Копировать",
+      "paste": "Вставить",
+      "muteClip": "Выключить звук клипа",
+      "unmuteClip": "Включить звук клипа",
+      "lockClip": "Заблокировать клип",
+      "unlockClip": "Разблокировать клип",
+      "muteTrack": "Выключить звук дорожки",
+      "unmuteTrack": "Включить звук дорожки",
+      "lockTrack": "Заблокировать дорожку",
+      "unlockTrack": "Разблокировать дорожку",
+      "snapOn": "Привязка ВКЛ",
+      "snapOff": "Привязка ВЫКЛ",
+      "snapToggleTooltip": "Переключить привязку к сетке при перетаскивании и обрезке",
+      "shortcutSplit": "Разделить (S)",
+      "shortcutDuplicate": "Дублировать ({mod}+D)",
+      "shortcutDelete": "Удалить (Del)"
     },
     "properties": {
       "title": "Properties",

@@ -1307,7 +1307,10 @@
       "add": "Thêm",
       "added": "Đã thêm",
       "collapseDrawer": "Thu gọn công cụ",
-      "expandDrawer": "Mở công cụ"
+      "expandDrawer": "Mở công cụ",
+      "addToTimeline": "Thêm vào dòng thời gian",
+      "addToVideoTrack": "Thêm vào rãnh Video",
+      "addToAudioTrack": "Thêm vào rãnh Âm thanh"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1342,7 +1345,24 @@
       "duplicate": "Nhân bản",
       "duplicateTooltip": "Nhân bản clip đang chọn (Ctrl/Cmd+D)",
       "delete": "Xóa",
-      "deleteTooltip": "Xóa clip đang chọn (Delete / Backspace)"
+      "deleteTooltip": "Xóa clip đang chọn (Delete / Backspace)",
+      "contextMenuAria": "Thao tác clip",
+      "copy": "Sao chép",
+      "paste": "Dán",
+      "muteClip": "Tắt tiếng clip",
+      "unmuteClip": "Bật tiếng clip",
+      "lockClip": "Khóa clip",
+      "unlockClip": "Mở khóa clip",
+      "muteTrack": "Tắt tiếng rãnh",
+      "unmuteTrack": "Bật tiếng rãnh",
+      "lockTrack": "Khóa rãnh",
+      "unlockTrack": "Mở khóa rãnh",
+      "snapOn": "Bám lưới BẬT",
+      "snapOff": "Bám lưới TẮT",
+      "snapToggleTooltip": "Bật/tắt bám lưới khi kéo và cắt clip",
+      "shortcutSplit": "Cắt (S)",
+      "shortcutDuplicate": "Nhân bản ({mod}+D)",
+      "shortcutDelete": "Xóa (Del)"
     },
     "properties": {
       "title": "Thuộc tính",

@@ -1043,7 +1043,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "Adicionar à linha do tempo",
+      "addToVideoTrack": "Adicionar à faixa de Vídeo",
+      "addToAudioTrack": "Adicionar à faixa de Áudio"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1078,7 +1081,24 @@
       "duplicate": "Duplicar",
       "duplicateTooltip": "Duplicar clipe selecionado (Ctrl/Cmd+D)",
       "delete": "Excluir",
-      "deleteTooltip": "Excluir clipe selecionado (Delete / Backspace)"
+      "deleteTooltip": "Excluir clipe selecionado (Delete / Backspace)",
+      "contextMenuAria": "Ações do clipe",
+      "copy": "Copiar",
+      "paste": "Colar",
+      "muteClip": "Silenciar clipe",
+      "unmuteClip": "Reativar som do clipe",
+      "lockClip": "Bloquear clipe",
+      "unlockClip": "Desbloquear clipe",
+      "muteTrack": "Silenciar faixa",
+      "unmuteTrack": "Reativar som da faixa",
+      "lockTrack": "Bloquear faixa",
+      "unlockTrack": "Desbloquear faixa",
+      "snapOn": "Ajuste ON",
+      "snapOff": "Ajuste OFF",
+      "snapToggleTooltip": "Alternar ajuste à grade ao arrastar e cortar",
+      "shortcutSplit": "Dividir (S)",
+      "shortcutDuplicate": "Duplicar ({mod}+D)",
+      "shortcutDelete": "Excluir (Del)"
     },
     "properties": {
       "title": "Properties",

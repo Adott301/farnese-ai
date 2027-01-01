@@ -1043,7 +1043,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "タイムラインに追加",
+      "addToVideoTrack": "ビデオトラックに追加",
+      "addToAudioTrack": "オーディオトラックに追加"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1078,7 +1081,24 @@
       "duplicate": "複製",
       "duplicateTooltip": "選択したクリップを複製 (Ctrl/Cmd+D)",
       "delete": "削除",
-      "deleteTooltip": "選択したクリップを削除 (Delete / Backspace)"
+      "deleteTooltip": "選択したクリップを削除 (Delete / Backspace)",
+      "contextMenuAria": "クリップ操作",
+      "copy": "コピー",
+      "paste": "貼り付け",
+      "muteClip": "クリップをミュート",
+      "unmuteClip": "クリップのミュート解除",
+      "lockClip": "クリップをロック",
+      "unlockClip": "クリップのロック解除",
+      "muteTrack": "トラックをミュート",
+      "unmuteTrack": "トラックのミュート解除",
+      "lockTrack": "トラックをロック",
+      "unlockTrack": "トラックのロック解除",
+      "snapOn": "スナップ ON",
+      "snapOff": "スナップ OFF",
+      "snapToggleTooltip": "ドラッグ・トリム時のグリッドスナップを切り替え",
+      "shortcutSplit": "分割 (S)",
+      "shortcutDuplicate": "複製 ({mod}+D)",
+      "shortcutDelete": "削除 (Del)"
     },
     "properties": {
       "title": "Properties",

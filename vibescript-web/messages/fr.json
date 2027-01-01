@@ -1231,7 +1231,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "Ajouter à la chronologie",
+      "addToVideoTrack": "Ajouter à la piste Vidéo",
+      "addToAudioTrack": "Ajouter à la piste Audio"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1266,7 +1269,24 @@
       "duplicate": "Dupliquer",
       "duplicateTooltip": "Dupliquer le clip sélectionné (Ctrl/Cmd+D)",
       "delete": "Supprimer",
-      "deleteTooltip": "Supprimer le clip sélectionné (Suppr / Retour)"
+      "deleteTooltip": "Supprimer le clip sélectionné (Suppr / Retour)",
+      "contextMenuAria": "Actions du clip",
+      "copy": "Copier",
+      "paste": "Coller",
+      "muteClip": "Couper le clip",
+      "unmuteClip": "Activer le clip",
+      "lockClip": "Verrouiller le clip",
+      "unlockClip": "Déverrouiller le clip",
+      "muteTrack": "Couper la piste",
+      "unmuteTrack": "Activer la piste",
+      "lockTrack": "Verrouiller la piste",
+      "unlockTrack": "Déverrouiller la piste",
+      "snapOn": "Magnétisme ON",
+      "snapOff": "Magnétisme OFF",
+      "snapToggleTooltip": "Activer/désactiver l’aimantation sur la grille",
+      "shortcutSplit": "Scinder (S)",
+      "shortcutDuplicate": "Dupliquer ({mod}+D)",
+      "shortcutDelete": "Supprimer (Suppr)"
     },
     "properties": {
       "title": "Properties",

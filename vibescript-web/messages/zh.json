@@ -1043,7 +1043,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "添加到时间轴",
+      "addToVideoTrack": "添加到视频轨道",
+      "addToAudioTrack": "添加到音频轨道"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1078,7 +1081,24 @@
       "duplicate": "复制",
       "duplicateTooltip": "复制所选片段 (Ctrl/Cmd+D)",
       "delete": "删除",
-      "deleteTooltip": "删除所选片段 (Delete / Backspace)"
+      "deleteTooltip": "删除所选片段 (Delete / Backspace)",
+      "contextMenuAria": "片段操作",
+      "copy": "复制",
+      "paste": "粘贴",
+      "muteClip": "静音片段",
+      "unmuteClip": "取消静音片段",
+      "lockClip": "锁定片段",
+      "unlockClip": "解锁片段",
+      "muteTrack": "静音轨道",
+      "unmuteTrack": "取消静音轨道",
+      "lockTrack": "锁定轨道",
+      "unlockTrack": "解锁轨道",
+      "snapOn": "吸附开",
+      "snapOff": "吸附关",
+      "snapToggleTooltip": "拖动和裁剪时切换网格吸附",
+      "shortcutSplit": "分割 (S)",
+      "shortcutDuplicate": "复制 ({mod}+D)",
+      "shortcutDelete": "删除 (Del)"
     },
     "properties": {
       "title": "Properties",

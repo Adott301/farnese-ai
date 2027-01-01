@@ -1043,7 +1043,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "Añadir a la línea de tiempo",
+      "addToVideoTrack": "Añadir a pista de Video",
+      "addToAudioTrack": "Añadir a pista de Audio"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1078,7 +1081,24 @@
       "duplicate": "Duplicar",
       "duplicateTooltip": "Duplicar clip seleccionado (Ctrl/Cmd+D)",
       "delete": "Eliminar",
-      "deleteTooltip": "Eliminar clip seleccionado (Supr / Retroceso)"
+      "deleteTooltip": "Eliminar clip seleccionado (Supr / Retroceso)",
+      "contextMenuAria": "Acciones del clip",
+      "copy": "Copiar",
+      "paste": "Pegar",
+      "muteClip": "Silenciar clip",
+      "unmuteClip": "Activar sonido del clip",
+      "lockClip": "Bloquear clip",
+      "unlockClip": "Desbloquear clip",
+      "muteTrack": "Silenciar pista",
+      "unmuteTrack": "Activar sonido de pista",
+      "lockTrack": "Bloquear pista",
+      "unlockTrack": "Desbloquear pista",
+      "snapOn": "Ajuste ON",
+      "snapOff": "Ajuste OFF",
+      "snapToggleTooltip": "Alternar el ajuste a la cuadrícula al arrastrar y recortar",
+      "shortcutSplit": "Dividir (S)",
+      "shortcutDuplicate": "Duplicar ({mod}+D)",
+      "shortcutDelete": "Eliminar (Supr)"
     },
     "properties": {
       "title": "Properties",

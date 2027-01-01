@@ -46,6 +46,10 @@ export interface TimelineClip {
   trimEndSec?: number;
   /** Optional explicit ordering index within the same track. */
   order?: number;
+  /** Optional clip-level mute flag (for voice/music clips). */
+  muted?: boolean;
+  /** Optional clip-level lock flag preventing drag/trim/split/delete. */
+  locked?: boolean;
   accentClass: string;
   properties: ClipProperties;
   sourceUrl?: string;
@@ -128,6 +132,20 @@ export function getProjectScriptPreview(content: string): string {
   if (!parsed) return content;
   return parsed.previewText || parsed.projectName || '';
 }
+
+export interface TrackControlState {
+  muted: boolean;
+  locked: boolean;
+}
+
+export type TrackControlsMap = Record<TrackType, TrackControlState>;
+
+export const DEFAULT_TRACK_CONTROLS: TrackControlsMap = {
+  video: { muted: false, locked: false },
+  voice: { muted: false, locked: false },
+  music: { muted: false, locked: false },
+  text: { muted: false, locked: false },
+};
 
 export interface StudioAssetItem {
   id: string;
@@ -218,7 +236,8 @@ export function computeTrimBounds(
   initialStart: number,
   initialDuration: number,
   deltaSec: number,
-  totalDurationSec: number
+  totalDurationSec: number,
+  snapSec: number = TIMELINE_SNAP_SEC
 ): { startSec: number; durationSec: number } {
   const target = clips.find((c) => c.id === clipId);
   if (!target) {
@@ -239,7 +258,7 @@ export function computeTrimBounds(
     const maxStart = Math.max(minStart, initialEnd - MIN_CLIP_DURATION);
     const nextStart = Math.max(
       minStart,
-      Math.min(maxStart, snapToGrid(initialStart + deltaSec, TIMELINE_SNAP_SEC))
+      Math.min(maxStart, snapToGrid(initialStart + deltaSec, snapSec))
     );
     return {
       startSec: Number(nextStart.toFixed(2)),
@@ -254,7 +273,7 @@ export function computeTrimBounds(
   const minEnd = Math.min(maxEnd, initialStart + MIN_CLIP_DURATION);
   const nextEnd = Math.max(
     minEnd,
-    Math.min(maxEnd, snapToGrid(initialEnd + deltaSec, TIMELINE_SNAP_SEC))
+    Math.min(maxEnd, snapToGrid(initialEnd + deltaSec, snapSec))
   );
   return {
     startSec: initialStart,

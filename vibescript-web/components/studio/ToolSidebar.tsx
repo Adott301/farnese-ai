@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Film,
   Type,
@@ -14,13 +14,13 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { StudioAssetItem, TimelineClip, ToolTabId } from './types';
+import type { StudioAssetItem, TimelineClip, ToolTabId, TrackType } from './types';
 
 interface ToolSidebarProps {
   activeTab: ToolTabId;
   onSelectTab: (tab: ToolTabId) => void;
   clips: TimelineClip[];
-  onAddAsset: (asset: StudioAssetItem) => void;
+  onAddAsset: (asset: StudioAssetItem, targetTrackOverride?: TrackType) => void;
   isDrawerCollapsed: boolean;
   onToggleDrawer: () => void;
 }
@@ -188,6 +188,46 @@ export function ToolSidebar({
 
   const items = STUDIO_ASSETS[activeTab];
   const addedLabels = new Set(clips.map((c) => c.label));
+  const [mediaMenu, setMediaMenu] = useState<{ item: StudioAssetItem; x: number; y: number } | null>(null);
+  const mediaMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mediaMenu) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (mediaMenuRef.current && !mediaMenuRef.current.contains(event.target as Node)) {
+        setMediaMenu(null);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMediaMenu(null);
+        return;
+      }
+      if (!mediaMenuRef.current) return;
+      const buttons = Array.from(
+        mediaMenuRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+      );
+      if (buttons.length === 0) return;
+      const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        buttons[(idx + 1) % buttons.length]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        buttons[(idx - 1 + buttons.length) % buttons.length]?.focus();
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    const raf = requestAnimationFrame(() => {
+      mediaMenuRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mediaMenu]);
 
   return (
     <aside className="flex shrink-0 border-r border-zinc-200 dark:border-[#E6C27A]/30 bg-white shadow-sm dark:shadow-none dark:bg-zinc-950/75 backdrop-blur-md antialiased tracking-[-0.01em]">
@@ -257,6 +297,12 @@ export function ToolSidebar({
               return (
                 <div
                   key={item.id}
+                  onContextMenu={(event) => {
+                    event.preventDefault();
+                    const x = Math.max(8, Math.min(window.innerWidth - 220, event.clientX));
+                    const y = Math.max(8, Math.min(window.innerHeight - 160, event.clientY));
+                    setMediaMenu({ item, x, y });
+                  }}
                   className="flex items-center justify-between gap-2 rounded-xl border border-amber-700/30 bg-white shadow-2xs dark:border-[#E6C27A]/30 dark:bg-zinc-950/75 p-2.5 transition-colors hover:border-amber-700/55 dark:hover:border-[#F2D08A]/55 dark:shadow-[0_0_14px_-8px_rgba(230,194,122,0.18)]"
                 >
                   <div className="min-w-0">
@@ -287,6 +333,55 @@ export function ToolSidebar({
               );
             })}
           </div>
+        </div>
+      )}
+
+      {mediaMenu && (
+        <div
+          ref={mediaMenuRef}
+          role="menu"
+          aria-label={mediaMenu.item.title}
+          style={{ left: mediaMenu.x, top: mediaMenu.y }}
+          className="fixed z-[120] min-w-48 rounded-xl border border-amber-700/35 bg-white/95 p-1 shadow-xl backdrop-blur-md dark:border-[#E6C27A]/35 dark:bg-zinc-950/95 dark:shadow-[0_8px_28px_-8px_rgba(0,0,0,0.7)]"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onAddAsset(mediaMenu.item);
+              setMediaMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+          >
+            <Plus className="size-3.5 shrink-0" />
+            <span>{t('addToTimeline')}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={mediaMenu.item.track !== 'video'}
+            onClick={() => {
+              onAddAsset(mediaMenu.item, 'video');
+              setMediaMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+          >
+            <Film className="size-3.5 shrink-0" />
+            <span>{t('addToVideoTrack')}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            disabled={mediaMenu.item.track !== 'voice' && mediaMenu.item.track !== 'music'}
+            onClick={() => {
+              onAddAsset(mediaMenu.item, mediaMenu.item.track === 'music' ? 'music' : 'voice');
+              setMediaMenu(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+          >
+            <Music className="size-3.5 shrink-0" />
+            <span>{t('addToAudioTrack')}</span>
+          </button>
         </div>
       )}
     </aside>

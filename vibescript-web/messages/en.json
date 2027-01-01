@@ -1307,7 +1307,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "Add to timeline",
+      "addToVideoTrack": "Add to Video track",
+      "addToAudioTrack": "Add to Audio track"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1342,7 +1345,24 @@
       "duplicate": "Duplicate",
       "duplicateTooltip": "Duplicate selected clip (Ctrl/Cmd+D)",
       "delete": "Delete",
-      "deleteTooltip": "Delete selected clip (Delete / Backspace)"
+      "deleteTooltip": "Delete selected clip (Delete / Backspace)",
+      "contextMenuAria": "Clip actions",
+      "copy": "Copy",
+      "paste": "Paste",
+      "muteClip": "Mute clip",
+      "unmuteClip": "Unmute clip",
+      "lockClip": "Lock clip",
+      "unlockClip": "Unlock clip",
+      "muteTrack": "Mute track",
+      "unmuteTrack": "Unmute track",
+      "lockTrack": "Lock track",
+      "unlockTrack": "Unlock track",
+      "snapOn": "Snap ON",
+      "snapOff": "Snap OFF",
+      "snapToggleTooltip": "Toggle grid snapping while dragging and trimming",
+      "shortcutSplit": "Split (S)",
+      "shortcutDuplicate": "Duplicate ({mod}+D)",
+      "shortcutDelete": "Delete (Del)"
     },
     "properties": {
       "title": "Properties",

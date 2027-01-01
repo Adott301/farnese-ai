@@ -1231,7 +1231,10 @@
       "add": "Add",
       "added": "Added",
       "collapseDrawer": "Collapse tools",
-      "expandDrawer": "Expand tools"
+      "expandDrawer": "Expand tools",
+      "addToTimeline": "Zur Zeitleiste hinzufügen",
+      "addToVideoTrack": "Zur Videospur hinzufügen",
+      "addToAudioTrack": "Zur Audiospur hinzufügen"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1266,7 +1269,24 @@
       "duplicate": "Duplizieren",
       "duplicateTooltip": "Ausgewählten Clip duplizieren (Strg/Cmd+D)",
       "delete": "Löschen",
-      "deleteTooltip": "Ausgewählten Clip löschen (Entf / Rücktaste)"
+      "deleteTooltip": "Ausgewählten Clip löschen (Entf / Rücktaste)",
+      "contextMenuAria": "Clip-Aktionen",
+      "copy": "Kopieren",
+      "paste": "Einfügen",
+      "muteClip": "Clip stummschalten",
+      "unmuteClip": "Clip-Ton an",
+      "lockClip": "Clip sperren",
+      "unlockClip": "Clip entsperren",
+      "muteTrack": "Spur stummschalten",
+      "unmuteTrack": "Spur-Ton an",
+      "lockTrack": "Spur sperren",
+      "unlockTrack": "Spur entsperren",
+      "snapOn": "Einrasten AN",
+      "snapOff": "Einrasten AUS",
+      "snapToggleTooltip": "Raster-Einrasten beim Ziehen und Trimmen umschalten",
+      "shortcutSplit": "Teilen (S)",
+      "shortcutDuplicate": "Duplizieren ({mod}+D)",
+      "shortcutDelete": "Löschen (Entf)"
     },
     "properties": {
       "title": "Properties",

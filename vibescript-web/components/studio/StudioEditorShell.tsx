@@ -15,6 +15,7 @@ import { PropertiesPanel } from './PropertiesPanel';
 import { AIMagicForm, type AIMagicInput } from './AIMagicForm';
 import {
   duplicateClipInTrack,
+  DEFAULT_TRACK_CONTROLS,
   INITIAL_PRO_CLIPS,
   MIN_CLIP_DURATION,
   reorderClipInTrack,
@@ -27,6 +28,8 @@ import {
   type StudioAssetItem,
   type TimelineClip,
   type ToolTabId,
+  type TrackControlsMap,
+  type TrackType,
 } from './types';
 
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'saveError' | 'loadError';
@@ -86,6 +89,9 @@ function StudioEditorShellInner() {
   const historyFuture = history.future;
 
   const [selectedClipId, setSelectedClipId] = useState<string | null>(INITIAL_PRO_CLIPS[0].id);
+  const [clipboardClip, setClipboardClip] = useState<TimelineClip | null>(null);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [trackControls, setTrackControls] = useState<TrackControlsMap>(DEFAULT_TRACK_CONTROLS);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTimeSec, setCurrentTimeSec] = useState(4);
   const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(null);
@@ -382,14 +388,20 @@ function StudioEditorShellInner() {
     patch: Pick<TimelineClip, 'startSec' | 'durationSec'> &
       Partial<Pick<TimelineClip, 'trimStartSec' | 'trimEndSec'>>
   ) => {
+    const target = clips.find((c) => c.id === clipId);
+    if (!target || target.locked || trackControls[target.track]?.locked) return;
     commitClips((prev) => prev.map((clip) => (clip.id === clipId ? { ...clip, ...patch } : clip)));
   };
 
   const handleReorderClip = (clipId: string, direction: 'left' | 'right') => {
+    const target = clips.find((c) => c.id === clipId);
+    if (!target || target.locked || trackControls[target.track]?.locked) return;
     commitClips((prev) => reorderClipInTrack(prev, clipId, direction, totalDurationSec));
   };
 
   const handleDuplicateClip = (clipId: string) => {
+    const target = clips.find((c) => c.id === clipId);
+    if (!target || target.locked || trackControls[target.track]?.locked) return;
     const result = duplicateClipInTrack(clips, clipId, totalDurationSec);
     if (!result.newClipId) return;
     commitClips(() => result.clips);
@@ -397,14 +409,71 @@ function StudioEditorShellInner() {
   };
 
   const handleDeleteClip = (clipId: string) => {
+    const target = clips.find((c) => c.id === clipId);
+    if (!target || target.locked || trackControls[target.track]?.locked) return;
     commitClips((prev) => prev.filter((clip) => clip.id !== clipId));
     setSelectedClipId((current) => (current === clipId ? null : current));
   };
 
-  const handleSplitClip = (clipId: string, atSec: number) => {
+  const handleCopyClip = (clipId: string) => {
     const target = clips.find((c) => c.id === clipId);
     if (!target) return;
-    const snappedAt = snapToGrid(atSec, TIMELINE_SNAP_SEC);
+    setClipboardClip({ ...target, properties: { ...target.properties } });
+  };
+
+  const handlePasteClip = (afterClipId?: string) => {
+    if (!clipboardClip) return;
+    const anchor = afterClipId ? clips.find((c) => c.id === afterClipId) : null;
+    const targetTrack = anchor?.track ?? clipboardClip.track;
+    if (trackControls[targetTrack]?.locked) return;
+    const rawStart = anchor ? anchor.startSec + anchor.durationSec : currentTimeSec;
+    const effectiveSnap = snapEnabled ? TIMELINE_SNAP_SEC : 0;
+    const snapped = snapToGrid(rawStart, effectiveSnap);
+    const startSec = Math.max(0, Math.min(Math.max(0, totalDurationSec - clipboardClip.durationSec), snapped));
+    const pasted: TimelineClip = {
+      ...clipboardClip,
+      id: `${clipboardClip.id}-paste-${Date.now()}`,
+      track: targetTrack,
+      startSec: Number(startSec.toFixed(2)),
+      locked: false,
+      properties: { ...clipboardClip.properties },
+    };
+    commitClips((prev) => [...prev, pasted]);
+    setSelectedClipId(pasted.id);
+  };
+
+  const handleToggleClipMute = (clipId: string) => {
+    commitClips((prev) =>
+      prev.map((c) => (c.id === clipId ? { ...c, muted: !c.muted } : c))
+    );
+  };
+
+  const handleToggleClipLock = (clipId: string) => {
+    const target = clips.find((c) => c.id === clipId);
+    if (!target || trackControls[target.track]?.locked) return;
+    commitClips((prev) =>
+      prev.map((c) => (c.id === clipId ? { ...c, locked: !c.locked } : c))
+    );
+  };
+
+  const handleToggleTrackMute = (track: TrackType) => {
+    setTrackControls((prev) => ({
+      ...prev,
+      [track]: { ...prev[track], muted: !prev[track].muted },
+    }));
+  };
+
+  const handleToggleTrackLock = (track: TrackType) => {
+    setTrackControls((prev) => ({
+      ...prev,
+      [track]: { ...prev[track], locked: !prev[track].locked },
+    }));
+  };
+
+  const handleSplitClip = (clipId: string, atSec: number) => {
+    const target = clips.find((c) => c.id === clipId);
+    if (!target || target.locked || trackControls[target.track]?.locked) return;
+    const snappedAt = snapToGrid(atSec, snapEnabled ? TIMELINE_SNAP_SEC : 0);
     const splitPoint = Math.max(
       target.startSec + MIN_CLIP_DURATION,
       Math.min(target.startSec + target.durationSec - MIN_CLIP_DURATION, snappedAt)
@@ -435,12 +504,14 @@ function StudioEditorShellInner() {
     setSelectedClipId(secondClip.id);
   };
 
-  const handleAddAsset = (asset: StudioAssetItem) => {
-    const trackClips = clips.filter((c) => c.track === asset.track);
+  const handleAddAsset = (asset: StudioAssetItem, targetTrackOverride?: TrackType) => {
+    const track = targetTrackOverride ?? asset.track;
+    if (trackControls[track]?.locked) return;
+    const trackClips = clips.filter((c) => c.track === track);
     const nextStart = trackClips.reduce((maxEnd, c) => Math.max(maxEnd, c.startSec + c.durationSec), 0);
     const newClip: TimelineClip = {
       id: `${asset.id}-${Date.now()}`,
-      track: asset.track,
+      track,
       label: asset.title,
       startSec: Math.min(totalDurationSec - 2, nextStart),
       durationSec: asset.durationSec,
@@ -810,6 +881,16 @@ function StudioEditorShellInner() {
               onDuplicateClip={handleDuplicateClip}
               onDeleteClip={handleDeleteClip}
               onSplitClip={handleSplitClip}
+              onCopyClip={handleCopyClip}
+              onPasteClip={handlePasteClip}
+              hasClipboard={Boolean(clipboardClip)}
+              onToggleClipMute={handleToggleClipMute}
+              onToggleClipLock={handleToggleClipLock}
+              trackControls={trackControls}
+              onToggleTrackMute={handleToggleTrackMute}
+              onToggleTrackLock={handleToggleTrackLock}
+              snapEnabled={snapEnabled}
+              onToggleSnap={() => setSnapEnabled((prev) => !prev)}
               totalDurationSec={totalDurationSec}
               currentTimeSec={currentTimeSec}
               onCurrentTimeChange={(tSec) => setCurrentTimeSec(Math.max(0, Math.min(totalDurationSec, tSec)))}

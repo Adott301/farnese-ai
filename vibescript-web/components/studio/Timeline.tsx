@@ -1,17 +1,43 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Film, Mic, Music, Type, Scissors, ZoomIn, ZoomOut, ChevronLeft, ChevronRight, Trash2, Copy } from 'lucide-react';
+import {
+  Film,
+  Mic,
+  Music,
+  Type,
+  Scissors,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
+  Trash2,
+  Copy,
+  ClipboardPaste,
+  Volume2,
+  VolumeX,
+  Lock,
+  Unlock,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   clampClipStart,
   computeTrimBounds,
+  DEFAULT_TRACK_CONTROLS,
   MIN_CLIP_DURATION,
   TIMELINE_SNAP_SEC,
   type TimelineClip,
+  type TrackControlsMap,
   type TrackType,
 } from './types';
+
+function getModKeyLabel(): string {
+  if (typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)) {
+    return '⌘';
+  }
+  return 'Ctrl';
+}
 
 interface TimelineProps {
   clips: TimelineClip[];
@@ -26,6 +52,16 @@ interface TimelineProps {
   onDuplicateClip?: (clipId: string) => void;
   onDeleteClip: (clipId: string) => void;
   onSplitClip: (clipId: string, atSec: number) => void;
+  onCopyClip?: (clipId: string) => void;
+  onPasteClip?: (afterClipId?: string) => void;
+  hasClipboard?: boolean;
+  onToggleClipMute?: (clipId: string) => void;
+  onToggleClipLock?: (clipId: string) => void;
+  trackControls?: TrackControlsMap;
+  onToggleTrackMute?: (track: TrackType) => void;
+  onToggleTrackLock?: (track: TrackType) => void;
+  snapEnabled?: boolean;
+  onToggleSnap?: () => void;
   totalDurationSec?: number;
   currentTimeSec?: number;
   onCurrentTimeChange: (timeSec: number) => void;
@@ -73,21 +109,31 @@ function TimelineBlock({
   clip,
   allClips,
   selected,
+  trackMuted,
+  trackLocked,
+  snapSec,
   totalDurationSec,
   trimLeftLabel,
   trimRightLabel,
   onSelect,
   onUpdate,
+  onContextMenu,
 }: {
   clip: TimelineClip;
   allClips: TimelineClip[];
   selected: boolean;
+  trackMuted: boolean;
+  trackLocked: boolean;
+  snapSec: number;
   totalDurationSec: number;
   trimLeftLabel: string;
   trimRightLabel: string;
   onSelect: () => void;
   onUpdate: TimelineProps['onUpdateClip'];
+  onContextMenu: (event: React.MouseEvent<HTMLDivElement>, clip: TimelineClip) => void;
 }) {
+  const isLocked = Boolean(clip.locked || trackLocked);
+  const isMuted = Boolean(clip.muted || trackMuted);
   const dragRef = useRef<{
     pointerId: number;
     pointerX: number;
@@ -116,6 +162,10 @@ function TimelineBlock({
 
   const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
+    if (isLocked) {
+      onSelect();
+      return;
+    }
     const track = event.currentTarget.parentElement;
     if (!track) return;
     const width = track.getBoundingClientRect().width;
@@ -146,7 +196,7 @@ function TimelineBlock({
       initial.initialStart + deltaSec,
       clip.durationSec,
       totalDurationSec,
-      TIMELINE_SNAP_SEC
+      snapSec
     );
     setDragStartSec(nextStart);
   };
@@ -168,7 +218,7 @@ function TimelineBlock({
       initial.initialStart + deltaSec,
       clip.durationSec,
       totalDurationSec,
-      TIMELINE_SNAP_SEC
+      snapSec
     );
     setIsDragging(false);
     setDragStartSec(null);
@@ -181,6 +231,7 @@ function TimelineBlock({
   const startResize = (edge: 'left' | 'right', event: React.PointerEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
+    if (isLocked) return;
     const track = event.currentTarget.parentElement?.parentElement;
     if (!track) return;
     const width = track.getBoundingClientRect().width;
@@ -214,7 +265,8 @@ function TimelineBlock({
       initial.start,
       initial.duration,
       deltaSec,
-      totalDurationSec
+      totalDurationSec,
+      snapSec
     );
     setTrimPreview(bounds);
   };
@@ -240,7 +292,8 @@ function TimelineBlock({
       initial.start,
       initial.duration,
       deltaSec,
-      totalDurationSec
+      totalDurationSec,
+      snapSec
     );
     setTrimPreview(null);
 
@@ -279,6 +332,7 @@ function TimelineBlock({
       tabIndex={0}
       aria-label={`${clip.label}, ${effectiveStart.toFixed(2)}s - ${(effectiveStart + effectiveDuration).toFixed(2)}s`}
       onClick={onSelect}
+      onContextMenu={(event) => onContextMenu(event, clip)}
       onPointerDown={startDrag}
       onPointerMove={handleDragMove}
       onPointerUp={finishDrag}
@@ -291,40 +345,48 @@ function TimelineBlock({
         width: `${widthPct}%`,
         touchAction: 'none',
       }}
-      className={`group absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium select-none cursor-grab active:cursor-grabbing transition-shadow ${clip.accentClass} ${
+      className={`group absolute top-1.5 bottom-1.5 flex flex-col justify-start overflow-hidden rounded-lg border px-2.5 pt-1 text-left text-[11px] font-medium select-none transition-shadow ${
+        isLocked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+      } ${clip.accentClass} ${
         selected ? 'ring-2 ring-pink-600 dark:ring-pink-400 shadow-md z-10' : 'hover:brightness-95 dark:hover:brightness-110'
-      } ${isDragging || trimPreview ? 'opacity-85 z-20 shadow-lg' : ''}`}
+      } ${isDragging || trimPreview ? 'opacity-85 z-20 shadow-lg' : isMuted ? 'opacity-45' : ''}`}
     >
-      <div
-        role="presentation"
-        onPointerDown={(event) => startResize('left', event)}
-        onPointerMove={resize}
-        onPointerUp={finishResize}
-        onPointerCancel={finishResize}
-        style={{ touchAction: 'none' }}
-        className={`absolute left-0 top-0 bottom-0 z-20 w-2.5 cursor-ew-resize rounded-l-lg bg-pink-600/20 hover:bg-pink-500/50 transition-opacity ${
-          selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-        }`}
-        aria-label={trimLeftLabel}
-        title={trimLeftLabel}
-      />
-      <span className="relative z-10 block w-full truncate leading-tight pointer-events-none">
-        {clip.label}
+      {!isLocked && (
+        <div
+          role="presentation"
+          onPointerDown={(event) => startResize('left', event)}
+          onPointerMove={resize}
+          onPointerUp={finishResize}
+          onPointerCancel={finishResize}
+          style={{ touchAction: 'none' }}
+          className={`absolute left-0 top-0 bottom-0 z-20 w-2.5 cursor-ew-resize rounded-l-lg bg-pink-600/20 hover:bg-pink-500/50 transition-opacity ${
+            selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+          aria-label={trimLeftLabel}
+          title={trimLeftLabel}
+        />
+      )}
+      <span className="relative z-10 flex w-full items-center gap-1 leading-tight pointer-events-none">
+        {isLocked && <Lock className="size-2.5 shrink-0 opacity-80" aria-hidden="true" />}
+        {isAudioTrack && clip.muted && <VolumeX className="size-2.5 shrink-0 opacity-80" aria-hidden="true" />}
+        <span className="truncate">{clip.label}</span>
       </span>
       {isAudioTrack && <AudioWaveformSvg seed={clip.id} />}
-      <div
-        role="presentation"
-        onPointerDown={(event) => startResize('right', event)}
-        onPointerMove={resize}
-        onPointerUp={finishResize}
-        onPointerCancel={finishResize}
-        style={{ touchAction: 'none' }}
-        className={`absolute right-0 top-0 bottom-0 z-20 w-2.5 cursor-ew-resize rounded-r-lg bg-pink-600/20 hover:bg-pink-500/50 transition-opacity ${
-          selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-        }`}
-        aria-label={trimRightLabel}
-        title={trimRightLabel}
-      />
+      {!isLocked && (
+        <div
+          role="presentation"
+          onPointerDown={(event) => startResize('right', event)}
+          onPointerMove={resize}
+          onPointerUp={finishResize}
+          onPointerCancel={finishResize}
+          style={{ touchAction: 'none' }}
+          className={`absolute right-0 top-0 bottom-0 z-20 w-2.5 cursor-ew-resize rounded-r-lg bg-pink-600/20 hover:bg-pink-500/50 transition-opacity ${
+            selected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+          }`}
+          aria-label={trimRightLabel}
+          title={trimRightLabel}
+        />
+      )}
     </div>
   );
 }
@@ -338,6 +400,16 @@ export function Timeline({
   onDuplicateClip,
   onDeleteClip,
   onSplitClip,
+  onCopyClip,
+  onPasteClip,
+  hasClipboard = false,
+  onToggleClipMute,
+  onToggleClipLock,
+  trackControls = DEFAULT_TRACK_CONTROLS,
+  onToggleTrackMute,
+  onToggleTrackLock,
+  snapEnabled = true,
+  onToggleSnap,
   totalDurationSec = 30,
   currentTimeSec = 4,
   onCurrentTimeChange,
@@ -345,37 +417,88 @@ export function Timeline({
   const t = useTranslations('StudioEditor.timeline');
   const [zoomScale, setZoomScale] = useState(1);
   const [isScrubbing, setIsScrubbing] = useState(false);
+  const [clipMenu, setClipMenu] = useState<{ clip: TimelineClip; x: number; y: number } | null>(null);
+  const clipMenuRef = useRef<HTMLDivElement>(null);
+  const effectiveSnapSec = snapEnabled ? TIMELINE_SNAP_SEC : 0;
+  const modKey = getModKeyLabel();
 
   const ticks = [0, 5, 10, 15, 20, 25, 30].filter((sec) => sec <= totalDurationSec);
   const rulerRef = useRef<HTMLDivElement>(null);
 
   const selectedClip = clips.find((c) => c.id === selectedClipId) || null;
+  const isSelectedLocked = Boolean(
+    selectedClip && (selectedClip.locked || trackControls[selectedClip.track]?.locked)
+  );
   const sameTrackClips = selectedClip
     ? clips
         .filter((c) => c.track === selectedClip.track)
         .sort((a, b) => a.startSec - b.startSec || (a.order ?? 0) - (b.order ?? 0))
     : [];
   const selectedTrackIdx = selectedClip ? sameTrackClips.findIndex((c) => c.id === selectedClip.id) : -1;
-  const canMoveLeft = Boolean(onReorderClip && selectedTrackIdx > 0);
-  const canMoveRight = Boolean(onReorderClip && selectedTrackIdx >= 0 && selectedTrackIdx < sameTrackClips.length - 1);
-  const canSplit = Boolean(
-    selectedClip &&
-      currentTimeSec >= selectedClip.startSec + MIN_CLIP_DURATION &&
-      currentTimeSec <= selectedClip.startSec + selectedClip.durationSec - MIN_CLIP_DURATION
+  const canMoveLeft = Boolean(!isSelectedLocked && onReorderClip && selectedTrackIdx > 0);
+  const canMoveRight = Boolean(
+    !isSelectedLocked && onReorderClip && selectedTrackIdx >= 0 && selectedTrackIdx < sameTrackClips.length - 1
   );
+  const canSplitClip = (clip: TimelineClip | null) =>
+    Boolean(
+      clip &&
+        !clip.locked &&
+        !trackControls[clip.track]?.locked &&
+        currentTimeSec >= clip.startSec + MIN_CLIP_DURATION &&
+        currentTimeSec <= clip.startSec + clip.durationSec - MIN_CLIP_DURATION
+    );
+  const canSplit = canSplitClip(selectedClip);
+
+  useEffect(() => {
+    if (!clipMenu) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (clipMenuRef.current && !clipMenuRef.current.contains(event.target as Node)) {
+        setClipMenu(null);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setClipMenu(null);
+        return;
+      }
+      if (!clipMenuRef.current) return;
+      const buttons = Array.from(
+        clipMenuRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+      );
+      if (buttons.length === 0) return;
+      const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        buttons[(idx + 1) % buttons.length]?.focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        buttons[(idx - 1 + buttons.length) % buttons.length]?.focus();
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    window.addEventListener('keydown', handleKey);
+    const raf = requestAnimationFrame(() => {
+      clipMenuRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+    });
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('mousedown', handleOutside);
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [clipMenu]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target?.tagName ?? '')) return;
 
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedClipId) {
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedClipId && !isSelectedLocked) {
         event.preventDefault();
         onDeleteClip(selectedClipId);
         return;
       }
 
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd' && selectedClipId && onDuplicateClip) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'd' && selectedClipId && onDuplicateClip && !isSelectedLocked) {
         event.preventDefault();
         onDuplicateClip(selectedClipId);
         return;
@@ -395,7 +518,7 @@ export function Timeline({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedClipId, selectedClip, canSplit, currentTimeSec, onDeleteClip, onDuplicateClip, onSplitClip]);
+  }, [selectedClipId, selectedClip, isSelectedLocked, canSplit, currentTimeSec, onDeleteClip, onDuplicateClip, onSplitClip]);
 
   const seekFromClientX = (clientX: number) => {
     if (!rulerRef.current) return;
@@ -429,7 +552,7 @@ export function Timeline({
                 </span>
               </TooltipTrigger>
               <TooltipContent side="top">
-                {canSplit ? t('splitTooltip') : t('splitDisabledTooltip')}
+                {canSplit ? t('shortcutSplit') : t('splitDisabledTooltip')}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -437,10 +560,10 @@ export function Timeline({
           {onDuplicateClip && (
             <button
               type="button"
-              disabled={!selectedClipId}
+              disabled={!selectedClipId || isSelectedLocked}
               onClick={() => selectedClipId && onDuplicateClip(selectedClipId)}
               aria-label={t('duplicate')}
-              title={t('duplicateTooltip')}
+              title={t('shortcutDuplicate', { mod: modKey })}
               className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-foreground shadow-2xs transition-colors hover:bg-muted disabled:opacity-40 disabled:cursor-default cursor-pointer"
             >
               <Copy className="size-3.5" />
@@ -450,10 +573,10 @@ export function Timeline({
 
           <button
             type="button"
-            disabled={!selectedClipId}
+            disabled={!selectedClipId || isSelectedLocked}
             onClick={() => selectedClipId && onDeleteClip(selectedClipId)}
             aria-label={t('delete')}
-            title={t('deleteTooltip')}
+            title={t('shortcutDelete')}
             className="inline-flex h-7 items-center gap-1 rounded-lg border border-border/80 bg-background px-2 text-xs font-medium text-red-600 dark:text-red-400 shadow-2xs transition-colors hover:bg-red-500/10 disabled:opacity-40 disabled:cursor-default cursor-pointer"
           >
             <Trash2 className="size-3.5" />
@@ -485,9 +608,32 @@ export function Timeline({
             </div>
           )}
 
-          <span className="hidden md:inline text-[10px] font-mono text-muted-foreground pl-1">
-            {t('snapHint', { step: `${TIMELINE_SNAP_SEC}s` })}
-          </span>
+          {onToggleSnap ? (
+            <button
+              type="button"
+              onClick={onToggleSnap}
+              aria-pressed={snapEnabled}
+              title={t('snapToggleTooltip')}
+              data-testid="timeline-snap-toggle"
+              className={`hidden md:inline-flex h-7 items-center gap-1.5 rounded-lg border px-2 text-[10px] font-mono font-medium transition-colors cursor-pointer ${
+                snapEnabled
+                  ? 'border-amber-700/35 bg-amber-50/60 text-zinc-900 dark:border-[#E6C27A]/35 dark:bg-[#E6C27A]/10 dark:text-zinc-100'
+                  : 'border-border/70 bg-background text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <span
+                className={`size-1.5 rounded-full ${
+                  snapEnabled ? 'bg-pink-600 dark:bg-[#E6C27A]' : 'bg-zinc-400 dark:bg-zinc-600'
+                }`}
+                aria-hidden="true"
+              />
+              <span>{snapEnabled ? `${t('snapOn')} ${TIMELINE_SNAP_SEC}s` : t('snapOff')}</span>
+            </button>
+          ) : (
+            <span className="hidden md:inline text-[10px] font-mono text-muted-foreground pl-1">
+              {t('snapHint', { step: `${TIMELINE_SNAP_SEC}s` })}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 text-muted-foreground">
@@ -523,7 +669,7 @@ export function Timeline({
         <div style={{ minWidth: `${Math.round(680 * zoomScale)}px` }}>
           {/* Time Ruler */}
           <div className="flex border-b border-border bg-zinc-100/95 dark:bg-zinc-900/95 sticky top-0 z-20">
-            <div className="w-28 shrink-0 border-r border-border px-3 py-1.5 text-[11px] font-semibold text-foreground/80">
+            <div className="w-36 shrink-0 border-r border-border px-3 py-1.5 text-[11px] font-semibold text-foreground/80">
               {t('tracksLabel')}
             </div>
             <div
@@ -565,13 +711,15 @@ export function Timeline({
           <div className="relative divide-y divide-border/70">
               {/* Continuous high-contrast Playhead */}
               <div
-                style={{ left: `calc(7rem + ${playheadPct}% - ${(playheadPct / 100) * 7}rem)` }}
+                style={{ left: `calc(9rem + ${playheadPct}% - ${(playheadPct / 100) * 9}rem)` }}
                 className="absolute -top-3 bottom-0 w-0.5 bg-pink-600 dark:bg-pink-400 z-30 pointer-events-none shadow-[0_0_8px_rgba(219,39,119,0.5)]"
               >
                 <div className="size-3 bg-pink-600 dark:bg-pink-400 rotate-45 -translate-x-[5px] rounded-[2px] border border-white dark:border-zinc-950 shadow-xs" />
               </div>
 
-              {TRACK_ORDER.map(({ id, icon: Icon }, idx) => (
+              {TRACK_ORDER.map(({ id, icon: Icon }, idx) => {
+                const tc = trackControls[id] ?? { muted: false, locked: false };
+                return (
                 <div
                   key={id}
                   className={`flex items-center min-h-[54px] ${
@@ -580,9 +728,45 @@ export function Timeline({
                       : 'bg-zinc-50/90 dark:bg-zinc-900/45'
                   }`}
                 >
-                  <div className="w-28 shrink-0 border-r border-border px-3 py-2 flex items-center gap-2 text-xs font-medium text-foreground/85 bg-zinc-100/70 dark:bg-zinc-900/70 self-stretch">
-                    <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{t(`tracks.${id}`)}</span>
+                  <div className="w-36 shrink-0 border-r border-border px-2.5 py-2 flex items-center justify-between gap-1 text-xs font-medium text-foreground/85 bg-zinc-100/70 dark:bg-zinc-900/70 self-stretch">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+                      <span className="truncate">{t(`tracks.${id}`)}</span>
+                    </div>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      {onToggleTrackMute && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleTrackMute(id)}
+                          aria-label={tc.muted ? t('unmuteTrack') : t('muteTrack')}
+                          aria-pressed={tc.muted}
+                          title={tc.muted ? t('unmuteTrack') : t('muteTrack')}
+                          className={`inline-flex size-5 items-center justify-center rounded transition-colors cursor-pointer ${
+                            tc.muted
+                              ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                          }`}
+                        >
+                          {tc.muted ? <VolumeX className="size-3" /> : <Volume2 className="size-3" />}
+                        </button>
+                      )}
+                      {onToggleTrackLock && (
+                        <button
+                          type="button"
+                          onClick={() => onToggleTrackLock(id)}
+                          aria-label={tc.locked ? t('unlockTrack') : t('lockTrack')}
+                          aria-pressed={tc.locked}
+                          title={tc.locked ? t('unlockTrack') : t('lockTrack')}
+                          className={`inline-flex size-5 items-center justify-center rounded transition-colors cursor-pointer ${
+                            tc.locked
+                              ? 'bg-pink-500/15 text-pink-700 dark:text-pink-300'
+                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                          }`}
+                        >
+                          {tc.locked ? <Lock className="size-3" /> : <Unlock className="size-3" />}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div className="flex-1 relative h-13">
                     {clips
@@ -594,19 +778,155 @@ export function Timeline({
                           clip={clip}
                           allClips={clips}
                           selected={clip.id === selectedClipId}
+                          trackMuted={tc.muted}
+                          trackLocked={tc.locked}
+                          snapSec={effectiveSnapSec}
                           totalDurationSec={totalDurationSec}
                           trimLeftLabel={t('trimLeftAria')}
                           trimRightLabel={t('trimRightAria')}
                           onSelect={() => onSelectClip(clip.id)}
                           onUpdate={onUpdateClip}
+                          onContextMenu={(event, targetClip) => {
+                            event.preventDefault();
+                            onSelectClip(targetClip.id);
+                            const x = Math.max(8, Math.min(window.innerWidth - 220, event.clientX));
+                            const y = Math.max(8, Math.min(window.innerHeight - 280, event.clientY));
+                            setClipMenu({ clip: targetClip, x, y });
+                          }}
                         />
                       ))}
                   </div>
                 </div>
-              ))}
+                );
+              })}
           </div>
         </div>
       </div>
+
+      {/* Right-click context menu for timeline clips */}
+      {clipMenu && (() => {
+        const target = clips.find((c) => c.id === clipMenu.clip.id) ?? clipMenu.clip;
+        const targetTrackLocked = Boolean(trackControls[target.track]?.locked);
+        const targetLocked = Boolean(target.locked || targetTrackLocked);
+        const isAudio = target.track === 'voice' || target.track === 'music';
+        return (
+          <div
+            ref={clipMenuRef}
+            role="menu"
+            aria-label={t('contextMenuAria')}
+            style={{ left: clipMenu.x, top: clipMenu.y }}
+            className="fixed z-[120] min-w-48 rounded-xl border border-amber-700/35 bg-white/95 p-1 shadow-xl backdrop-blur-md dark:border-[#E6C27A]/35 dark:bg-zinc-950/95 dark:shadow-[0_8px_28px_-8px_rgba(0,0,0,0.7)]"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!canSplitClip(target)}
+              onClick={() => {
+                onSplitClip(target.id, currentTimeSec);
+                setClipMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+            >
+              <Scissors className="size-3.5 shrink-0" />
+              <span>{t('split')}</span>
+            </button>
+
+            {onDuplicateClip && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={targetLocked}
+                onClick={() => {
+                  onDuplicateClip(target.id);
+                  setClipMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+              >
+                <Copy className="size-3.5 shrink-0" />
+                <span>{t('duplicate')}</span>
+              </button>
+            )}
+
+            {onCopyClip && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onCopyClip(target.id);
+                  setClipMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+              >
+                <Copy className="size-3.5 shrink-0" />
+                <span>{t('copy')}</span>
+              </button>
+            )}
+
+            {onPasteClip && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={!hasClipboard}
+                onClick={() => {
+                  onPasteClip(target.id);
+                  setClipMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+              >
+                <ClipboardPaste className="size-3.5 shrink-0" />
+                <span>{t('paste')}</span>
+              </button>
+            )}
+
+            {isAudio && onToggleClipMute && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  onToggleClipMute(target.id);
+                  setClipMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+              >
+                {target.muted ? <Volume2 className="size-3.5 shrink-0" /> : <VolumeX className="size-3.5 shrink-0" />}
+                <span>{target.muted ? t('unmuteClip') : t('muteClip')}</span>
+              </button>
+            )}
+
+            {onToggleClipLock && (
+              <button
+                type="button"
+                role="menuitem"
+                disabled={targetTrackLocked}
+                onClick={() => {
+                  onToggleClipLock(target.id);
+                  setClipMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-zinc-900 hover:bg-pink-50 hover:text-pink-700 focus-visible:bg-pink-50 focus-visible:text-pink-700 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-zinc-100 dark:hover:bg-white/10 dark:focus-visible:bg-white/10 cursor-pointer"
+              >
+                {target.locked ? <Unlock className="size-3.5 shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                <span>{target.locked ? t('unlockClip') : t('lockClip')}</span>
+              </button>
+            )}
+
+            <div className="my-1 h-px bg-zinc-200 dark:bg-zinc-800" />
+
+            <button
+              type="button"
+              role="menuitem"
+              disabled={targetLocked}
+              onClick={() => {
+                onDeleteClip(target.id);
+                setClipMenu(null);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs font-medium text-red-600 hover:bg-red-500/10 focus-visible:bg-red-500/10 focus-visible:outline-none disabled:opacity-40 disabled:cursor-default dark:text-red-400 cursor-pointer"
+            >
+              <Trash2 className="size-3.5 shrink-0" />
+              <span>{t('delete')}</span>
+            </button>
+          </div>
+        );
+      })()}
     </div>
   );
 }
