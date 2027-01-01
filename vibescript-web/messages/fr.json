@@ -1120,22 +1120,23 @@
       "saving": "Enregistrement…",
       "saved": "Enregistré",
       "saveError": "Échec de l’enregistrement",
-      "loadError": "Impossible de charger le projet"
+      "loadError": "Impossible de charger le projet",
+      "exportDisabledHint": "Terminez les étapes pour activer l’export"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",
       "stepAria": "Step {step}: {label}",
       "stepCompleted": "completed",
       "stepUnavailable": "unavailable",
-      "step1Title": "1. Source & Transcript",
-      "step1Desc": "Paste a supported link or upload a media file on the canvas",
-      "step2Title": "2. Choose Voice-Over",
+      "step1Title": "Source & Transcription",
+      "step1Desc": "Importez un fichier sur le canevas ou collez un lien ci-dessous",
+      "step2Title": "Choisir la voix",
       "step2Desc": "Preview and select an AI voice that fits your script",
-      "step3Title": "3. Choose Video B-Roll",
+      "step3Title": "Choisir les vidéos B-Roll",
       "step3Desc": "Pick background clips matching your podcast duration",
-      "step4Title": "4. Choose Background Music",
+      "step4Title": "Choisir la musique de fond",
       "step4Desc": "Select an optional soundtrack before building the timeline",
-      "dropzoneTitle": "Drop a media file or paste a source link",
+      "dropzoneTitle": "Déposez un fichier média ici pour l’importer",
       "dropzoneFormats": "Video or audio: MP4, MOV, MP3, WAV",
       "chooseFile": "Choose file",
       "supportedPlatformsHint": "Supported links: YouTube, TikTok, Facebook, Instagram",
@@ -1150,7 +1151,7 @@
       "fileSelectedSize": "Selected file",
       "chooseAnotherFile": "Choose another file",
       "linkReadyTitle": "Source link ready",
-      "linkReadyHint": "Click Extract text in the right panel to preview & continue",
+      "linkReadyHint": "Cliquez sur Extraire le texte pour prévisualiser",
       "previewSelectedHint": "Select a video to preview",
       "selectedVideosCount": "{count} videos selected",
       "previewRatioLabel": "16:9 preview",
@@ -1212,7 +1213,9 @@
         "renderVideoFail": "Could not render final video.",
         "renderFallbackWarning": "Video render failed; clips were still placed on the Timeline.",
         "createProjectFail": "Could not create project."
-      }
+      },
+      "prefillReadyHint": "Script prêt — continuez pour choisir la voix",
+      "transcriptReadyShort": "Transcription prête — continuez pour choisir la voix"
     },
     "tools": {
       "tabs": {

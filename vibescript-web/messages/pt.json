@@ -932,22 +932,23 @@
       "saving": "Salvando…",
       "saved": "Salvo",
       "saveError": "Falha ao salvar",
-      "loadError": "Não foi possível carregar o projeto"
+      "loadError": "Não foi possível carregar o projeto",
+      "exportDisabledHint": "Conclua as etapas para ativar a exportação"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",
       "stepAria": "Step {step}: {label}",
       "stepCompleted": "completed",
       "stepUnavailable": "unavailable",
-      "step1Title": "1. Source & Transcript",
-      "step1Desc": "Paste a supported link or upload a media file on the canvas",
-      "step2Title": "2. Choose Voice-Over",
+      "step1Title": "Fonte e transcrição",
+      "step1Desc": "Envie um arquivo na tela ou cole um link abaixo",
+      "step2Title": "Escolher voz",
       "step2Desc": "Preview and select an AI voice that fits your script",
-      "step3Title": "3. Choose Video B-Roll",
+      "step3Title": "Escolher vídeo B-Roll",
       "step3Desc": "Pick background clips matching your podcast duration",
-      "step4Title": "4. Choose Background Music",
+      "step4Title": "Escolher música de fundo",
       "step4Desc": "Select an optional soundtrack before building the timeline",
-      "dropzoneTitle": "Drop a media file or paste a source link",
+      "dropzoneTitle": "Solte um arquivo de mídia aqui para enviar",
       "dropzoneFormats": "Video or audio: MP4, MOV, MP3, WAV",
       "chooseFile": "Choose file",
       "supportedPlatformsHint": "Supported links: YouTube, TikTok, Facebook, Instagram",
@@ -962,7 +963,7 @@
       "fileSelectedSize": "Selected file",
       "chooseAnotherFile": "Choose another file",
       "linkReadyTitle": "Source link ready",
-      "linkReadyHint": "Click Extract text in the right panel to preview & continue",
+      "linkReadyHint": "Clique em Extrair texto para visualizar",
       "previewSelectedHint": "Select a video to preview",
       "selectedVideosCount": "{count} videos selected",
       "previewRatioLabel": "16:9 preview",
@@ -1024,7 +1025,9 @@
         "renderVideoFail": "Could not render final video.",
         "renderFallbackWarning": "Video render failed; clips were still placed on the Timeline.",
         "createProjectFail": "Could not create project."
-      }
+      },
+      "prefillReadyHint": "Roteiro pronto — continue para escolher a voz",
+      "transcriptReadyShort": "Transcrição pronta — continue para escolher a voz"
     },
     "tools": {
       "tabs": {

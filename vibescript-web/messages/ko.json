@@ -932,22 +932,23 @@
       "saving": "저장 중…",
       "saved": "저장됨",
       "saveError": "저장 실패",
-      "loadError": "프로젝트를 불러올 수 없습니다"
+      "loadError": "프로젝트를 불러올 수 없습니다",
+      "exportDisabledHint": "내보내기를 사용하려면 단계를 완료하세요"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",
       "stepAria": "Step {step}: {label}",
       "stepCompleted": "completed",
       "stepUnavailable": "unavailable",
-      "step1Title": "1. Source & Transcript",
-      "step1Desc": "Paste a supported link or upload a media file on the canvas",
-      "step2Title": "2. Choose Voice-Over",
+      "step1Title": "소스 및 스크립트",
+      "step1Desc": "캔버스에 미디어 파일을 올리거나 아래에 링크를 붙여넣으세요",
+      "step2Title": "음성 선택",
       "step2Desc": "Preview and select an AI voice that fits your script",
-      "step3Title": "3. Choose Video B-Roll",
+      "step3Title": "B-Roll 영상 선택",
       "step3Desc": "Pick background clips matching your podcast duration",
-      "step4Title": "4. Choose Background Music",
+      "step4Title": "배경음악 선택",
       "step4Desc": "Select an optional soundtrack before building the timeline",
-      "dropzoneTitle": "Drop a media file or paste a source link",
+      "dropzoneTitle": "여기에 미디어 파일을 끌어다 놓아 업로드",
       "dropzoneFormats": "Video or audio: MP4, MOV, MP3, WAV",
       "chooseFile": "Choose file",
       "supportedPlatformsHint": "Supported links: YouTube, TikTok, Facebook, Instagram",
@@ -962,7 +963,7 @@
       "fileSelectedSize": "Selected file",
       "chooseAnotherFile": "Choose another file",
       "linkReadyTitle": "Source link ready",
-      "linkReadyHint": "Click Extract text in the right panel to preview & continue",
+      "linkReadyHint": "텍스트 추출을 클릭해 미리 보세요",
       "previewSelectedHint": "Select a video to preview",
       "selectedVideosCount": "{count} videos selected",
       "previewRatioLabel": "16:9 preview",
@@ -1024,7 +1025,9 @@
         "renderVideoFail": "Could not render final video.",
         "renderFallbackWarning": "Video render failed; clips were still placed on the Timeline.",
         "createProjectFail": "Could not create project."
-      }
+      },
+      "prefillReadyHint": "대본 준비 완료 — 계속해서 음성을 선택하세요",
+      "transcriptReadyShort": "스크립트 준비 완료 — 계속해서 음성을 선택하세요"
     },
     "tools": {
       "tabs": {

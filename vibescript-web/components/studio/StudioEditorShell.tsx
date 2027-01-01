@@ -545,10 +545,11 @@ function StudioEditorShellInner() {
                 setTimeout(() => nameInputRef.current?.select(), 0);
               }}
               title={t('renameHint')}
+              aria-label={`${projectName} — ${t('renameHint')}`}
               className="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-foreground hover:bg-muted/70 transition-colors min-w-0 max-w-[170px] sm:max-w-[260px] cursor-text"
             >
               <span className="truncate">{projectName}</span>
-              <Pencil className="size-3 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-400 opacity-75 group-hover:opacity-100 group-hover:text-foreground transition-opacity" />
             </button>
           )}
         </div>
@@ -644,13 +645,34 @@ function StudioEditorShellInner() {
               {t(saveStatus)}
             </span>
           )}
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 px-3 sm:px-4 py-2 text-xs font-semibold text-white shadow-md shadow-pink-600/25 transition active:scale-95 cursor-pointer"
-          >
-            <Download className="size-3.5" />
-            <span>{t('export')}</span>
-          </button>
+          {mode === 'ai' ? (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span tabIndex={0} className="inline-flex">
+                    <button
+                      type="button"
+                      disabled
+                      aria-label={t('exportDisabledHint')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/50 px-3 sm:px-4 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 opacity-75 cursor-not-allowed"
+                    >
+                      <Download className="size-3.5" />
+                      <span>{t('export')}</span>
+                    </button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{t('exportDisabledHint')}</TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          ) : (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 px-3 sm:px-4 py-2 text-xs font-semibold text-white shadow-md shadow-pink-600/25 transition active:scale-95 cursor-pointer"
+            >
+              <Download className="size-3.5" />
+              <span>{t('export')}</span>
+            </button>
+          )}
         </div>
       </header>
 

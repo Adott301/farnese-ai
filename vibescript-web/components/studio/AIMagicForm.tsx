@@ -94,12 +94,15 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
   const mediaFileInputRef = useRef<HTMLInputElement | null>(null);
   const urlInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [isPrefilled, setIsPrefilled] = useState(false);
+
   useEffect(() => {
     try {
       const prefill = sessionStorage.getItem('farnese_studio_prefill_script');
       if (prefill && prefill.trim()) {
         sessionStorage.removeItem('farnese_studio_prefill_script');
         setLyricsText(prefill.trim());
+        setIsPrefilled(true);
       }
     } catch {
       // ignore storage errors
@@ -382,34 +385,28 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
     </div></div>
   );
 
-  const checklistSteps = [
-    { step: 1, label: steps[0], done: completedSteps.includes(1) || Boolean(lyricsText.trim()) },
-    { step: 2, label: steps[1], done: completedSteps.includes(2) || Boolean(selectedVoiceId && currentStep > 2) },
-    { step: 3, label: steps[2], done: completedSteps.includes(3) },
-    { step: 4, label: steps[3], done: completedSteps.includes(4) },
-  ];
-
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[64px_minmax(240px,1fr)_minmax(280px,45vh)] overflow-hidden bg-background xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:grid-rows-[64px_minmax(0,1fr)]">
-      {/* Top 4-step Navigation */}
+      {/* Top 4-step Navigation (single primary progress indicator) */}
       <nav aria-label={t('stepCounter', { current: currentStep })} className="col-span-1 flex min-w-0 items-center border-b border-border bg-card px-4 sm:px-6 xl:col-span-2 xl:row-start-1">
         <Tabs value={String(currentStep)} onValueChange={(value) => { setError(''); setCurrentStep(Number(value)); }} className="h-full w-full">
           <TabsList className="flex h-full w-full justify-start gap-2 overflow-x-auto rounded-none border-0 bg-transparent p-0">
             {steps.map((label, index) => {
               const step = index + 1;
               const complete = completedSteps.includes(step);
+              const disabled = !enabledStep(step) || isGenerating || isExtracting || isUploadingMedia;
               return (
                 <TabsTrigger
                   key={label}
                   value={String(step)}
-                  disabled={!enabledStep(step) || isGenerating || isExtracting || isUploadingMedia}
+                  disabled={disabled}
                   aria-label={`${t('stepAria', { step, label })} (${complete ? t('stepCompleted') : t('stepUnavailable')})`}
-                  className="!relative !h-full !min-w-0 !flex-1 !gap-2 !rounded-none !border !border-transparent !px-2 sm:!px-4 !py-2 !text-sm !text-muted-foreground hover:!bg-muted/50 disabled:!cursor-not-allowed disabled:!opacity-40 data-[state=active]:!border-transparent data-[state=active]:!border-b-2 data-[state=active]:!border-b-pink-700 data-[state=active]:!bg-transparent data-[state=active]:!shadow-none data-[state=active]:!text-foreground"
+                  className="!relative !h-full !min-w-0 !flex-1 !gap-2 !rounded-none !border !border-transparent !px-2 sm:!px-4 !py-2 !text-sm !text-zinc-700 dark:!text-zinc-300 hover:!bg-muted/50 disabled:!cursor-not-allowed disabled:!opacity-75 disabled:!text-zinc-500 dark:disabled:!text-zinc-400 data-[state=active]:!border-transparent data-[state=active]:!border-b-2 data-[state=active]:!border-b-pink-700 data-[state=active]:!bg-transparent data-[state=active]:!shadow-none data-[state=active]:!text-foreground"
                 >
-                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-700 text-white' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-700 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
                     {complete ? <Check className="size-3.5" /> : step}
                   </span>
-                  <span className="truncate">{label}</span>
+                  <span className="truncate font-medium">{label}</span>
                 </TabsTrigger>
               );
             })}
@@ -491,20 +488,15 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
                 onDrop={(event) => { event.preventDefault(); setIsFileDragActive(false); if (!isUploadingMedia) void handleMediaFile(event.dataTransfer.files[0]); }}
               >
                 <input ref={mediaFileInputRef} type="file" accept=".mp4,.mov,.mp3,.wav,video/mp4,video/quicktime,audio/mpeg,audio/wav" className="sr-only" onChange={(event) => { void handleMediaFile(event.target.files?.[0]); event.target.value = ''; }} />
-                <Upload className="mb-4 size-8 text-muted-foreground" />
+                <Upload className="mb-4 size-8 text-zinc-600 dark:text-zinc-300" />
                 <h2 className="text-lg font-medium sm:text-xl">{t('dropzoneTitle')}</h2>
-                <p className="mt-1.5 text-sm text-muted-foreground">{t('dropzoneFormats')}</p>
-                <p className="mt-1 text-xs text-muted-foreground/90">{t('supportedPlatformsHint')}</p>
+                <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-300">{t('dropzoneFormats')}</p>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                   <Button type="button" variant="outline" onClick={() => mediaFileInputRef.current?.click()}>
                     <Upload className="size-4" /> {t('chooseFile')}
                   </Button>
-                  <Button type="button" variant="ghost" onClick={applySampleLink} className="text-xs text-pink-600 dark:text-pink-400 hover:bg-pink-500/10">
-                    <Link2 className="size-3.5" /> {t('useSampleLink')}
-                  </Button>
                 </div>
-                <p className="mt-3 text-[11px] text-muted-foreground">{t('sampleLinkNote')}</p>
               </div>
             )}
           </div>
@@ -541,34 +533,14 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         )}
       </main>
 
-      {/* Right Panel (Compact & Deduped Header + Synced 4-Step Checklist) */}
+      {/* Right Panel (clean single header; top stepper is the primary progress indicator) */}
       <aside className="row-start-3 flex min-h-0 flex-col overflow-hidden bg-card xl:col-start-2 xl:row-start-2">
-        <div className="shrink-0 border-b border-border p-4 space-y-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold text-foreground">{stepMeta[currentStep].title}</h2>
-              <p className="mt-0.5 text-xs text-muted-foreground">{stepMeta[currentStep].desc}</p>
-            </div>
-            <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
-              {t('stepCounter', { current: currentStep })}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1.5 pt-1">
-            {checklistSteps.map((item) => (
-              <div key={item.step} className="flex items-center gap-1.5 text-xs">
-                <span className={`flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] ${item.done ? 'bg-emerald-600 text-white' : currentStep === item.step ? 'bg-pink-700 text-white' : 'border border-border text-muted-foreground'}`}>
-                  {item.done ? <Check className="size-2.5" /> : item.step}
-                </span>
-                <span className={`truncate ${item.done || currentStep === item.step ? 'text-foreground font-medium' : 'text-muted-foreground'}`}>
-                  {item.label}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="shrink-0 border-b border-border px-4 py-3.5">
+          <h2 className="text-base font-semibold text-foreground">{stepMeta[currentStep].title}</h2>
+          <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">{stepMeta[currentStep].desc}</p>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-24">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={currentStep} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="min-h-64">
               {currentStep === 1 && (
@@ -620,6 +592,14 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
                         {isExtracting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
                         {isExtracting ? t('extractingBtn') : t('extractBtn')}
                       </Button>
+                      <button
+                        type="button"
+                        onClick={applySampleLink}
+                        className="inline-flex items-center gap-1.5 text-xs font-medium text-pink-600 dark:text-pink-400 hover:underline cursor-pointer"
+                      >
+                        <Link2 className="size-3.5" />
+                        <span>{t('useSampleLink')}</span>
+                      </button>
                     </CardContent>
                   </Card>
 
@@ -786,6 +766,12 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         </div>
 
         {error && <p role="alert" className="mx-4 mt-2 rounded-xl border border-red-600/20 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
+        {currentStep === 1 && lyricsText.trim() && (
+          <div className="shrink-0 border-t border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
+            <Check className="size-3.5 shrink-0" />
+            <span>{isPrefilled ? t('prefillReadyHint') : t('transcriptReadyShort')}</span>
+          </div>
+        )}
         <footer className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-4 py-3.5">
           <Button type="button" variant="outline" onClick={goBack} disabled={currentStep === 1 || isExtracting || isUploadingMedia} className="transition-colors">
             <ArrowLeft className="size-4" /> {t('back')}

@@ -1196,22 +1196,23 @@
       "saving": "Đang lưu…",
       "saved": "Đã lưu",
       "saveError": "Lưu thất bại",
-      "loadError": "Không thể tải dự án"
+      "loadError": "Không thể tải dự án",
+      "exportDisabledHint": "Hoàn thành các bước để bật xuất file"
     },
     "aiMagic": {
       "stepCounter": "Bước {current}/4",
       "stepAria": "Bước {step}: {label}",
       "stepCompleted": "hoàn thành",
       "stepUnavailable": "chưa khả dụng",
-      "step1Title": "1. Nguồn và transcript",
-      "step1Desc": "Dán liên kết hoặc tải tệp lên trong khung bên trái",
-      "step2Title": "2. Chọn giọng đọc",
+      "step1Title": "Nguồn & Văn bản",
+      "step1Desc": "Tải tệp media ở khung giữa hoặc dán liên kết bên dưới",
+      "step2Title": "Chọn giọng đọc",
       "step2Desc": "Nghe thử và chọn giọng phù hợp với kịch bản",
-      "step3Title": "3. Chọn video B-roll",
+      "step3Title": "Chọn video B-Roll",
       "step3Desc": "Chọn các đoạn video nền khớp với thời lượng podcast",
-      "step4Title": "4. Chọn nhạc nền",
+      "step4Title": "Chọn nhạc nền",
       "step4Desc": "Chọn bản nhạc nền dịu nhẹ trước khi dựng Timeline",
-      "dropzoneTitle": "Kéo thả tệp hoặc dán liên kết nguồn",
+      "dropzoneTitle": "Kéo thả tệp media vào đây để tải lên",
       "dropzoneFormats": "Video hoặc âm thanh: MP4, MOV, MP3, WAV",
       "chooseFile": "Chọn tệp",
       "supportedPlatformsHint": "Hỗ trợ liên kết: YouTube, TikTok, Facebook, Instagram",
@@ -1226,7 +1227,7 @@
       "fileSelectedSize": "Tệp đã chọn",
       "chooseAnotherFile": "Chọn tệp khác",
       "linkReadyTitle": "Link video đã sẵn sàng",
-      "linkReadyHint": "Nhấn Trích xuất văn bản tại bảng bên phải để xem trước & tiếp tục",
+      "linkReadyHint": "Nhấn Trích xuất văn bản để xem trước",
       "previewSelectedHint": "Chọn video để xem trước",
       "selectedVideosCount": "{count} video đã chọn",
       "previewRatioLabel": "Bản xem trước 16:9",
@@ -1288,7 +1289,9 @@
         "renderVideoFail": "Không ghép được video.",
         "renderFallbackWarning": "Không thể ghép video; các clip vẫn được đưa vào Timeline.",
         "createProjectFail": "Không thể tạo dự án."
-      }
+      },
+      "prefillReadyHint": "Kịch bản đã sẵn sàng — nhấn Tiếp tục để chọn giọng đọc",
+      "transcriptReadyShort": "Văn bản đã sẵn sàng — nhấn Tiếp tục để chọn giọng đọc"
     },
     "tools": {
       "tabs": {

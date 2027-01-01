@@ -932,22 +932,23 @@
       "saving": "正在保存…",
       "saved": "已保存",
       "saveError": "保存失败",
-      "loadError": "无法加载项目"
+      "loadError": "无法加载项目",
+      "exportDisabledHint": "完成步骤以启用导出"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",
       "stepAria": "Step {step}: {label}",
       "stepCompleted": "completed",
       "stepUnavailable": "unavailable",
-      "step1Title": "1. Source & Transcript",
-      "step1Desc": "Paste a supported link or upload a media file on the canvas",
-      "step2Title": "2. Choose Voice-Over",
+      "step1Title": "来源与文稿",
+      "step1Desc": "在画布上传媒体文件，或在下方粘贴链接",
+      "step2Title": "选择配音",
       "step2Desc": "Preview and select an AI voice that fits your script",
-      "step3Title": "3. Choose Video B-Roll",
+      "step3Title": "选择 B-Roll 视频",
       "step3Desc": "Pick background clips matching your podcast duration",
-      "step4Title": "4. Choose Background Music",
+      "step4Title": "选择背景音乐",
       "step4Desc": "Select an optional soundtrack before building the timeline",
-      "dropzoneTitle": "Drop a media file or paste a source link",
+      "dropzoneTitle": "将媒体文件拖放到此处上传",
       "dropzoneFormats": "Video or audio: MP4, MOV, MP3, WAV",
       "chooseFile": "Choose file",
       "supportedPlatformsHint": "Supported links: YouTube, TikTok, Facebook, Instagram",
@@ -962,7 +963,7 @@
       "fileSelectedSize": "Selected file",
       "chooseAnotherFile": "Choose another file",
       "linkReadyTitle": "Source link ready",
-      "linkReadyHint": "Click Extract text in the right panel to preview & continue",
+      "linkReadyHint": "点击“提取文本”以预览文稿",
       "previewSelectedHint": "Select a video to preview",
       "selectedVideosCount": "{count} videos selected",
       "previewRatioLabel": "16:9 preview",
@@ -1024,7 +1025,9 @@
         "renderVideoFail": "Could not render final video.",
         "renderFallbackWarning": "Video render failed; clips were still placed on the Timeline.",
         "createProjectFail": "Could not create project."
-      }
+      },
+      "prefillReadyHint": "脚本已就绪 — 继续选择配音",
+      "transcriptReadyShort": "文稿已就绪 — 继续选择配音"
     },
     "tools": {
       "tabs": {

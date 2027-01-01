@@ -1196,22 +1196,23 @@
       "saving": "Saving…",
       "saved": "Saved",
       "saveError": "Save failed",
-      "loadError": "Could not load project"
+      "loadError": "Could not load project",
+      "exportDisabledHint": "Complete steps to enable export"
     },
     "aiMagic": {
       "stepCounter": "Step {current}/4",
       "stepAria": "Step {step}: {label}",
       "stepCompleted": "completed",
       "stepUnavailable": "unavailable",
-      "step1Title": "1. Source & Transcript",
-      "step1Desc": "Paste a supported link or upload a media file on the canvas",
-      "step2Title": "2. Choose Voice-Over",
+      "step1Title": "Source & Transcript",
+      "step1Desc": "Upload a media file on the canvas or paste a link below",
+      "step2Title": "Choose Voice-Over",
       "step2Desc": "Preview and select an AI voice that fits your script",
-      "step3Title": "3. Choose Video B-Roll",
+      "step3Title": "Choose Video B-Roll",
       "step3Desc": "Pick background clips matching your podcast duration",
-      "step4Title": "4. Choose Background Music",
+      "step4Title": "Choose Background Music",
       "step4Desc": "Select an optional soundtrack before building the timeline",
-      "dropzoneTitle": "Drop a media file or paste a source link",
+      "dropzoneTitle": "Drop a media file here to upload",
       "dropzoneFormats": "Video or audio: MP4, MOV, MP3, WAV",
       "chooseFile": "Choose file",
       "supportedPlatformsHint": "Supported links: YouTube, TikTok, Facebook, Instagram",
@@ -1226,7 +1227,7 @@
       "fileSelectedSize": "Selected file",
       "chooseAnotherFile": "Choose another file",
       "linkReadyTitle": "Source link ready",
-      "linkReadyHint": "Click Extract text in the right panel to preview & continue",
+      "linkReadyHint": "Click Extract text to preview the transcript",
       "previewSelectedHint": "Select a video to preview",
       "selectedVideosCount": "{count} videos selected",
       "previewRatioLabel": "16:9 preview",
@@ -1288,7 +1289,9 @@
         "renderVideoFail": "Could not render final video.",
         "renderFallbackWarning": "Video render failed; clips were still placed on the Timeline.",
         "createProjectFail": "Could not create project."
-      }
+      },
+      "prefillReadyHint": "Script ready — continue to choose voice",
+      "transcriptReadyShort": "Transcript ready — click Continue to choose voice"
     },
     "tools": {
       "tabs": {
