@@ -95,6 +95,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
   const urlInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isPrefilled, setIsPrefilled] = useState(false);
+  const [isEditingSource, setIsEditingSource] = useState(false);
 
   useEffect(() => {
     try {
@@ -418,24 +419,23 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
       <main className="row-start-2 flex min-h-0 min-w-0 flex-col items-center justify-center overflow-y-auto border-b border-border bg-muted/15 p-4 sm:p-6 xl:col-start-1 xl:row-start-2 xl:border-b-0 xl:border-r xl:p-6">
         {currentStep === 1 ? (
           <div className="w-full max-w-4xl">
-            {isExtracting || isUploadingMedia ? (
-              <div className="flex aspect-video w-full flex-col items-center justify-center gap-6 overflow-hidden rounded-2xl border border-border bg-card p-8 text-center" aria-live="polite">
-                <Loader2 className="size-8 animate-spin text-pink-600" />
-                <div>
-                  <h2 className="text-lg font-medium">{isUploadingMedia ? t('uploadingAndExtracting') : t('analyzingVideo')}</h2>
-                  <p className="mt-2 text-sm text-muted-foreground">{t('transcriptRightHint')}</p>
-                </div>
-                {isUploadingMedia && (
-                  <div className="w-full max-w-sm">
-                    <div className="mb-2 flex justify-between text-xs tabular-nums text-muted-foreground">
-                      <span>{t('uploadProgress')}</span>
-                      <span>{uploadProgress}%</span>
-                    </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-pink-600" style={{ width: `${uploadProgress}%` }} />
-                    </div>
+            {isUploadingMedia ? (
+              <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 overflow-hidden rounded-2xl border-2 border-dashed border-border/70 bg-card/50 p-8 text-center opacity-80" aria-live="polite">
+                <div className="w-full max-w-sm">
+                  <div className="mb-2 flex justify-between text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
+                    <span>{t('uploadProgress')}</span>
+                    <span>{uploadProgress}%</span>
                   </div>
-                )}
+                  <div className="h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full bg-pink-600 transition-[width]" style={{ width: `${uploadProgress}%` }} />
+                  </div>
+                </div>
+              </div>
+            ) : isExtracting ? (
+              <div className="flex aspect-video w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-border/60 bg-card/40 px-6 py-8 text-center opacity-50 transition-opacity" aria-hidden="true">
+                <Upload className="mb-4 size-8 text-zinc-500 dark:text-zinc-400" />
+                <h2 className="text-lg font-medium sm:text-xl">{t('dropzoneTitle')}</h2>
+                <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-300">{t('dropzoneFormats')}</p>
               </div>
             ) : uploadedMediaUrl && uploadedFile ? (
               <div className="w-full space-y-3">
@@ -535,78 +535,138 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
 
       {/* Right Panel (clean single header; top stepper is the primary progress indicator) */}
       <aside className="row-start-3 flex min-h-0 flex-col overflow-hidden bg-card xl:col-start-2 xl:row-start-2">
-        <div className="shrink-0 border-b border-border px-4 py-3.5">
+        <div className="shrink-0 border-b border-border px-4 py-3">
           <h2 className="text-base font-semibold text-foreground">{stepMeta[currentStep].title}</h2>
-          <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">{stepMeta[currentStep].desc}</p>
+          {currentStep !== 1 && (
+            <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">{stepMeta[currentStep].desc}</p>
+          )}
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-24">
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={currentStep} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="min-h-64">
-              {currentStep === 1 && (
-                <div className="space-y-4">
-                  <Card className="!shadow-none border-border/70 bg-muted/20">
-                    <CardHeader className="pb-3">
-                      <CardTitle className="!font-medium !tracking-normal text-sm">{t('sourceLinkTitle')}</CardTitle>
-                      <CardDescription className="text-xs text-muted-foreground">{t('sourceLinkDesc')}</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      <label htmlFor="source-url" className="text-xs font-medium text-muted-foreground">{t('urlLabel')}</label>
+            <motion.div key={currentStep} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }} className="flex min-h-64 flex-col">
+              {currentStep === 1 && (() => {
+                const hasExtractedSource = Boolean(lyricsText.trim() && (sourceUrl.trim() || uploadedFile));
+                const showExpandedSource = !hasExtractedSource || isEditingSource || Boolean(error) || isExtracting || isUploadingMedia;
+
+                return (
+                <div className="flex flex-1 flex-col space-y-4">
+                  {/* Source block (flat hairline style — collapses to compact summary after extraction) */}
+                  {!showExpandedSource ? (
+                    <div className="flex items-center gap-2.5 rounded-xl bg-muted/40 px-3 py-2.5">
+                      <span className="shrink-0 text-zinc-600 dark:text-zinc-300" aria-hidden="true">
+                        {uploadedFile ? <Video className="size-4" /> : <PlatformIcon platform={detectedPlatform || platform} className="size-4" />}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+                        {uploadedFile ? uploadedFile.name : sourceUrl}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setIsEditingSource(true);
+                          setTimeout(() => urlInputRef.current?.focus(), 0);
+                        }}
+                        className="h-7 shrink-0 px-2 text-xs text-zinc-600 hover:text-foreground dark:text-zinc-300"
+                      >
+                        {t('changeSource')}
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
                       {uploadedFile && (
-                        <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/50 p-3">
-                          <Video className="size-4 shrink-0 text-muted-foreground" />
+                        <div className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2.5">
+                          <Video className="size-4 shrink-0 text-zinc-600 dark:text-zinc-300" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium">{uploadedFile.name}</p>
-                            <p className="text-xs tabular-nums text-muted-foreground">
+                            <p className="text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
                               {(uploadedFile.size / (1024 * 1024)).toFixed(1)} MB
                             </p>
                           </div>
                           {uploadedMediaUrl && <Check className="size-4 shrink-0 text-emerald-600" />}
                         </div>
                       )}
-                      <div className="relative">
-                        <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground" aria-hidden="true">
-                          <PlatformIcon platform={detectedPlatform || platform} className="size-4" />
-                        </span>
-                        <Input
-                          ref={urlInputRef}
-                          id="source-url"
-                          type="url"
-                          value={sourceUrl}
+                      <div className="space-y-2">
+                        <label htmlFor="source-url" className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                          {t('urlLabel')}
+                        </label>
+                        <div className="relative">
+                          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+                            <PlatformIcon platform={detectedPlatform || platform} className="size-4" />
+                          </span>
+                          <Input
+                            ref={urlInputRef}
+                            id="source-url"
+                            type="url"
+                            value={sourceUrl}
+                            disabled={isExtracting || isUploadingMedia}
+                            onKeyDown={(event) => {
+                              if (event.key === 'Enter') {
+                                event.preventDefault();
+                                setIsEditingSource(false);
+                                void extractLyrics();
+                              }
+                            }}
+                            onChange={(event) => {
+                              const nextUrl = event.target.value;
+                              setSourceUrl(nextUrl);
+                              setUploadedMediaUrl('');
+                              setUploadedFile(null);
+                              const inferredPlatform = detectPlatformFromUrl(nextUrl);
+                              if (inferredPlatform) setPlatform(inferredPlatform);
+                              setCompletedSteps((existing) => existing.filter((step) => step !== 1));
+                            }}
+                            placeholder={t('urlPlaceholder')}
+                            className="h-10 rounded-xl pl-10"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="flex-1"
+                            onClick={() => {
+                              setIsEditingSource(false);
+                              void extractLyrics();
+                            }}
+                            disabled={!sourceUrl.trim() || isExtracting || isUploadingMedia}
+                          >
+                            {isExtracting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
+                            {isExtracting ? t('extractingBtn') : t('extractBtn')}
+                          </Button>
+                          {hasExtractedSource && (
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setIsEditingSource(false)} className="shrink-0 text-xs">
+                              {t('back')}
+                            </Button>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={applySampleLink}
                           disabled={isExtracting || isUploadingMedia}
-                          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void extractLyrics(); } }}
-                          onChange={(event) => {
-                            const nextUrl = event.target.value;
-                            setSourceUrl(nextUrl);
-                            setUploadedMediaUrl('');
-                            setUploadedFile(null);
-                            const inferredPlatform = detectPlatformFromUrl(nextUrl);
-                            if (inferredPlatform) setPlatform(inferredPlatform);
-                            setCompletedSteps((existing) => existing.filter((step) => step !== 1));
-                          }}
-                          placeholder={t('urlPlaceholder')}
-                          className="h-10 rounded-xl pl-10"
-                        />
+                          className="inline-flex items-center gap-1.5 text-xs font-medium text-pink-600 dark:text-pink-400 hover:underline disabled:opacity-50 cursor-pointer"
+                        >
+                          <Link2 className="size-3.5" />
+                          <span>{t('useSampleLink')}</span>
+                        </button>
                       </div>
-                      <Button type="button" variant="outline" className="w-full" onClick={extractLyrics} disabled={!sourceUrl.trim() || isExtracting || isUploadingMedia}>
-                        {isExtracting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}
-                        {isExtracting ? t('extractingBtn') : t('extractBtn')}
-                      </Button>
-                      <button
-                        type="button"
-                        onClick={applySampleLink}
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-pink-600 dark:text-pink-400 hover:underline cursor-pointer"
-                      >
-                        <Link2 className="size-3.5" />
-                        <span>{t('useSampleLink')}</span>
-                      </button>
-                    </CardContent>
-                  </Card>
+                    </div>
+                  )}
 
+                  {/* Transcript area (flat hairline separator, expands to fill panel) */}
                   {(lyricsText.trim() || isExtracting) && (
-                    <Card className="!shadow-none border-border/70 bg-muted/20">
-                      <CardHeader className="flex-row items-center justify-between gap-2 pb-3">
-                        <CardTitle className="!font-medium !tracking-normal text-sm">{t('extractedResultTitle')}</CardTitle>
+                    <div className="flex flex-1 flex-col border-t border-border/70 pt-4">
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <h3 className="text-sm font-medium text-foreground">{t('extractedResultTitle')}</h3>
+                          {lyricsText.trim() && !isExtracting && (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                              <Check className="size-3" />
+                              {t('readyBadge')}
+                            </span>
+                          )}
+                        </div>
                         {lyricsText.trim() && (
                           <TooltipProvider>
                             <div className="flex items-center gap-1">
@@ -629,36 +689,38 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
                             </div>
                           </TooltipProvider>
                         )}
-                      </CardHeader>
-                      <CardContent>
-                        {lyricsText.trim() ? (
-                          <>
-                            <Textarea
-                              id="source-transcript"
-                              value={lyricsText}
-                              onChange={(event) => {
-                                const nextText = event.target.value;
-                                setLyricsText(nextText);
-                                if (!nextText.trim()) setCompletedSteps((existing) => existing.filter((step) => step !== 1));
-                              }}
-                              placeholder={t('transcriptPlaceholder')}
-                              className="h-56 min-h-44 resize-y overflow-y-auto rounded-xl bg-background/80 leading-6"
-                            />
-                            <div className="mt-2 text-right text-xs tabular-nums text-muted-foreground">
-                              {t('wordCount', { count: transcriptWordCount.toLocaleString() })}
-                            </div>
-                          </>
-                        ) : (
-                          <div className="flex min-h-24 items-center justify-center gap-2 text-sm text-muted-foreground">
-                            <Loader2 className="size-4 animate-spin text-pink-600" />
-                            {t('extractingText')}
+                      </div>
+
+                      {lyricsText.trim() ? (
+                        <>
+                          <Textarea
+                            id="source-transcript"
+                            value={lyricsText}
+                            onChange={(event) => {
+                              const nextText = event.target.value;
+                              setLyricsText(nextText);
+                              if (!nextText.trim()) setCompletedSteps((existing) => existing.filter((step) => step !== 1));
+                            }}
+                            placeholder={t('transcriptPlaceholder')}
+                            className="min-h-64 flex-1 resize-y overflow-y-auto rounded-xl bg-background leading-6"
+                          />
+                          <div className="mt-2 text-right text-xs tabular-nums text-zinc-600 dark:text-zinc-300">
+                            {t('wordCount', { count: transcriptWordCount.toLocaleString() })}
                           </div>
-                        )}
-                      </CardContent>
-                    </Card>
+                        </>
+                      ) : (
+                        <div className="space-y-2.5 rounded-xl bg-muted/30 p-4" aria-busy="true">
+                          <div className="h-3.5 w-11/12 animate-pulse rounded bg-muted" />
+                          <div className="h-3.5 w-4/5 animate-pulse rounded bg-muted" />
+                          <div className="h-3.5 w-3/4 animate-pulse rounded bg-muted" />
+                          <div className="h-3.5 w-2/3 animate-pulse rounded bg-muted" />
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+                );
+              })()}
 
               {currentStep === 2 && (
                 <div className="space-y-4">
@@ -766,10 +828,10 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
         </div>
 
         {error && <p role="alert" className="mx-4 mt-2 rounded-xl border border-red-600/20 bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{error}</p>}
-        {currentStep === 1 && lyricsText.trim() && (
+        {isPrefilled && currentStep === 1 && lyricsText.trim() && (
           <div className="shrink-0 border-t border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 flex items-center gap-2">
             <Check className="size-3.5 shrink-0" />
-            <span>{isPrefilled ? t('prefillReadyHint') : t('transcriptReadyShort')}</span>
+            <span>{t('prefillReadyHint')}</span>
           </div>
         )}
         <footer className="relative z-10 flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-4 py-3.5">

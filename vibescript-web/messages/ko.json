@@ -1027,7 +1027,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "대본 준비 완료 — 계속해서 음성을 선택하세요",
-      "transcriptReadyShort": "스크립트 준비 완료 — 계속해서 음성을 선택하세요"
+      "transcriptReadyShort": "스크립트 준비 완료 — 계속해서 음성을 선택하세요",
+      "changeSource": "변경",
+      "readyBadge": "준비됨"
     },
     "tools": {
       "tabs": {

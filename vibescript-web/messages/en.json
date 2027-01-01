@@ -1291,7 +1291,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "Script ready — continue to choose voice",
-      "transcriptReadyShort": "Transcript ready — click Continue to choose voice"
+      "transcriptReadyShort": "Transcript ready — click Continue to choose voice",
+      "changeSource": "Change",
+      "readyBadge": "Ready"
     },
     "tools": {
       "tabs": {

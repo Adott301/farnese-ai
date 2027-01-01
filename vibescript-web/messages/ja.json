@@ -1027,7 +1027,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "台本の準備ができました — 続けて音声を選択",
-      "transcriptReadyShort": "文字起こし完了 — 続けて音声を選択"
+      "transcriptReadyShort": "文字起こし完了 — 続けて音声を選択",
+      "changeSource": "変更",
+      "readyBadge": "準備完了"
     },
     "tools": {
       "tabs": {

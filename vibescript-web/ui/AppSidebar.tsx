@@ -32,6 +32,7 @@ import {
 } from '@phosphor-icons/react';
 import { useAuth } from '@/hooks/useAuth';
 import { useCredits } from './CreditContext';
+import { useStudioProject } from './StudioProjectContext';
 import { ThemeToggle } from './ThemeToggle';
 import {
     useRecentProjects,
@@ -87,7 +88,14 @@ export default function AppSidebar() {
         (authSession?.user as { accessToken?: string; token?: string } | undefined)?.accessToken ||
         (authSession?.user as { accessToken?: string; token?: string } | undefined)?.token;
     const { credits, isLoadingCredits } = useCredits();
+    const {
+        isStudioActive,
+        projectName: studioProjectName,
+        saveStatus: studioSaveStatus,
+        renameStudioProject,
+    } = useStudioProject();
     const t = useTranslations('Sidebar');
+    const tStudio = useTranslations('StudioEditor.topBar');
     const intlLocale = useLocale();
     const params = useParams();
     const pathname = usePathname();
@@ -101,6 +109,11 @@ export default function AppSidebar() {
     const [openMenuId, setOpenMenuId] = useState<string | null>(null);
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [renameValue, setRenameValue] = useState<string>('');
+    const [isEditingStudioName, setIsEditingStudioName] = useState(false);
+    const [studioNameDraft, setStudioNameDraft] = useState('');
+    const [studioRenamePos, setStudioRenamePos] = useState<{ top: number; left: number } | null>(null);
+    const studioSubItemRef = useRef<HTMLButtonElement>(null);
+    const studioNameInputRef = useRef<HTMLInputElement>(null);
     const historyRef = useRef<HTMLDivElement>(null);
     const moreRef = useRef<HTMLDivElement>(null);
 
@@ -374,22 +387,80 @@ export default function AppSidebar() {
                         {navItems.map(({ href, label, icon: Icon, exact }) => {
                             const active = isActive(href, exact);
                             const fullHref = `/${locale}${href === '/' ? '' : href}`;
+                            const isCreateItem = href === '/generator/radio';
                             return (
-                                <Link
-                                    key={href}
-                                    href={fullHref}
-                                    aria-label={label}
-                                    className={`relative flex flex-col items-center justify-center gap-1 w-full py-2 px-1 rounded-2xl transition-all duration-150 ${
-                                        active
-                                            ? 'bg-pink-500/15 text-pink-600 dark:text-pink-400 font-semibold ring-1 ring-pink-500/30 shadow-xs'
-                                            : 'text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-950 dark:hover:text-white'
-                                    }`}
-                                >
-                                    <Icon size={22} weight={active ? 'fill' : 'bold'} className="shrink-0" />
-                                    <span className="text-[10.5px] font-semibold leading-tight text-center truncate w-full px-0.5">
-                                        {label}
-                                    </span>
-                                </Link>
+                                <div key={href} className="flex flex-col items-center w-full gap-1">
+                                    <Link
+                                        href={fullHref}
+                                        aria-label={label}
+                                        className={`relative flex flex-col items-center justify-center gap-1 w-full py-2 px-1 rounded-2xl transition-all duration-150 ${
+                                            active
+                                                ? 'bg-pink-500/15 text-pink-600 dark:text-pink-400 font-semibold ring-1 ring-pink-500/30 shadow-xs'
+                                                : 'text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-950 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        <Icon size={22} weight={active ? 'fill' : 'bold'} className="shrink-0" />
+                                        <span className="text-[10.5px] font-semibold leading-tight text-center truncate w-full px-0.5">
+                                            {label}
+                                        </span>
+                                    </Link>
+
+                                    {isCreateItem && isStudioActive && (
+                                        <div className="w-full px-0.5">
+                                            <button
+                                                ref={studioSubItemRef}
+                                                type="button"
+                                                onClick={() => {
+                                                    const rect = studioSubItemRef.current?.getBoundingClientRect();
+                                                    if (rect) {
+                                                        setStudioRenamePos({
+                                                            top: Math.max(12, Math.min(window.innerHeight - 72, rect.top)),
+                                                            left: rect.right + 10,
+                                                        });
+                                                    }
+                                                    setStudioNameDraft(studioProjectName || tStudio('untitledProject'));
+                                                    setIsEditingStudioName(true);
+                                                    setTimeout(() => studioNameInputRef.current?.select(), 0);
+                                                }}
+                                                title={`${studioProjectName || tStudio('untitledProject')} — ${tStudio('renameHint')}`}
+                                                aria-label={`${studioProjectName || tStudio('untitledProject')} — ${tStudio('renameHint')}`}
+                                                className="group flex flex-col items-center gap-0.5 w-full rounded-xl border border-pink-500/20 bg-pink-500/5 hover:bg-pink-500/10 px-1 py-1.5 text-left transition-colors cursor-text"
+                                            >
+                                                <div className="flex items-center justify-center gap-0.5 w-full min-w-0">
+                                                    <span className="text-[9.5px] font-medium text-foreground/90 truncate max-w-full">
+                                                        {studioProjectName || tStudio('untitledProject')}
+                                                    </span>
+                                                    <Pencil className="size-2.5 shrink-0 text-zinc-500 dark:text-zinc-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
+                                                </div>
+                                                {studioSaveStatus !== 'idle' && (
+                                                    <span
+                                                        role="status"
+                                                        data-testid="studio-save-status"
+                                                        title={tStudio(studioSaveStatus)}
+                                                        className={`inline-flex items-center gap-1 max-w-full truncate text-[9px] font-medium leading-none ${
+                                                            studioSaveStatus === 'saveError' || studioSaveStatus === 'loadError'
+                                                                ? 'text-destructive'
+                                                                : studioSaveStatus === 'saving'
+                                                                    ? 'text-muted-foreground'
+                                                                    : 'text-emerald-600 dark:text-emerald-400'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className={`size-1.5 shrink-0 rounded-full ${
+                                                                studioSaveStatus === 'saveError' || studioSaveStatus === 'loadError'
+                                                                    ? 'bg-destructive'
+                                                                    : studioSaveStatus === 'saving'
+                                                                        ? 'bg-muted-foreground animate-pulse'
+                                                                        : 'bg-emerald-500'
+                                                            }`}
+                                                        />
+                                                        <span className="truncate">{tStudio(studioSaveStatus)}</span>
+                                                    </span>
+                                                )}
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                             );
                         })}
 
@@ -1045,6 +1116,40 @@ export default function AppSidebar() {
                             </a>
                         </div>
                     </div>
+                </div>
+            )}
+
+            {/* Contextual Studio Project Rename Popover */}
+            {isStudioActive && isEditingStudioName && studioRenamePos && (
+                <div
+                    className="fixed z-[1000] rounded-xl border border-border bg-popover/95 backdrop-blur-md p-2 shadow-xl"
+                    style={{ top: studioRenamePos.top, left: studioRenamePos.left }}
+                >
+                    <input
+                        ref={studioNameInputRef}
+                        type="text"
+                        maxLength={256}
+                        value={studioNameDraft}
+                        onChange={(e) => setStudioNameDraft(e.target.value)}
+                        onBlur={() => {
+                            const next = studioNameDraft.trim() || tStudio('untitledProject');
+                            renameStudioProject(next);
+                            setIsEditingStudioName(false);
+                        }}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                                const next = studioNameDraft.trim() || tStudio('untitledProject');
+                                renameStudioProject(next);
+                                setIsEditingStudioName(false);
+                            } else if (e.key === 'Escape') {
+                                setStudioNameDraft(studioProjectName || tStudio('untitledProject'));
+                                setIsEditingStudioName(false);
+                            }
+                        }}
+                        autoFocus
+                        aria-label={tStudio('projectNameAria')}
+                        className="w-56 rounded-lg border border-pink-500/60 bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground outline-none ring-2 ring-pink-500/15"
+                    />
                 </div>
             )}
         </>

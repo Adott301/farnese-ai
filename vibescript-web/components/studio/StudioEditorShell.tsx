@@ -1,13 +1,12 @@
 'use client';
 
 import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react';
-import Link from 'next/link';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Undo2, Redo2, Download, Sparkles, SlidersHorizontal, Pencil } from 'lucide-react';
+import { Undo2, Redo2, Download, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
-import { AppLogo } from '@/components/ui/app-logo';
+import { useStudioProject } from '@/ui/StudioProjectContext';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ToolSidebar } from './ToolSidebar';
 import { PreviewPlayer } from './PreviewPlayer';
@@ -61,8 +60,9 @@ function StudioEditorShellInner() {
   const [savedRevision, setSavedRevision] = useState(0);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const [isEditingName, setIsEditingName] = useState(false);
-  const nameInputRef = useRef<HTMLInputElement>(null);
+  const aiTabRef = useRef<HTMLButtonElement>(null);
+  const proTabRef = useRef<HTMLButtonElement>(null);
+  const { registerStudioProject, unregisterStudioProject } = useStudioProject();
 
   const [activeToolTab, setActiveToolTab] = useState<ToolTabId>('media');
   const [isDrawerCollapsed, setIsDrawerCollapsed] = useState(false);
@@ -90,6 +90,29 @@ function StudioEditorShellInner() {
   const markDirty = useCallback(() => {
     setEditRevision((revision) => revision + 1);
   }, []);
+
+  const handleSidebarRename = useCallback(
+    (nextName: string) => {
+      const normalized = nextName.trim() || t('untitledProject');
+      setProjectName(normalized);
+      markDirty();
+    },
+    [markDirty, t]
+  );
+
+  useEffect(() => {
+    registerStudioProject({
+      projectName,
+      saveStatus,
+      onRename: handleSidebarRename,
+    });
+  }, [projectName, saveStatus, handleSidebarRename, registerStudioProject]);
+
+  useEffect(() => {
+    return () => {
+      unregisterStudioProject();
+    };
+  }, [unregisterStudioProject]);
 
   useEffect(() => {
     if (sessionStatus === 'loading' || isProjectLoaded) return;
@@ -506,59 +529,13 @@ function StudioEditorShellInner() {
 
   return (
     <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-background text-foreground overflow-hidden">
-      {/* ── 1. TOP BAR (HEADER) ── */}
-      <header className="h-14 shrink-0 border-b border-border bg-card/85 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-3">
-        {/* Left: Logo + Click-to-rename Project Name */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Link href={`/${locale}`} className="shrink-0" aria-label="Farnese Home">
-            <AppLogo width={32} height={32} className="size-8 ring-1 ring-border/60" />
-          </Link>
-          {isEditingName ? (
-            <input
-              ref={nameInputRef}
-              type="text"
-              maxLength={256}
-              value={projectName}
-              onChange={(e) => {
-                setProjectName(e.target.value);
-                markDirty();
-              }}
-              onBlur={() => {
-                if (!projectName.trim()) setProjectName(t('untitledProject'));
-                setIsEditingName(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === 'Escape') {
-                  if (!projectName.trim()) setProjectName(t('untitledProject'));
-                  setIsEditingName(false);
-                }
-              }}
-              autoFocus
-              aria-label={t('projectNameAria')}
-              className="bg-background text-xs sm:text-sm font-semibold text-foreground outline-none border border-pink-500/60 ring-2 ring-pink-500/15 rounded-lg px-2.5 py-1 min-w-0 w-44 sm:w-60"
-            />
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setIsEditingName(true);
-                setTimeout(() => nameInputRef.current?.select(), 0);
-              }}
-              title={t('renameHint')}
-              aria-label={`${projectName} — ${t('renameHint')}`}
-              className="group inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-foreground hover:bg-muted/70 transition-colors min-w-0 max-w-[170px] sm:max-w-[260px] cursor-text"
-            >
-              <span className="truncate">{projectName}</span>
-              <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-400 opacity-75 group-hover:opacity-100 group-hover:text-foreground transition-opacity" />
-            </button>
-          )}
-        </div>
-
-        {/* Center: Undo/Redo + Switch Mode */}
-        <div className="flex items-center gap-2 sm:gap-3">
+      {/* ── 1. COMPACT SINGLE-ROW UTILITY BAR ── */}
+      <div className="h-11 shrink-0 border-b border-border bg-card/85 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between gap-2 overflow-hidden">
+        {/* Left: Undo/Redo in Pro mode */}
+        <div className="flex items-center gap-1 min-w-0">
           {mode === 'pro' && (
             <TooltipProvider>
-              <div className="hidden sm:flex items-center gap-1 border-r border-border pr-3">
+              <div className="flex items-center gap-0.5">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -566,7 +543,7 @@ function StudioEditorShellInner() {
                       onClick={handleUndo}
                       disabled={historyPast.length === 0}
                       aria-label={t('undo')}
-                      className="p-1.5 rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
                       <Undo2 className="size-4" />
                     </button>
@@ -581,7 +558,7 @@ function StudioEditorShellInner() {
                       onClick={handleRedo}
                       disabled={historyFuture.length === 0}
                       aria-label={t('redo')}
-                      className="p-1.5 rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      className="inline-flex size-8 items-center justify-center rounded-lg text-foreground hover:bg-muted disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                     >
                       <Redo2 className="size-4" />
                     </button>
@@ -591,90 +568,99 @@ function StudioEditorShellInner() {
               </div>
             </TooltipProvider>
           )}
+        </div>
 
+        {/* Right: Segmented Mode Slider + Icon-only Export */}
+        <div className="flex items-center gap-2 shrink-0">
           <div
             role="tablist"
             aria-label={t('modeLabel')}
-            className="inline-flex items-center rounded-xl bg-muted/70 p-1 border border-border/60"
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'Home') {
+                e.preventDefault();
+                setIsPlaying(false);
+                setMode('ai');
+                aiTabRef.current?.focus();
+              } else if (e.key === 'ArrowRight' || e.key === 'End') {
+                e.preventDefault();
+                setMode('pro');
+                proTabRef.current?.focus();
+              }
+            }}
+            className="relative grid grid-cols-2 items-center rounded-full bg-muted/80 p-0.5 border border-border/60 shrink-0"
           >
+            {/* Sliding active pill */}
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-background shadow-xs ring-1 ring-border/50 transition-transform duration-200 ease-out ${
+                mode === 'pro' ? 'translate-x-full' : 'translate-x-0'
+              }`}
+            />
             <button
+              ref={aiTabRef}
               type="button"
               role="tab"
               aria-selected={mode === 'ai'}
+              tabIndex={mode === 'ai' ? 0 : -1}
               onClick={() => { setIsPlaying(false); setMode('ai'); }}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'ai'
-                  ? 'bg-background text-pink-600 dark:text-pink-400 shadow-xs'
+                  ? 'text-pink-600 dark:text-pink-400'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Sparkles className="size-3.5" />
+              <Sparkles className="size-3.5 shrink-0" />
               <span>{t('aiMagic')}</span>
             </button>
             <button
+              ref={proTabRef}
               type="button"
               role="tab"
               aria-selected={mode === 'pro'}
+              tabIndex={mode === 'pro' ? 0 : -1}
               onClick={() => setMode('pro')}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'pro'
-                  ? 'bg-background text-foreground shadow-xs'
+                  ? 'text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <SlidersHorizontal className="size-3.5" />
+              <SlidersHorizontal className="size-3.5 shrink-0" />
               <span>{t('proEditor')}</span>
             </button>
           </div>
-        </div>
 
-        {/* Right: Save Status + Export */}
-        <div className="flex items-center gap-2.5 shrink-0">
-          {saveStatus !== 'idle' && (
-            <span
-              role="status"
-              data-testid="studio-save-status"
-              className={`hidden sm:inline-flex items-center rounded-md px-2 py-0.5 text-[11px] font-medium ${
-                saveStatus === 'saveError' || saveStatus === 'loadError'
-                  ? 'bg-destructive/10 text-destructive'
-                  : saveStatus === 'saving'
-                    ? 'bg-muted text-muted-foreground'
-                    : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-              }`}
-            >
-              {t(saveStatus)}
-            </span>
-          )}
-          {mode === 'ai' ? (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                {mode === 'ai' ? (
                   <span tabIndex={0} className="inline-flex">
                     <button
                       type="button"
                       disabled
                       aria-label={t('exportDisabledHint')}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-muted/50 px-3 sm:px-4 py-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300 opacity-75 cursor-not-allowed"
+                      className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-muted/50 text-zinc-500 dark:text-zinc-400 opacity-70 cursor-not-allowed"
                     >
-                      <Download className="size-3.5" />
-                      <span>{t('export')}</span>
+                      <Download className="size-4" />
                     </button>
                   </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{t('exportDisabledHint')}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          ) : (
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 px-3 sm:px-4 py-2 text-xs font-semibold text-white shadow-md shadow-pink-600/25 transition active:scale-95 cursor-pointer"
-            >
-              <Download className="size-3.5" />
-              <span>{t('export')}</span>
-            </button>
-          )}
+                ) : (
+                  <button
+                    type="button"
+                    aria-label={t('export')}
+                    className="inline-flex size-8 items-center justify-center rounded-lg bg-pink-600 hover:bg-pink-500 text-white shadow-sm shadow-pink-600/20 transition active:scale-95 cursor-pointer"
+                  >
+                    <Download className="size-4" />
+                  </button>
+                )}
+              </TooltipTrigger>
+              <TooltipContent side="bottom">
+                {mode === 'ai' ? t('exportDisabledHint') : t('export')}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
-      </header>
+      </div>
 
       {/* ── 2. WORKSPACE BODY ── */}
       {mode === 'ai' ? (

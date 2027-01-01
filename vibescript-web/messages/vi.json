@@ -1291,7 +1291,9 @@
         "createProjectFail": "Không thể tạo dự án."
       },
       "prefillReadyHint": "Kịch bản đã sẵn sàng — nhấn Tiếp tục để chọn giọng đọc",
-      "transcriptReadyShort": "Văn bản đã sẵn sàng — nhấn Tiếp tục để chọn giọng đọc"
+      "transcriptReadyShort": "Văn bản đã sẵn sàng — nhấn Tiếp tục để chọn giọng đọc",
+      "changeSource": "Thay đổi",
+      "readyBadge": "Sẵn sàng"
     },
     "tools": {
       "tabs": {

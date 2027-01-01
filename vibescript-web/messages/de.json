@@ -1215,7 +1215,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "Skript bereit — weiter zur Stimmenauswahl",
-      "transcriptReadyShort": "Transkript bereit — weiter zur Stimmenauswahl"
+      "transcriptReadyShort": "Transkript bereit — weiter zur Stimmenauswahl",
+      "changeSource": "Ändern",
+      "readyBadge": "Bereit"
     },
     "tools": {
       "tabs": {

@@ -1027,7 +1027,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "脚本已就绪 — 继续选择配音",
-      "transcriptReadyShort": "文稿已就绪 — 继续选择配音"
+      "transcriptReadyShort": "文稿已就绪 — 继续选择配音",
+      "changeSource": "更换",
+      "readyBadge": "已就绪"
     },
     "tools": {
       "tabs": {

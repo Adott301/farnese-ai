@@ -6,6 +6,7 @@ import { locales } from "@/i18n";
 import AppShell from "@/ui/AppShell";
 import AuthProvider from "@/ui/AuthProvider";
 import { CreditProvider } from "@/ui/CreditContext";
+import { StudioProjectProvider } from "@/ui/StudioProjectContext";
 import { ThemeProvider } from "@/ui/ThemeProvider";
 import { SessionExpiryNotifier } from "@/components/auth/SessionExpiryNotifier";
 import { PageTransitionLoader } from "@/components/shared/PageTransitionLoader";
@@ -98,10 +99,12 @@ export default async function RootLayout({
                 Sidebar (left) + scrollable content (center) + PlayerBar (bottom) */}
             <AuthProvider>
               <CreditProvider>
-                <AppShell>
-                  {children}
-                </AppShell>
-                <SessionExpiryNotifier />
+                <StudioProjectProvider>
+                  <AppShell>
+                    {children}
+                  </AppShell>
+                  <SessionExpiryNotifier />
+                </StudioProjectProvider>
               </CreditProvider>
             </AuthProvider>
           </NextIntlClientProvider>

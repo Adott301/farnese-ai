@@ -1215,7 +1215,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "Script prêt — continuez pour choisir la voix",
-      "transcriptReadyShort": "Transcription prête — continuez pour choisir la voix"
+      "transcriptReadyShort": "Transcription prête — continuez pour choisir la voix",
+      "changeSource": "Modifier",
+      "readyBadge": "Prêt"
     },
     "tools": {
       "tabs": {

@@ -1027,7 +1027,9 @@
         "createProjectFail": "Could not create project."
       },
       "prefillReadyHint": "Guion listo — continúa para elegir la voz",
-      "transcriptReadyShort": "Transcripción lista — continúa para elegir la voz"
+      "transcriptReadyShort": "Transcripción lista — continúa para elegir la voz",
+      "changeSource": "Cambiar",
+      "readyBadge": "Listo"
     },
     "tools": {
       "tabs": {
