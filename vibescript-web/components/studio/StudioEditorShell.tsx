@@ -554,18 +554,20 @@ function StudioEditorShellInner() {
             ? t('loadError')
             : undefined;
 
+  const MAX_PROJECT_NAME_LENGTH = 80;
+
   const commitNameEdit = () => {
-    const next = nameDraft.trim() || t('untitledProject');
+    const next = nameDraft.trim().slice(0, MAX_PROJECT_NAME_LENGTH) || t('untitledProject');
     renameStudioProject(next);
     setIsEditingName(false);
   };
 
   return (
     <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-background text-foreground antialiased tracking-[-0.01em] overflow-hidden">
-      {/* ── 1. COMPACT SINGLE-ROW UTILITY BAR ── */}
-      <div className="h-11 shrink-0 border-b border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md dark:shadow-[0_1px_18px_-8px_rgba(230,194,122,0.2)] px-2.5 sm:px-4 flex items-center justify-between gap-2 overflow-hidden">
-        {/* Left: Compact 4-step stepper (AI Magic) OR Undo/Redo (Pro Editor) */}
-        <div className="flex items-center gap-1 min-w-0 shrink">
+      {/* ── 1. COMPACT SINGLE-ROW UTILITY BAR (true 3-column center) ── */}
+      <div className="h-11 shrink-0 border-b border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md dark:shadow-[0_1px_18px_-8px_rgba(230,194,122,0.2)] px-2.5 sm:px-4 grid grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2 overflow-hidden">
+        {/* Left: Compact 4-step stepper (Guided) OR Undo/Redo (Timeline) */}
+        <div className="flex items-center justify-start gap-1 min-w-0">
           {mode === 'ai' ? (
             <div ref={setAiStepperEl} className="flex items-center min-w-0" />
           ) : (
@@ -605,34 +607,48 @@ function StudioEditorShellInner() {
           )}
         </div>
 
-        {/* Middle: Compact Project Capsule (no visible status words) */}
-        <div className="flex-1 min-w-0 flex items-center justify-center px-1">
-          <div className="inline-flex items-center gap-1.5 min-w-0 max-w-[160px] sm:max-w-[260px] md:max-w-[340px]">
+        {/* Middle: Compact Project Capsule (true centered, no visible status words) */}
+        <div className="flex items-center justify-center min-w-0 px-1">
+          <div className="inline-flex items-center gap-1.5 min-w-0 max-w-full sm:max-w-[280px] md:max-w-[360px]">
             {isEditingName ? (
-              <input
-                ref={nameInputRef}
-                type="text"
-                maxLength={256}
-                value={nameDraft}
-                onChange={(e) => setNameDraft(e.target.value)}
-                onBlur={commitNameEdit}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    commitNameEdit();
-                  } else if (e.key === 'Escape') {
-                    setNameDraft(nameBeforeEditRef.current);
-                    setIsEditingName(false);
-                  }
-                }}
-                autoFocus
-                aria-label={t('projectNameAria')}
-                className="w-36 sm:w-56 min-w-0 rounded-lg border border-amber-700/45 dark:border-[#E6C27A]/60 bg-background/95 dark:bg-zinc-950/80 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus-visible:border-amber-700/70 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:focus-visible:ring-[#F2D08A]/40"
-              />
+              <div className="inline-flex items-center gap-1.5 min-w-0">
+                <input
+                  ref={nameInputRef}
+                  type="text"
+                  maxLength={MAX_PROJECT_NAME_LENGTH}
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value.slice(0, MAX_PROJECT_NAME_LENGTH))}
+                  onBlur={commitNameEdit}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      commitNameEdit();
+                    } else if (e.key === 'Escape') {
+                      setNameDraft(nameBeforeEditRef.current);
+                      setIsEditingName(false);
+                    }
+                  }}
+                  autoFocus
+                  aria-label={t('projectNameAria')}
+                  className="w-36 sm:w-56 min-w-0 rounded-lg border border-amber-700/45 dark:border-[#E6C27A]/60 bg-background/95 dark:bg-zinc-950/80 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus-visible:border-amber-700/70 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:focus-visible:ring-[#F2D08A]/40"
+                />
+                {nameDraft.length >= 60 && (
+                  <span
+                    aria-live="polite"
+                    className={`shrink-0 text-[10px] font-medium tabular-nums ${
+                      nameDraft.length >= MAX_PROJECT_NAME_LENGTH
+                        ? 'text-destructive'
+                        : 'text-amber-700 dark:text-amber-300'
+                    }`}
+                  >
+                    {nameDraft.length}/{MAX_PROJECT_NAME_LENGTH}
+                  </span>
+                )}
+              </div>
             ) : (
               <button
                 type="button"
                 onClick={() => {
-                  const current = projectName || t('untitledProject');
+                  const current = (projectName || t('untitledProject')).slice(0, MAX_PROJECT_NAME_LENGTH);
                   nameBeforeEditRef.current = current;
                   setNameDraft(current);
                   setIsEditingName(true);
@@ -640,7 +656,7 @@ function StudioEditorShellInner() {
                 }}
                 title={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
                 aria-label={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
-                className="group inline-flex items-center gap-1 min-w-0 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-white/5 transition-colors cursor-text"
+                className="group inline-flex items-center gap-1 min-w-0 max-w-full rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-white/5 transition-colors cursor-text"
               >
                 <span className="truncate">{projectName || t('untitledProject')}</span>
                 <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" aria-hidden="true" />
@@ -667,7 +683,7 @@ function StudioEditorShellInner() {
         </div>
 
         {/* Right: Segmented Mode Slider + Icon-only Export */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center justify-end gap-2 min-w-0">
           <div
             role="tablist"
             aria-label={t('modeLabel')}
