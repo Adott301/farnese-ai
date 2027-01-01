@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Undo2, Redo2, Download, Sparkles, SlidersHorizontal, Pencil, Loader2 } from 'lucide-react';
+import { Undo2, Redo2, Download, Wand2, Clapperboard, Pencil, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useStudioProject } from '@/ui/StudioProjectContext';
@@ -561,9 +561,9 @@ function StudioEditorShellInner() {
   };
 
   return (
-    <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-background text-foreground overflow-hidden">
+    <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-background text-foreground antialiased tracking-[-0.01em] overflow-hidden">
       {/* ── 1. COMPACT SINGLE-ROW UTILITY BAR ── */}
-      <div className="h-11 shrink-0 border-b border-border bg-card/85 backdrop-blur-md px-2.5 sm:px-4 flex items-center justify-between gap-2 overflow-hidden">
+      <div className="h-11 shrink-0 border-b border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md dark:shadow-[0_1px_18px_-8px_rgba(230,194,122,0.2)] px-2.5 sm:px-4 flex items-center justify-between gap-2 overflow-hidden">
         {/* Left: Compact 4-step stepper (AI Magic) OR Undo/Redo (Pro Editor) */}
         <div className="flex items-center gap-1 min-w-0 shrink">
           {mode === 'ai' ? (
@@ -626,7 +626,7 @@ function StudioEditorShellInner() {
                 }}
                 autoFocus
                 aria-label={t('projectNameAria')}
-                className="w-36 sm:w-56 min-w-0 rounded-lg border border-pink-500/60 bg-background px-2 py-0.5 text-xs font-semibold text-foreground outline-none ring-2 ring-pink-500/15"
+                className="w-36 sm:w-56 min-w-0 rounded-lg border border-amber-700/45 dark:border-[#E6C27A]/60 bg-background/95 dark:bg-zinc-950/80 px-2 py-0.5 text-xs font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus-visible:border-amber-700/70 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:focus-visible:ring-[#F2D08A]/40"
               />
             ) : (
               <button
@@ -640,10 +640,10 @@ function StudioEditorShellInner() {
                 }}
                 title={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
                 aria-label={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
-                className="group inline-flex items-center gap-1 min-w-0 rounded-lg px-2 py-1 text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-text"
+                className="group inline-flex items-center gap-1 min-w-0 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-white/5 transition-colors cursor-text"
               >
                 <span className="truncate">{projectName || t('untitledProject')}</span>
-                <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" aria-hidden="true" />
+                <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" aria-hidden="true" />
               </button>
             )}
 
@@ -683,12 +683,12 @@ function StudioEditorShellInner() {
                 proTabRef.current?.focus();
               }
             }}
-            className="relative grid grid-cols-2 items-center rounded-full bg-muted/80 p-0.5 border border-border/60 shrink-0"
+            className="relative grid grid-cols-2 items-center rounded-full bg-zinc-200/70 dark:bg-zinc-900/80 p-0.5 border border-amber-700/25 dark:border-[#E6C27A]/35 dark:shadow-[0_0_16px_-6px_rgba(230,194,122,0.2)] shrink-0"
           >
             {/* Sliding active pill */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-background shadow-xs ring-1 ring-border/50 transition-transform duration-200 ease-out ${
+              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-white dark:bg-zinc-950/90 shadow-xs ring-1 ring-amber-700/20 dark:ring-[#E6C27A]/35 transition-transform duration-200 ease-out ${
                 mode === 'pro' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -702,10 +702,10 @@ function StudioEditorShellInner() {
               className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'ai'
                   ? 'text-pink-600 dark:text-pink-400'
-                  : 'text-muted-foreground hover:text-foreground'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
               }`}
             >
-              <Sparkles className="size-3.5 shrink-0" />
+              <Wand2 className="size-3.5 shrink-0" />
               <span>{t('aiMagic')}</span>
             </button>
             <button
@@ -717,11 +717,11 @@ function StudioEditorShellInner() {
               onClick={() => setMode('pro')}
               className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 mode === 'pro'
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'text-zinc-900 dark:text-zinc-100'
+                  : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
               }`}
             >
-              <SlidersHorizontal className="size-3.5 shrink-0" />
+              <Clapperboard className="size-3.5 shrink-0" />
               <span>{t('proEditor')}</span>
             </button>
           </div>

@@ -190,9 +190,9 @@ export function ToolSidebar({
   const addedLabels = new Set(clips.map((c) => c.label));
 
   return (
-    <aside className="flex shrink-0 border-r border-border bg-card/50">
+    <aside className="flex shrink-0 border-r border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md antialiased tracking-[-0.01em]">
       {/* Vertical Icon Rail */}
-      <div className="w-16 sm:w-[72px] flex flex-col items-center py-3 gap-1.5 border-r border-border/60 bg-card/80">
+      <div className="w-16 sm:w-[72px] flex flex-col items-center py-3 gap-1.5 border-r border-amber-700/15 dark:border-[#E6C27A]/20 bg-white/80 dark:bg-zinc-950/60">
         {toolTabs.map(({ id, label, icon: Icon }) => {
           const isActive = activeTab === id;
           return (
@@ -257,7 +257,7 @@ export function ToolSidebar({
               return (
                 <div
                   key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-card/90 p-2.5 transition-colors hover:border-border"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-amber-700/20 bg-white/90 dark:border-[#E6C27A]/30 dark:bg-zinc-950/75 p-2.5 transition-colors hover:border-amber-700/45 dark:hover:border-[#F2D08A]/55 dark:shadow-[0_0_14px_-8px_rgba(230,194,122,0.18)]"
                 >
                   <div className="min-w-0">
                     <p className="text-xs font-medium text-foreground truncate">{item.title}</p>

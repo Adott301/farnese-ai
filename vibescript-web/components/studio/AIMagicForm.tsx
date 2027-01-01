@@ -405,9 +405,9 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                 disabled={disabled}
                 aria-label={`${t('stepAria', { step, label })} (${complete ? t('stepCompleted') : t('stepUnavailable')})`}
                 title={label}
-                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !text-zinc-700 dark:!text-zinc-300 hover:!bg-muted/60 disabled:!cursor-not-allowed disabled:!opacity-55 disabled:!text-zinc-500 dark:disabled:!text-zinc-400 data-[state=active]:!bg-pink-500/10 data-[state=active]:!text-pink-700 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
+                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !font-medium !text-zinc-700 dark:!text-zinc-200 hover:!bg-muted/60 disabled:!cursor-not-allowed disabled:!opacity-80 disabled:!text-zinc-500 dark:disabled:!text-zinc-300 data-[state=active]:!bg-pink-500/15 data-[state=active]:!text-pink-700 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
               >
-                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-700 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-600 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-1 dark:ring-[#E6C27A]/25'}`}>
                   {complete ? <Check className="size-3" /> : step}
                 </span>
                 <span className="hidden md:inline truncate font-medium max-w-[84px]">{label}</span>
@@ -495,7 +495,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
               </div>
             ) : (
               <div
-                className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition-colors ${isFileDragActive ? 'border-pink-700 bg-pink-600/5' : 'border-border/80 bg-card/70 hover:border-pink-700/50 hover:bg-muted/40'}`}
+                className={`flex aspect-video w-full flex-col items-center justify-center rounded-2xl border border-dashed backdrop-blur-md px-6 py-8 text-center transition-all ${isFileDragActive ? 'border-pink-600 bg-pink-500/10 dark:border-pink-400' : 'border-amber-700/35 bg-white/80 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:shadow-[0_0_18px_-6px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60'}`}
                 onDragEnter={(event) => { event.preventDefault(); setIsFileDragActive(true); }}
                 onDragOver={(event) => event.preventDefault()}
                 onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsFileDragActive(false); }}
@@ -503,11 +503,11 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
               >
                 <input ref={mediaFileInputRef} type="file" accept=".mp4,.mov,.mp3,.wav,video/mp4,video/quicktime,audio/mpeg,audio/wav" className="sr-only" onChange={(event) => { void handleMediaFile(event.target.files?.[0]); event.target.value = ''; }} />
                 <Upload className="mb-4 size-8 text-zinc-600 dark:text-zinc-300" />
-                <h2 className="text-lg font-medium sm:text-xl">{t('dropzoneTitle')}</h2>
+                <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 sm:text-xl">{t('dropzoneTitle')}</h2>
                 <p className="mt-1.5 text-sm text-zinc-600 dark:text-zinc-300">{t('dropzoneFormats')}</p>
 
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                  <Button type="button" variant="outline" onClick={() => mediaFileInputRef.current?.click()}>
+                  <Button type="button" variant="outline" onClick={() => mediaFileInputRef.current?.click()} className="border-amber-700/30 bg-white/90 text-zinc-900 hover:border-amber-700/55 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900">
                     <Upload className="size-4" /> {t('chooseFile')}
                   </Button>
                 </div>
@@ -548,9 +548,9 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
       </main>
 
       {/* Right Panel (clean single header; top stepper is the primary progress indicator) */}
-      <aside className={`${stepperContainer ? 'row-start-2 xl:row-start-1' : 'row-start-3 xl:row-start-2'} flex min-h-0 flex-col overflow-hidden bg-card xl:col-start-2`}>
-        <div className="shrink-0 border-b border-border px-4 py-3">
-          <h2 className="text-base font-semibold text-foreground">{stepMeta[currentStep].title}</h2>
+      <aside className={`${stepperContainer ? 'row-start-2 xl:row-start-1' : 'row-start-3 xl:row-start-2'} flex min-h-0 flex-col overflow-hidden bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md border-l border-amber-700/20 dark:border-[#E6C27A]/30 xl:col-start-2`}>
+        <div className="shrink-0 border-b border-amber-700/20 dark:border-[#E6C27A]/25 px-4 py-3">
+          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">{stepMeta[currentStep].title}</h2>
           {currentStep !== 1 && (
             <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">{stepMeta[currentStep].desc}</p>
           )}
@@ -602,11 +602,11 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                         </div>
                       )}
                       <div className="space-y-2">
-                        <label htmlFor="source-url" className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                        <label htmlFor="source-url" className="text-xs font-medium text-zinc-700 dark:text-zinc-200">
                           {t('urlLabel')}
                         </label>
                         <div className="relative">
-                          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-500 dark:text-zinc-400" aria-hidden="true">
+                          <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-zinc-500 dark:text-zinc-300" aria-hidden="true">
                             <PlatformIcon platform={detectedPlatform || platform} className="size-4" />
                           </span>
                           <Input
@@ -632,14 +632,14 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
                               setCompletedSteps((existing) => existing.filter((step) => step !== 1));
                             }}
                             placeholder={t('urlPlaceholder')}
-                            className="h-10 rounded-xl pl-10"
+                            className="h-10 rounded-xl pl-10 border-amber-700/30 bg-white/90 text-zinc-900 placeholder:text-zinc-500 hover:border-amber-700/50 focus-visible:border-amber-700/70 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:text-zinc-100 dark:placeholder:text-zinc-400 dark:shadow-[0_0_16px_-8px_rgba(230,194,122,0.18)] dark:hover:border-[#F2D08A]/60 dark:focus-visible:border-[#F2D08A]/80 dark:focus-visible:ring-1 dark:focus-visible:ring-[#F2D08A]/40"
                           />
                         </div>
                         <div className="flex items-center gap-2">
                           <Button
                             type="button"
                             variant="outline"
-                            className="flex-1"
+                            className="flex-1 rounded-xl border-amber-700/30 bg-white/90 text-zinc-900 hover:border-amber-700/55 disabled:opacity-70 disabled:text-zinc-500 dark:border-[#E6C27A]/35 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:border-[#F2D08A]/60 dark:hover:bg-zinc-900 dark:disabled:border-[#E6C27A]/20 dark:disabled:text-zinc-300 dark:disabled:opacity-65"
                             onClick={() => {
                               setIsEditingSource(false);
                               void extractLyrics();
@@ -859,7 +859,7 @@ export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFor
           const showGenerate = currentStep === 4 && !isBusy && !isLoadingMusic && Boolean(selectedVoiceId);
           if (!showBack && !showContinue && !showGenerate) return null;
           return (
-            <footer className={`relative z-10 flex shrink-0 items-center gap-2 border-t border-border bg-card px-4 py-3.5 ${showBack && (showContinue || showGenerate) ? 'justify-between' : showBack ? 'justify-start' : 'justify-end'}`}>
+            <footer className={`relative z-10 flex shrink-0 items-center gap-2 border-t border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md px-4 py-3.5 ${showBack && (showContinue || showGenerate) ? 'justify-between' : showBack ? 'justify-start' : 'justify-end'}`}>
               {showBack && (
                 <Button type="button" variant="outline" onClick={goBack} className="transition-colors">
                   <ArrowLeft className="size-4" /> {t('back')}

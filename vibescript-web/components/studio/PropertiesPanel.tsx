@@ -18,8 +18,8 @@ export function PropertiesPanel({ selectedClip, onUpdateClip }: PropertiesPanelP
   const tTracks = useTranslations('StudioEditor.timeline.tracks');
 
   return (
-    <aside className="hidden lg:flex w-68 xl:w-76 shrink-0 border-l border-border bg-card/50 flex-col">
-      <div className="px-4 py-3 border-b border-border/60 flex items-center gap-2">
+    <aside className="hidden lg:flex w-68 xl:w-76 shrink-0 border-l border-amber-700/20 dark:border-[#E6C27A]/30 bg-white/90 dark:bg-zinc-950/75 backdrop-blur-md antialiased tracking-[-0.01em] flex-col">
+      <div className="px-4 py-3 border-b border-amber-700/15 dark:border-[#E6C27A]/25 flex items-center gap-2">
         <Sliders className="size-4 text-pink-500" />
         <h2 className="text-xs font-semibold uppercase tracking-wider text-foreground">
           {t('title')}
@@ -34,7 +34,7 @@ export function PropertiesPanel({ selectedClip, onUpdateClip }: PropertiesPanelP
         </div>
       ) : (
         <div className="flex-1 overflow-y-auto p-4 space-y-5">
-          <div className="rounded-xl border border-border bg-card p-3 space-y-1">
+          <div className="rounded-xl border border-amber-700/25 bg-white/90 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:shadow-[0_0_18px_-6px_rgba(230,194,122,0.18)] p-3 space-y-1">
             <span className="text-[10px] font-semibold uppercase tracking-wider text-pink-600 dark:text-pink-400">
               {tTracks(selectedClip.track)}
             </span>
@@ -62,7 +62,7 @@ export function PropertiesPanel({ selectedClip, onUpdateClip }: PropertiesPanelP
                   type="number"
                   value={selectedClip.properties.x}
                   onChange={(e) => onUpdateClip(selectedClip.id, { x: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-pink-500"
+                  className="w-full rounded-lg border border-amber-700/25 bg-background px-2.5 py-1.5 text-xs text-zinc-900 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:text-zinc-100 outline-none focus-visible:border-amber-700/60 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:focus-visible:ring-[#F2D08A]/40"
                 />
               </label>
               <label className="space-y-1">
@@ -71,7 +71,7 @@ export function PropertiesPanel({ selectedClip, onUpdateClip }: PropertiesPanelP
                   type="number"
                   value={selectedClip.properties.y}
                   onChange={(e) => onUpdateClip(selectedClip.id, { y: Number(e.target.value) })}
-                  className="w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-pink-500"
+                  className="w-full rounded-lg border border-amber-700/25 bg-background px-2.5 py-1.5 text-xs text-zinc-900 dark:border-[#E6C27A]/35 dark:bg-zinc-950/75 dark:text-zinc-100 outline-none focus-visible:border-amber-700/60 dark:focus-visible:border-[#F2D08A]/80 focus-visible:ring-1 focus-visible:ring-amber-600/25 dark:focus-visible:ring-[#F2D08A]/40"
                 />
               </label>
             </div>
