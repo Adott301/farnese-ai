@@ -93,7 +93,7 @@ test.describe('Studio Timeline interactions (mocked API)', () => {
     await page.goto('/en/studio');
 
     // Rename project
-    const renameBtn = page.getByTitle('Click to rename project');
+    const renameBtn = page.getByTestId('studio-project-name');
     await renameBtn.click();
     const nameInput = page.getByLabel('Project name');
     await nameInput.fill('Phase 5B Podcast');
@@ -111,7 +111,7 @@ test.describe('Studio Timeline interactions (mocked API)', () => {
 
     // Reload and verify project name + duplicated clip are restored from mocked GET /api/projects/:id
     await page.reload();
-    await expect(page.getByTitle('Click to rename project')).toContainText('Phase 5B Podcast');
+    await expect(page.getByTestId('studio-project-name')).toContainText('Phase 5B Podcast');
     await expect(page.locator('[data-draggable-id*="-copy-"]')).toHaveCount(1);
   });
 });

@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Undo2, Redo2, Download, Wand2, Clapperboard, Pencil, Loader2 } from 'lucide-react';
+import { Undo2, Redo2, Download, Route, Clapperboard, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useStudioProject } from '@/ui/StudioProjectContext';
@@ -647,6 +647,7 @@ function StudioEditorShellInner() {
             ) : (
               <button
                 type="button"
+                data-testid="studio-project-name"
                 onClick={() => {
                   const current = (projectName || t('untitledProject')).slice(0, MAX_PROJECT_NAME_LENGTH);
                   nameBeforeEditRef.current = current;
@@ -654,12 +655,10 @@ function StudioEditorShellInner() {
                   setIsEditingName(true);
                   setTimeout(() => nameInputRef.current?.select(), 0);
                 }}
-                title={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
                 aria-label={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
-                className="group inline-flex items-center gap-1 min-w-0 max-w-full rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-white/5 transition-colors cursor-text"
+                className="inline-flex items-center min-w-0 max-w-full rounded-lg px-2 py-1 text-xs font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100/80 dark:hover:bg-white/10 hover:ring-1 hover:ring-amber-700/20 dark:hover:ring-[#E6C27A]/30 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-amber-700/50 dark:focus-visible:ring-[#F2D08A]/60 transition-colors cursor-text"
               >
                 <span className="truncate">{projectName || t('untitledProject')}</span>
-                <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-300 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" aria-hidden="true" />
               </button>
             )}
 
@@ -721,7 +720,7 @@ function StudioEditorShellInner() {
                   : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
               }`}
             >
-              <Wand2 className="size-3.5 shrink-0" />
+              <Route className="size-3.5 shrink-0" />
               <span>{t('aiMagic')}</span>
             </button>
             <button
