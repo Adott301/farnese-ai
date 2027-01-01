@@ -698,12 +698,12 @@ function StudioEditorShellInner() {
                 proTabRef.current?.focus();
               }
             }}
-            className="relative grid grid-cols-2 items-center rounded-full bg-zinc-200/70 dark:bg-zinc-900/80 p-0.5 border border-amber-700/25 dark:border-[#E6C27A]/35 dark:shadow-[0_0_16px_-6px_rgba(230,194,122,0.2)] shrink-0"
+            className="relative inline-grid grid-cols-2 items-center rounded-full bg-zinc-200/70 dark:bg-zinc-900/80 p-1 border border-amber-700/25 dark:border-[#E6C27A]/35 dark:shadow-[0_0_16px_-6px_rgba(230,194,122,0.2)] shrink-0"
           >
-            {/* Sliding active pill */}
+            {/* Sliding active pill (always mounted, GPU-composited) */}
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 w-[calc(50%-2px)] rounded-full bg-white dark:bg-zinc-950/90 shadow-xs ring-1 ring-amber-700/20 dark:ring-[#E6C27A]/35 transition-transform duration-200 ease-out ${
+              className={`pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-full z-0 bg-white dark:bg-zinc-950/90 shadow-xs ring-1 ring-amber-700/20 dark:ring-[#E6C27A]/35 will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 mode === 'pro' ? 'translate-x-full' : 'translate-x-0'
               }`}
             />
@@ -714,7 +714,7 @@ function StudioEditorShellInner() {
               aria-selected={mode === 'ai'}
               tabIndex={mode === 'ai' ? 0 : -1}
               onClick={() => { setIsPlaying(false); setMode('ai'); }}
-              className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${
                 mode === 'ai'
                   ? 'text-pink-600 dark:text-pink-400'
                   : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
@@ -730,7 +730,7 @@ function StudioEditorShellInner() {
               aria-selected={mode === 'pro'}
               tabIndex={mode === 'pro' ? 0 : -1}
               onClick={() => setMode('pro')}
-              className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+              className={`relative z-10 inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none cursor-pointer ${
                 mode === 'pro'
                   ? 'text-zinc-900 dark:text-zinc-100'
                   : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
@@ -741,22 +741,25 @@ function StudioEditorShellInner() {
             </button>
           </div>
 
-          {mode === 'pro' && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={t('export')}
-                    className="inline-flex size-8 items-center justify-center rounded-lg bg-pink-600 hover:bg-pink-500 text-white shadow-sm shadow-pink-600/20 transition active:scale-95 cursor-pointer"
-                  >
-                    <Download className="size-4" />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">{t('export')}</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
+          {/* Reserve fixed width slot so the segmented toggle never jumps horizontally when Export mounts */}
+          <div className="w-8 shrink-0 flex items-center justify-end">
+            {mode === 'pro' && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t('export')}
+                      className="inline-flex size-8 items-center justify-center rounded-lg bg-pink-600 hover:bg-pink-500 text-white shadow-sm shadow-pink-600/20 transition active:scale-95 cursor-pointer"
+                    >
+                      <Download className="size-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">{t('export')}</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
         </div>
       </div>
 
