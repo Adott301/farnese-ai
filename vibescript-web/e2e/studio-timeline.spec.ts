@@ -105,9 +105,9 @@ test.describe('Studio Timeline interactions (mocked API)', () => {
     await page.getByRole('button', { name: 'Duplicate', exact: true }).click();
     await expect(page.locator('[data-draggable-id*="-copy-"]')).toHaveCount(1);
 
-    // Wait for debounced POST save to update URL with ?projectId= and show Saved
+    // Wait for debounced POST save to update URL with ?projectId= and set data-save-state="saved"
     await expect(page).toHaveURL(/projectId=e2e-project-1/, { timeout: 5000 });
-    await expect(page.getByTestId('studio-save-status')).toHaveText('Saved', { timeout: 5000 });
+    await expect(page.getByTestId('studio-save-status')).toHaveAttribute('data-save-state', 'saved', { timeout: 5000 });
 
     // Reload and verify project name + duplicated clip are restored from mocked GET /api/projects/:id
     await page.reload();

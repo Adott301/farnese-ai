@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState, useCallback, useRef } from 'react';
 import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Undo2, Redo2, Download, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Undo2, Redo2, Download, Sparkles, SlidersHorizontal, Pencil, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { useStudioProject } from '@/ui/StudioProjectContext';
@@ -62,7 +62,12 @@ function StudioEditorShellInner() {
   const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const aiTabRef = useRef<HTMLButtonElement>(null);
   const proTabRef = useRef<HTMLButtonElement>(null);
-  const { registerStudioProject, unregisterStudioProject } = useStudioProject();
+  const [aiStepperEl, setAiStepperEl] = useState<HTMLDivElement | null>(null);
+  const [isEditingName, setIsEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const nameBeforeEditRef = useRef('');
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const { registerStudioProject, unregisterStudioProject, renameStudioProject } = useStudioProject();
 
   const [activeToolTab, setActiveToolTab] = useState<ToolTabId>('media');
   const [isDrawerCollapsed, setIsDrawerCollapsed] = useState(false);
@@ -527,15 +532,45 @@ function StudioEditorShellInner() {
     markDirty();
   };
 
+  const saveState: 'saving' | 'saved' | 'error' | 'unsaved' | 'idle' =
+    saveStatus === 'saving'
+      ? 'saving'
+      : saveStatus === 'saveError' || saveStatus === 'loadError'
+        ? 'error'
+        : editRevision !== savedRevision
+          ? 'unsaved'
+          : saveStatus === 'saved'
+            ? 'saved'
+            : 'idle';
+
+  const saveStateTooltip =
+    saveStatus === 'saving'
+      ? t('saving')
+      : saveStatus === 'saved'
+        ? t('saved')
+        : saveStatus === 'saveError'
+          ? t('saveError')
+          : saveStatus === 'loadError'
+            ? t('loadError')
+            : undefined;
+
+  const commitNameEdit = () => {
+    const next = nameDraft.trim() || t('untitledProject');
+    renameStudioProject(next);
+    setIsEditingName(false);
+  };
+
   return (
     <div className="h-[calc(100dvh-52px)] min-h-[600px] flex flex-col bg-background text-foreground overflow-hidden">
       {/* ── 1. COMPACT SINGLE-ROW UTILITY BAR ── */}
-      <div className="h-11 shrink-0 border-b border-border bg-card/85 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between gap-2 overflow-hidden">
-        {/* Left: Undo/Redo in Pro mode */}
-        <div className="flex items-center gap-1 min-w-0">
-          {mode === 'pro' && (
+      <div className="h-11 shrink-0 border-b border-border bg-card/85 backdrop-blur-md px-2.5 sm:px-4 flex items-center justify-between gap-2 overflow-hidden">
+        {/* Left: Compact 4-step stepper (AI Magic) OR Undo/Redo (Pro Editor) */}
+        <div className="flex items-center gap-1 min-w-0 shrink">
+          {mode === 'ai' ? (
+            <div ref={setAiStepperEl} className="flex items-center min-w-0" />
+          ) : (
             <TooltipProvider>
-              <div className="flex items-center gap-0.5">
+              <div className="flex items-center gap-0.5 shrink-0">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -568,6 +603,67 @@ function StudioEditorShellInner() {
               </div>
             </TooltipProvider>
           )}
+        </div>
+
+        {/* Middle: Compact Project Capsule (no visible status words) */}
+        <div className="flex-1 min-w-0 flex items-center justify-center px-1">
+          <div className="inline-flex items-center gap-1.5 min-w-0 max-w-[160px] sm:max-w-[260px] md:max-w-[340px]">
+            {isEditingName ? (
+              <input
+                ref={nameInputRef}
+                type="text"
+                maxLength={256}
+                value={nameDraft}
+                onChange={(e) => setNameDraft(e.target.value)}
+                onBlur={commitNameEdit}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    commitNameEdit();
+                  } else if (e.key === 'Escape') {
+                    setNameDraft(nameBeforeEditRef.current);
+                    setIsEditingName(false);
+                  }
+                }}
+                autoFocus
+                aria-label={t('projectNameAria')}
+                className="w-36 sm:w-56 min-w-0 rounded-lg border border-pink-500/60 bg-background px-2 py-0.5 text-xs font-semibold text-foreground outline-none ring-2 ring-pink-500/15"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const current = projectName || t('untitledProject');
+                  nameBeforeEditRef.current = current;
+                  setNameDraft(current);
+                  setIsEditingName(true);
+                  setTimeout(() => nameInputRef.current?.select(), 0);
+                }}
+                title={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
+                aria-label={`${projectName || t('untitledProject')} — ${t('renameHint')}`}
+                className="group inline-flex items-center gap-1 min-w-0 rounded-lg px-2 py-1 text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-text"
+              >
+                <span className="truncate">{projectName || t('untitledProject')}</span>
+                <Pencil className="size-3 shrink-0 text-zinc-500 dark:text-zinc-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" aria-hidden="true" />
+              </button>
+            )}
+
+            {/* Minimal non-text save state indicator */}
+            <span
+              role="status"
+              data-testid="studio-save-status"
+              data-save-state={saveState}
+              aria-label={saveStateTooltip}
+              title={saveStateTooltip}
+              className="inline-flex size-3.5 shrink-0 items-center justify-center"
+            >
+              {saveState === 'saving' && (
+                <Loader2 className="size-3 animate-spin text-muted-foreground" aria-hidden="true" />
+              )}
+              {saveState === 'error' && (
+                <span className="size-2 rounded-full bg-destructive" aria-hidden="true" />
+              )}
+            </span>
+          </div>
         </div>
 
         {/* Right: Segmented Mode Slider + Icon-only Export */}
@@ -665,7 +761,7 @@ function StudioEditorShellInner() {
       {/* ── 2. WORKSPACE BODY ── */}
       {mode === 'ai' ? (
         <div className="flex min-h-0 flex-1 overflow-hidden">
-          <AIMagicForm onGenerateComplete={handleAIMagicGenerate} />
+          <AIMagicForm onGenerateComplete={handleAIMagicGenerate} stepperContainer={aiStepperEl} />
         </div>
       ) : (
         <div className="flex-1 min-h-0 flex overflow-hidden">

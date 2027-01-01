@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
@@ -25,7 +26,10 @@ export interface AIMagicInput {
   renderedVideoBlob: Blob | null; renderWarning?: string;
   uploadedMediaUrl?: string;
 }
-interface AIMagicFormProps { onGenerateComplete: (input: AIMagicInput) => void }
+interface AIMagicFormProps {
+  onGenerateComplete: (input: AIMagicInput) => void;
+  stepperContainer?: HTMLElement | null;
+}
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167').replace(/\/$/, '');
 const SAMPLE_YOUTUBE_URL = 'https://www.youtube.com/watch?v=vDgKtOoGljU';
@@ -57,7 +61,7 @@ function PlatformIcon({ platform, className = 'size-5' }: { platform: string; cl
   return <Link2 className={className} />;
 }
 
-export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
+export function AIMagicForm({ onGenerateComplete, stepperContainer }: AIMagicFormProps) {
   const t = useTranslations('StudioEditor.aiMagic');
   const tSteps = useTranslations('StudioEditor.steps');
   const { data: session } = useSession();
@@ -386,37 +390,47 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
     </div></div>
   );
 
+  const stepperNav = (
+    <nav aria-label={t('stepCounter', { current: currentStep })} className="flex min-w-0 items-center overflow-x-auto">
+      <Tabs value={String(currentStep)} onValueChange={(value) => { setError(''); setCurrentStep(Number(value)); }} className="min-w-0">
+        <TabsList className="flex h-9 items-center justify-start gap-0.5 sm:gap-1 rounded-none border-0 bg-transparent p-0">
+          {steps.map((label, index) => {
+            const step = index + 1;
+            const complete = completedSteps.includes(step);
+            const disabled = !enabledStep(step) || isGenerating || isExtracting || isUploadingMedia;
+            return (
+              <TabsTrigger
+                key={label}
+                value={String(step)}
+                disabled={disabled}
+                aria-label={`${t('stepAria', { step, label })} (${complete ? t('stepCompleted') : t('stepUnavailable')})`}
+                title={label}
+                className="!relative !h-8 !min-w-0 !shrink-0 !gap-1.5 !rounded-lg !border !border-transparent !px-1.5 sm:!px-2.5 !py-1 !text-xs !text-zinc-700 dark:!text-zinc-300 hover:!bg-muted/60 disabled:!cursor-not-allowed disabled:!opacity-55 disabled:!text-zinc-500 dark:disabled:!text-zinc-400 data-[state=active]:!bg-pink-500/10 data-[state=active]:!text-pink-700 dark:data-[state=active]:!text-pink-300 data-[state=active]:!shadow-none"
+              >
+                <span className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-700 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
+                  {complete ? <Check className="size-3" /> : step}
+                </span>
+                <span className="hidden md:inline truncate font-medium max-w-[84px]">{label}</span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+      </Tabs>
+    </nav>
+  );
+
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[64px_minmax(240px,1fr)_minmax(280px,45vh)] overflow-hidden bg-background xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:grid-rows-[64px_minmax(0,1fr)]">
-      {/* Top 4-step Navigation (single primary progress indicator) */}
-      <nav aria-label={t('stepCounter', { current: currentStep })} className="col-span-1 flex min-w-0 items-center border-b border-border bg-card px-4 sm:px-6 xl:col-span-2 xl:row-start-1">
-        <Tabs value={String(currentStep)} onValueChange={(value) => { setError(''); setCurrentStep(Number(value)); }} className="h-full w-full">
-          <TabsList className="flex h-full w-full justify-start gap-2 overflow-x-auto rounded-none border-0 bg-transparent p-0">
-            {steps.map((label, index) => {
-              const step = index + 1;
-              const complete = completedSteps.includes(step);
-              const disabled = !enabledStep(step) || isGenerating || isExtracting || isUploadingMedia;
-              return (
-                <TabsTrigger
-                  key={label}
-                  value={String(step)}
-                  disabled={disabled}
-                  aria-label={`${t('stepAria', { step, label })} (${complete ? t('stepCompleted') : t('stepUnavailable')})`}
-                  className="!relative !h-full !min-w-0 !flex-1 !gap-2 !rounded-none !border !border-transparent !px-2 sm:!px-4 !py-2 !text-sm !text-zinc-700 dark:!text-zinc-300 hover:!bg-muted/50 disabled:!cursor-not-allowed disabled:!opacity-75 disabled:!text-zinc-500 dark:disabled:!text-zinc-400 data-[state=active]:!border-transparent data-[state=active]:!border-b-2 data-[state=active]:!border-b-pink-700 data-[state=active]:!bg-transparent data-[state=active]:!shadow-none data-[state=active]:!text-foreground"
-                >
-                  <span className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${complete ? 'bg-emerald-600 text-white' : currentStep === step ? 'bg-pink-700 text-white' : 'bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'}`}>
-                    {complete ? <Check className="size-3.5" /> : step}
-                  </span>
-                  <span className="truncate font-medium">{label}</span>
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-        </Tabs>
-      </nav>
+    <div className={`grid min-h-0 flex-1 grid-cols-1 ${stepperContainer ? 'grid-rows-[minmax(240px,1fr)_minmax(280px,45vh)] xl:grid-rows-[minmax(0,1fr)]' : 'grid-rows-[48px_minmax(240px,1fr)_minmax(280px,45vh)] xl:grid-rows-[48px_minmax(0,1fr)]'} overflow-hidden bg-background xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)]`}>
+      {stepperContainer
+        ? createPortal(stepperNav, stepperContainer)
+        : (
+          <div className="col-span-1 flex min-w-0 items-center border-b border-border bg-card px-4 sm:px-6 xl:col-span-2 xl:row-start-1">
+            {stepperNav}
+          </div>
+        )}
 
       {/* Center Canvas */}
-      <main className="row-start-2 flex min-h-0 min-w-0 flex-col items-center justify-center overflow-y-auto border-b border-border bg-muted/15 p-4 sm:p-6 xl:col-start-1 xl:row-start-2 xl:border-b-0 xl:border-r xl:p-6">
+      <main className={`${stepperContainer ? 'row-start-1 xl:row-start-1' : 'row-start-2 xl:row-start-2'} flex min-h-0 min-w-0 flex-col items-center justify-center overflow-y-auto border-b border-border bg-muted/15 p-4 sm:p-6 xl:col-start-1 xl:border-b-0 xl:border-r xl:p-6`}>
         {currentStep === 1 ? (
           <div className="w-full max-w-4xl">
             {isUploadingMedia ? (
@@ -534,7 +548,7 @@ export function AIMagicForm({ onGenerateComplete }: AIMagicFormProps) {
       </main>
 
       {/* Right Panel (clean single header; top stepper is the primary progress indicator) */}
-      <aside className="row-start-3 flex min-h-0 flex-col overflow-hidden bg-card xl:col-start-2 xl:row-start-2">
+      <aside className={`${stepperContainer ? 'row-start-2 xl:row-start-1' : 'row-start-3 xl:row-start-2'} flex min-h-0 flex-col overflow-hidden bg-card xl:col-start-2`}>
         <div className="shrink-0 border-b border-border px-4 py-3">
           <h2 className="text-base font-semibold text-foreground">{stepMeta[currentStep].title}</h2>
           {currentStep !== 1 && (
