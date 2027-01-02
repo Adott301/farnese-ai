@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Google.Apis.Auth;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using VibeScript.Api.Data;
@@ -61,6 +62,7 @@ public class AuthController : ControllerBase
     /// Đăng ký tài khoản người dùng mới.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -90,6 +92,7 @@ public class AuthController : ControllerBase
     /// Đăng nhập tài khoản và nhận JWT Token.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
@@ -123,6 +126,7 @@ public class AuthController : ControllerBase
     /// Đăng nhập hoặc tạo mới tài khoản qua Google OAuth bằng cách xác thực Google ID Token (JWT) phía server.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("google-login")]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleTokenLoginRequest? request)
     {
@@ -466,6 +470,7 @@ public class AuthController : ControllerBase
     /// POST: /api/auth/forgot-password
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
@@ -501,6 +506,7 @@ public class AuthController : ControllerBase
     /// GET: /api/auth/verify-reset-token?token=...&email=...
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpGet("verify-reset-token")]
     public async Task<IActionResult> VerifyResetToken([FromQuery] string? token, [FromQuery] string? email)
     {
@@ -531,6 +537,7 @@ public class AuthController : ControllerBase
     /// POST: /api/auth/reset-password
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
     {

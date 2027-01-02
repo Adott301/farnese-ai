@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.SemanticKernel;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
@@ -30,6 +31,7 @@ public class VibeScriptController : ControllerBase
     }
 
     [HttpPost("generate")]
+    [EnableRateLimiting("ai")]
     [ProducesResponseType(typeof(GenerateScriptResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GenerateScript([FromBody] GenerateScriptRequest request)
@@ -85,6 +87,7 @@ public class VibeScriptController : ControllerBase
     }
 
     [HttpPost("regenerate-section")]
+    [EnableRateLimiting("ai")]
     [ProducesResponseType(typeof(RegenerateSectionResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RegenerateSection([FromBody] RegenerateSectionRequest request)
@@ -141,6 +144,7 @@ public class VibeScriptController : ControllerBase
     }
 
     [HttpPost("generate-variants")]
+    [EnableRateLimiting("ai")]
     [ProducesResponseType(typeof(GenerateVariantsResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> GenerateVariants([FromBody] GenerateVariantsRequest request)

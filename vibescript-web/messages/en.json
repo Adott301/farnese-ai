@@ -1390,5 +1390,8 @@
       "aspectRatio": "Aspect ratio",
       "clipsByTrack": "Clips by track"
     }
+  },
+  "Api": {
+    "rateLimited": "Too many requests. Please try again in {seconds} seconds."
   }
 }

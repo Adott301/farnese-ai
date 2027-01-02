@@ -1390,5 +1390,8 @@
       "aspectRatio": "Tỷ lệ khung hình",
       "clipsByTrack": "Clip theo rãnh"
     }
+  },
+  "Api": {
+    "rateLimited": "Bạn đang thao tác quá nhanh. Thử lại sau {seconds} giây."
   }
 }

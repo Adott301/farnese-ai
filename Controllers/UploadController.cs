@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VibeScript.Api.Services;
 
 namespace VibeScript.Api.Controllers;
@@ -84,6 +85,7 @@ public class UploadController : ControllerBase
     }
 
     [HttpPost("media")]
+    [EnableRateLimiting("ai")]
     [RequestSizeLimit(MaxStudioMediaBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxStudioMediaBytes)]
     public async Task<IActionResult> UploadMedia([FromForm] IFormFile? file, CancellationToken ct)

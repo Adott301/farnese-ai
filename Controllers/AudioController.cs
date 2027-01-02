@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VibeScript.Api.Data;
 using VibeScript.Api.Models;
@@ -204,6 +205,7 @@ public class AudioController : ControllerBase
     /// Endpoint: POST /api/audio/mix
     /// </summary>
     [HttpPost("mix")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> MixAudio([FromBody] MixAudioRequest request)
     {
         if (request == null)
@@ -239,7 +241,7 @@ public class AudioController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (UnauthorizedAccessException ex)
         {

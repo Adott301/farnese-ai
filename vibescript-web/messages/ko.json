@@ -1390,5 +1390,8 @@
     "playTitle": "미리듣기",
     "subtitle": "최근 오디오 파일 3개",
     "title": "최근 오디오"
+  },
+  "Api": {
+    "rateLimited": "요청이 너무 많습니다. {seconds}초 후에 다시 시도하세요."
   }
 }

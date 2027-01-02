@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
 
@@ -63,6 +64,7 @@ public class VideoController : ControllerBase
     /// Endpoint: POST /api/video/render
     /// </summary>
     [HttpPost("render")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> Render([FromBody] RenderVideoRequest request)
     {
         if (request == null)
@@ -95,7 +97,7 @@ public class VideoController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -132,6 +134,7 @@ public class VideoController : ControllerBase
     /// Endpoint: POST /api/video/render-timeline
     /// </summary>
     [HttpPost("render-timeline")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> RenderTimeline([FromBody] RenderVideoTimelineRequest request)
     {
         if (request == null)
@@ -199,7 +202,7 @@ public class VideoController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (UnauthorizedAccessException ex)
         {

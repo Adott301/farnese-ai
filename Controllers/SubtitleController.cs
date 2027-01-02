@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
 
@@ -32,6 +33,7 @@ public class SubtitleController : ControllerBase
     /// Endpoint: POST /api/subtitle/generate
     /// </summary>
     [HttpPost("generate")]
+    [EnableRateLimiting("ai")]
     [ProducesResponseType(typeof(GenerateSubtitleResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -145,6 +147,7 @@ public class SubtitleController : ControllerBase
     /// Endpoint: POST /api/subtitle/upload
     /// </summary>
     [HttpPost("upload")]
+    [EnableRateLimiting("ai")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UploadAndGenerateSubtitle(
         [FromForm] IFormFile file,
