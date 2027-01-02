@@ -1390,5 +1390,8 @@
     "SCRIPT_STRUCTURE_REVIEW": "Certaines tournures peuvent différer légèrement de la structure suggérée.",
     "THEME_ONLY_NOTICE": "Écrit à partir de votre sujet, pas depuis des paroles de chanson.",
     "WHISPER_LOW_CONFIDENCE": "AVERTISSEMENT : Les paroles ont été transcrites via Whisper (faible confiance) et peuvent différer fortement. Vérifiez avant d’enregistrer."
+  },
+  "Api": {
+    "rateLimited": "Trop de requêtes. Réessayez dans {seconds} secondes."
   }
 }

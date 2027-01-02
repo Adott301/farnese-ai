@@ -1390,5 +1390,8 @@
     "playTitle": "试听",
     "subtitle": "最近 3 个音频文件",
     "title": "最近音频"
+  },
+  "Api": {
+    "rateLimited": "请求过于频繁，请在 {seconds} 秒后重试。"
   }
 }

@@ -1390,5 +1390,8 @@
     "playTitle": "Ouvir",
     "subtitle": "3 arquivos de áudio mais recentes",
     "title": "Áudios recentes"
+  },
+  "Api": {
+    "rateLimited": "Muitas solicitações. Tente novamente em {seconds} segundos."
   }
 }

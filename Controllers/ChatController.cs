@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.SemanticKernel;
 using VibeScript.Api.Data;
@@ -110,6 +111,7 @@ public class ChatController : ControllerBase
     }
 
     [HttpPost("upload")]
+    [EnableRateLimiting("ai")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxChatUploadBytes)]
     public async Task<IActionResult> UploadAttachment([FromForm] IFormFile? file, CancellationToken ct)
@@ -329,6 +331,7 @@ public class ChatController : ControllerBase
     }
 
     [HttpPost("ask")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> Ask([FromBody] ChatAskRequest? request)
     {
         var hasMessage = !string.IsNullOrWhiteSpace(request?.Message);
@@ -494,6 +497,7 @@ public class ChatController : ControllerBase
     }
 
     [HttpPost("stream")]
+    [EnableRateLimiting("ai")]
     public async Task AskStream([FromBody] ChatAskRequest? request)
     {
         var hasMessage = !string.IsNullOrWhiteSpace(request?.Message);

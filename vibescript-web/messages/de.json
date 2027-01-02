@@ -1390,5 +1390,8 @@
     "SCRIPT_STRUCTURE_REVIEW": "Einige Formulierungen weichen leicht von der vorgeschlagenen Struktur ab; passe sie bei Bedarf leicht an.",
     "THEME_ONLY_NOTICE": "Basierend auf deinem Thema geschrieben, nicht aus Songtexten.",
     "WHISPER_LOW_CONFIDENCE": "STARKER HINWEIS: Der Songtext wurde per Whisper automatisch transkribiert (geringe Sicherheit) und kann deutlich abweichen. Bitte vor der Aufnahme sorgfältig prüfen."
+  },
+  "Api": {
+    "rateLimited": "Zu viele Anfragen. Bitte versuche es in {seconds} Sekunden erneut."
   }
 }

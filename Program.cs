@@ -2,8 +2,10 @@
 
 using System.Security.Claims;
 using System.Text;
+using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.SemanticKernel;
@@ -177,6 +179,65 @@ builder.Services.AddHttpClient<IVideoService, VideoService>();
 builder.Services.AddHttpClient<ISubtitleService, SubtitleService>();
 builder.Services.AddHttpClient<IStorageService, SupabaseStorageService>();
 
+// Rate limiting (per-user for AI/paid endpoints, per-IP for public Auth endpoints)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        var retryAfterSeconds = 60;
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
+        }
+
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        context.HttpContext.Response.Headers["Retry-After"] = retryAfterSeconds.ToString();
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            code = "RATE_LIMITED",
+            message = $"Bạn đang thao tác quá nhanh. Thử lại sau {retryAfterSeconds} giây."
+        }, cancellationToken);
+    };
+
+    options.AddPolicy("ai", httpContext =>
+    {
+        var userId = httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? httpContext.User.FindFirstValue("sub");
+        var isAdmin = httpContext.User.FindAll(ClaimTypes.Role)
+            .Concat(httpContext.User.FindAll("role"))
+            .Any(c => string.Equals(c.Value, "Admin", StringComparison.OrdinalIgnoreCase));
+
+        var partitionKey = !string.IsNullOrWhiteSpace(userId)
+            ? (isAdmin ? $"ai:admin:{userId}" : $"ai:user:{userId}")
+            : $"ai:ip:{httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = isAdmin ? 100 : 20,
+                Window = TimeSpan.FromSeconds(60),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+    });
+
+    options.AddPolicy("auth", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            $"auth:ip:{ip}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromSeconds(60),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            });
+    });
+});
+
 // ========================================================
 // CHỐT BUILD: KHÔNG ĐƯỢC GỌI builder.Services DƯỚI DÒNG NÀY
 // ========================================================
@@ -202,8 +263,9 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
-// Xác thực & Phân quyền
+// Xác thực & Phân quyền (RateLimiter chạy sau Authentication để đọc JWT claims, trước Authorization/credit deduction)
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapControllers();

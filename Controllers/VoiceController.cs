@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
 
@@ -41,6 +42,7 @@ public class VoiceController : ControllerBase
 
     [HttpPost("synthesize")]
     [HttpPost("generate")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> Synthesize([FromBody] SynthesizeVoiceRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Text) || string.IsNullOrWhiteSpace(request.VoiceId))
@@ -63,7 +65,7 @@ public class VoiceController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (UnauthorizedAccessException ex)
         {

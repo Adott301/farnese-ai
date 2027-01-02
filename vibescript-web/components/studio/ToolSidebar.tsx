@@ -18,6 +18,7 @@ import {
 import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
+import { parseRetryAfterSeconds } from '@/lib/creditErrors';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { PersistedMediaItem, StudioAssetItem, TimelineClip, ToolTabId, TrackType } from './types';
 
@@ -205,6 +206,7 @@ export function ToolSidebar({
   onToggleDrawer,
 }: ToolSidebarProps) {
   const t = useTranslations('StudioEditor.tools');
+  const tApi = useTranslations('Api');
   const { data: session } = useSession();
   const accessToken = session?.accessToken;
 
@@ -287,6 +289,10 @@ export function ToolSidebar({
         body: formData,
       });
       if (handleUnauthorized401(response.status)) return;
+      if (response.status === 429) {
+        setUploadError(tApi('rateLimited', { seconds: parseRetryAfterSeconds(response, 60) }));
+        return;
+      }
       if (!response.ok) {
         let serverMessage: string | undefined;
         try {

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VibeScript.Api.Data;
 using VibeScript.Api.Models;
@@ -39,6 +40,7 @@ public class LyricsExtractionController : ControllerBase
     /// Hậu xử lý transcript đã được người dùng chỉnh sửa bằng Gemini.
     /// </summary>
     [HttpPost("cleanup")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> CleanTranscript([FromBody] CleanTranscriptRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Text))
@@ -87,6 +89,7 @@ public class LyricsExtractionController : ControllerBase
     /// </summary>
     [HttpPost("from-url")]
     [HttpPost("extract")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> ExtractFromUrl([FromBody] ExtractLyricsRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Url))
@@ -119,7 +122,7 @@ public class LyricsExtractionController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -177,6 +180,7 @@ public class LyricsExtractionController : ControllerBase
     /// - Tài liệu (.pdf, .docx, .txt): Đọc nội dung văn bản trực tiếp
     /// </summary>
     [HttpPost("upload")]
+    [EnableRateLimiting("ai")]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> ExtractFromFile([FromForm] IFormFile? file, [FromForm] string? language = null)
     {
@@ -200,7 +204,7 @@ public class LyricsExtractionController : ControllerBase
         }
         catch (InvalidOperationException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (UnauthorizedAccessException ex)
         {

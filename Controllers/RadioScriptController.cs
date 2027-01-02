@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
 
@@ -46,6 +47,7 @@ public class RadioScriptController : ControllerBase
     }
 
     [HttpPost("generate")]
+    [EnableRateLimiting("ai")]
     public async Task<IActionResult> GenerateRadioScript([FromBody] GenerateRadioScriptRequest? request)
     {
         if (request == null || (!request.ForceThemeOnly && string.IsNullOrWhiteSpace(request.SongLyrics) && string.IsNullOrWhiteSpace(request.Url)))
@@ -90,7 +92,7 @@ public class RadioScriptController : ControllerBase
         }
         catch (InsufficientCreditsException ex)
         {
-            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
         }
         catch (InsufficientLyricsException ex)
         {
