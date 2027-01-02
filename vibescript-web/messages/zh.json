@@ -1051,7 +1051,9 @@
       "filterAll": "全部",
       "filterVideo": "视频",
       "filterAudio": "音频",
-      "filterImage": "图片"
+      "filterImage": "图片",
+      "uploadingMedia": "上传中…",
+      "uploadMediaError": "无法上传媒体文件"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

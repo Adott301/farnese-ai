@@ -1239,7 +1239,9 @@
       "filterAll": "Alle",
       "filterVideo": "Video",
       "filterAudio": "Audio",
-      "filterImage": "Bild"
+      "filterImage": "Bild",
+      "uploadingMedia": "Wird hochgeladen…",
+      "uploadMediaError": "Mediendatei konnte nicht hochgeladen werden"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

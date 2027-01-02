@@ -56,12 +56,24 @@ export interface TimelineClip {
   content?: string;
 }
 
+export interface PersistedMediaItem {
+  id: string;
+  name: string;
+  type: 'video' | 'audio';
+  durationSec: number;
+  url: string;
+  fileName: string;
+  mimeType: string;
+  size: number;
+}
+
 export interface PersistedStudioProject {
   __farneseKind: 'studio-timeline';
   version: 1;
   projectName: string;
   previewText: string;
   clips: TimelineClip[];
+  mediaLibrary?: PersistedMediaItem[];
 }
 
 function stripTransientBlobUrls(clips: TimelineClip[]): TimelineClip[] {
@@ -72,6 +84,18 @@ function stripTransientBlobUrls(clips: TimelineClip[]): TimelineClip[] {
     }
     return clip;
   });
+}
+
+function sanitizeMediaLibrary(items?: PersistedMediaItem[]): PersistedMediaItem[] | undefined {
+  if (!Array.isArray(items) || items.length === 0) return undefined;
+  const durable = items.filter(
+    (item) =>
+      item &&
+      typeof item.id === 'string' &&
+      typeof item.url === 'string' &&
+      /^https?:\/\//i.test(item.url)
+  );
+  return durable.length > 0 ? durable : undefined;
 }
 
 export function isStudioProjectEnvelope(value: unknown): value is PersistedStudioProject {
@@ -87,8 +111,13 @@ export function isStudioProjectEnvelope(value: unknown): value is PersistedStudi
   );
 }
 
-export function serializeStudioProjectContent(projectName: string, clips: TimelineClip[]): string {
+export function serializeStudioProjectContent(
+  projectName: string,
+  clips: TimelineClip[],
+  mediaLibrary?: PersistedMediaItem[]
+): string {
   const safeClips = stripTransientBlobUrls(clips);
+  const safeMediaLibrary = sanitizeMediaLibrary(mediaLibrary);
   const textClipPreview = safeClips.find((clip) => clip.track === 'text' && clip.content)?.content?.trim();
   const previewText =
     textClipPreview ||
@@ -100,6 +129,7 @@ export function serializeStudioProjectContent(projectName: string, clips: Timeli
     projectName,
     previewText,
     clips: safeClips,
+    ...(safeMediaLibrary ? { mediaLibrary: safeMediaLibrary } : {}),
   };
   return JSON.stringify(snapshot);
 }
@@ -115,12 +145,14 @@ export function parseStudioProjectContent(content: string): PersistedStudioProje
         : typeof legacyOrCurrent.scriptPreview === 'string'
           ? legacyOrCurrent.scriptPreview
           : '';
+    const safeMediaLibrary = sanitizeMediaLibrary(legacyOrCurrent.mediaLibrary);
     return {
       __farneseKind: 'studio-timeline',
       version: 1,
       projectName: value.projectName,
       previewText,
       clips: stripTransientBlobUrls(value.clips),
+      ...(safeMediaLibrary ? { mediaLibrary: safeMediaLibrary } : {}),
     };
   } catch {
     return null;
@@ -155,6 +187,7 @@ export interface StudioAssetItem {
   track: TrackType;
   durationSec: number;
   accentClass: string;
+  sourceUrl?: string;
   content?: string;
   properties?: Partial<ClipProperties>;
 }

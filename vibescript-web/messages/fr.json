@@ -1239,7 +1239,9 @@
       "filterAll": "Tout",
       "filterVideo": "Vidéo",
       "filterAudio": "Audio",
-      "filterImage": "Image"
+      "filterImage": "Image",
+      "uploadingMedia": "Téléversement…",
+      "uploadMediaError": "Impossible de téléverser le fichier média"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

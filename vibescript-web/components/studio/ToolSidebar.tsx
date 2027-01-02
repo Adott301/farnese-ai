@@ -13,16 +13,21 @@ import {
   PanelLeftOpen,
   Upload,
   ChevronLeft,
+  Loader2,
 } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
+import { handleUnauthorized401 } from '@/lib/handleUnauthorized';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import type { StudioAssetItem, TimelineClip, ToolTabId, TrackType } from './types';
+import type { PersistedMediaItem, StudioAssetItem, TimelineClip, ToolTabId, TrackType } from './types';
 
 interface ToolSidebarProps {
   activeTab: ToolTabId;
   onSelectTab: (tab: ToolTabId) => void;
   clips: TimelineClip[];
   onAddAsset: (asset: StudioAssetItem, targetTrackOverride?: TrackType) => void;
+  importedMedia?: PersistedMediaItem[];
+  onMediaImported?: (item: PersistedMediaItem) => void;
   isDrawerCollapsed: boolean;
   onToggleDrawer: () => void;
 }
@@ -170,15 +175,38 @@ const STUDIO_ASSETS: Record<ToolTabId, StudioAssetItem[]> = {
   ],
 };
 
+function measureMediaDuration(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const el = document.createElement(file.type.startsWith('audio/') ? 'audio' : 'video');
+    let settled = false;
+    const finish = (seconds: number) => {
+      if (settled) return;
+      settled = true;
+      URL.revokeObjectURL(objectUrl);
+      resolve(Number.isFinite(seconds) && seconds > 0 ? Number(seconds.toFixed(2)) : 10);
+    };
+    el.preload = 'metadata';
+    el.onloadedmetadata = () => finish(el.duration);
+    el.onerror = () => finish(10);
+    setTimeout(() => finish(10), 4000);
+    el.src = objectUrl;
+  });
+}
+
 export function ToolSidebar({
   activeTab,
   onSelectTab,
   clips,
   onAddAsset,
+  importedMedia = [],
+  onMediaImported,
   isDrawerCollapsed,
   onToggleDrawer,
 }: ToolSidebarProps) {
   const t = useTranslations('StudioEditor.tools');
+  const { data: session } = useSession();
+  const accessToken = session?.accessToken;
 
   const toolTabs: { id: ToolTabId; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'media', label: t('tabs.media'), icon: Film },
@@ -188,13 +216,30 @@ export function ToolSidebar({
     { id: 'ai', label: t('tabs.ai'), icon: Wand2 },
   ];
 
-  const [importedItems, setImportedItems] = useState<StudioAssetItem[]>([]);
+  const [localImportedItems, setLocalImportedItems] = useState<PersistedMediaItem[]>([]);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'audio' | 'image'>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const effectiveImported = onMediaImported ? importedMedia : localImportedItems;
+  const importedAssets: StudioAssetItem[] = effectiveImported.map((item) => ({
+    id: item.id,
+    tab: 'media',
+    title: item.name,
+    meta: `${item.durationSec.toFixed(1)}s · ${(item.size / (1024 * 1024)).toFixed(1)} MB`,
+    track: item.type === 'audio' ? 'music' : 'video',
+    durationSec: item.durationSec,
+    sourceUrl: item.url,
+    accentClass:
+      item.type === 'audio'
+        ? 'bg-teal-500/15 border-teal-500/50 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/50 dark:text-teal-100'
+        : 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
+  }));
+
   const rawItems =
     activeTab === 'media'
-      ? [...importedItems, ...STUDIO_ASSETS.media]
+      ? [...importedAssets, ...STUDIO_ASSETS.media]
       : STUDIO_ASSETS[activeTab];
 
   const getItemKind = (item: StudioAssetItem): 'video' | 'audio' | 'image' => {
@@ -227,25 +272,67 @@ export function ToolSidebar({
   const [mediaMenu, setMediaMenu] = useState<{ item: StudioAssetItem; x: number; y: number } | null>(null);
   const mediaMenuRef = useRef<HTMLDivElement>(null);
 
-  const handleImportFile = (file: File | undefined) => {
+  const handleImportFile = async (file: File | undefined) => {
     if (!file) return;
-    const isAudio = file.type.startsWith('audio/') || /\.(mp3|wav|m4a|ogg)$/i.test(file.name);
-    const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
-    const track: TrackType = isAudio ? 'music' : 'video';
-    const nextAsset: StudioAssetItem = {
-      id: `imported-${Date.now()}`,
-      tab: 'media',
-      title: file.name,
-      meta: `${(file.size / (1024 * 1024)).toFixed(1)} MB · ${isAudio ? 'Audio' : isImage ? 'Image' : 'Video'}`,
-      track,
-      durationSec: isImage ? 6 : 10,
-      accentClass: isAudio
-        ? 'bg-teal-500/15 border-teal-500/50 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/50 dark:text-teal-100'
-        : 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
-    };
-    setImportedItems((prev) => [nextAsset, ...prev]);
-    if (activeTab !== 'media') onSelectTab('media');
-    setMediaFilter('all');
+    setUploadError(null);
+    setIsUploadingMedia(true);
+    try {
+      const apiBase = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167').replace(/\/$/, '');
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(`${apiBase}/api/Upload/media`, {
+        method: 'POST',
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+        body: formData,
+      });
+      if (handleUnauthorized401(response.status)) return;
+      if (!response.ok) {
+        let serverMessage: string | undefined;
+        try {
+          const payload = (await response.json()) as { message?: string };
+          serverMessage = payload?.message;
+        } catch {
+          // ignore parse errors
+        }
+        setUploadError(serverMessage || t('uploadMediaError'));
+        return;
+      }
+
+      const uploaded = (await response.json()) as {
+        url: string;
+        fileName: string;
+        mimeType: string;
+        size: number;
+      };
+      const durationSec = await measureMediaDuration(file);
+      const isAudio =
+        uploaded.mimeType.startsWith('audio/') ||
+        /\.(mp3|wav|m4a|ogg)$/i.test(uploaded.fileName);
+
+      const mediaItem: PersistedMediaItem = {
+        id: `imported-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: uploaded.fileName || file.name,
+        type: isAudio ? 'audio' : 'video',
+        durationSec,
+        url: uploaded.url,
+        fileName: uploaded.fileName || file.name,
+        mimeType: uploaded.mimeType || file.type || (isAudio ? 'audio/mpeg' : 'video/mp4'),
+        size: uploaded.size ?? file.size,
+      };
+
+      if (onMediaImported) {
+        onMediaImported(mediaItem);
+      } else {
+        setLocalImportedItems((prev) => [mediaItem, ...prev]);
+      }
+      if (activeTab !== 'media') onSelectTab('media');
+      setMediaFilter('all');
+    } catch {
+      setUploadError(t('uploadMediaError'));
+    } finally {
+      setIsUploadingMedia(false);
+    }
   };
 
   useEffect(() => {
@@ -354,10 +441,10 @@ export function ToolSidebar({
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="video/*,audio/*,image/*"
+                    accept=".mp4,.webm,.mov,.m4v,.mp3,.wav,.m4a,.ogg,video/*,audio/*"
                     className="sr-only"
                     onChange={(event) => {
-                      handleImportFile(event.target.files?.[0]);
+                      void handleImportFile(event.target.files?.[0]);
                       event.target.value = '';
                     }}
                   />
@@ -366,15 +453,22 @@ export function ToolSidebar({
                       <TooltipTrigger asChild>
                         <button
                           type="button"
+                          disabled={isUploadingMedia}
                           onClick={() => fileInputRef.current?.click()}
-                          aria-label={t('importMedia')}
+                          aria-label={isUploadingMedia ? t('uploadingMedia') : t('importMedia')}
                           data-testid="studio-import-media"
-                          className="inline-flex size-6 items-center justify-center rounded-md border border-amber-700/30 bg-white text-zinc-700 hover:bg-pink-50 hover:text-pink-700 dark:border-[#E6C27A]/30 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                          className="inline-flex size-6 items-center justify-center rounded-md border border-amber-700/30 bg-white text-zinc-700 hover:bg-pink-50 hover:text-pink-700 disabled:opacity-50 disabled:cursor-default dark:border-[#E6C27A]/30 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors cursor-pointer"
                         >
-                          <Upload className="size-3.5" />
+                          {isUploadingMedia ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Upload className="size-3.5" />
+                          )}
                         </button>
                       </TooltipTrigger>
-                      <TooltipContent side="bottom">{t('importMedia')}</TooltipContent>
+                      <TooltipContent side="bottom">
+                        {isUploadingMedia ? t('uploadingMedia') : t('importMedia')}
+                      </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </>
@@ -390,6 +484,12 @@ export function ToolSidebar({
               </button>
             </div>
           </div>
+
+          {uploadError && activeTab === 'media' && (
+            <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-700 dark:text-red-300">
+              {uploadError}
+            </p>
+          )}
 
           {availableFilters.length > 2 && (
             <div

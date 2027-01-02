@@ -1051,7 +1051,9 @@
       "filterAll": "Todo",
       "filterVideo": "Video",
       "filterAudio": "Audio",
-      "filterImage": "Imagen"
+      "filterImage": "Imagen",
+      "uploadingMedia": "Subiendo…",
+      "uploadMediaError": "No se pudo subir el archivo multimedia"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

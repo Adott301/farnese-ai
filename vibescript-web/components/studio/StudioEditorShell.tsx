@@ -25,6 +25,7 @@ import {
   parseStudioProjectContent,
   serializeStudioProjectContent,
   type EditorMode,
+  type PersistedMediaItem,
   type StudioAssetItem,
   type TimelineClip,
   type ToolTabId,
@@ -97,6 +98,7 @@ function StudioEditorShellInner() {
   const [clipboardClip, setClipboardClip] = useState<TimelineClip | null>(null);
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [trackControls, setTrackControls] = useState<TrackControlsMap>(DEFAULT_TRACK_CONTROLS);
+  const [mediaLibrary, setMediaLibrary] = useState<PersistedMediaItem[]>([]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTimeSec, setCurrentTimeSec] = useState(4);
   const [generatedAudioUrl, setGeneratedAudioUrl] = useState<string | null>(null);
@@ -147,6 +149,7 @@ function StudioEditorShellInner() {
       const saved = parseStudioProjectContent(content);
       setProjectName(saved?.projectName || title || t('untitledProject'));
       const loadedClips = saved ? saved.clips : INITIAL_PRO_CLIPS;
+      setMediaLibrary(saved?.mediaLibrary ?? []);
       setHistory({ past: [], present: loadedClips, future: [] });
       setSelectedClipId(loadedClips[0]?.id ?? null);
       setCurrentTimeSec(0);
@@ -202,7 +205,7 @@ function StudioEditorShellInner() {
     if (!isProjectLoaded || editRevision === savedRevision) return;
 
     const title = (projectName.trim() || t('untitledProject')).slice(0, 256);
-    const content = serializeStudioProjectContent(title, clips);
+    const content = serializeStudioProjectContent(title, clips, mediaLibrary);
     const localKey = `farnese_studio_${userId || 'guest'}_${projectId || 'draft'}`;
     try {
       window.localStorage.setItem(localKey, content);
@@ -255,7 +258,7 @@ function StudioEditorShellInner() {
     }, 1000);
 
     return () => window.clearTimeout(timer);
-  }, [clips, projectName, projectId, editRevision, savedRevision, isProjectLoaded, sessionStatus, accessToken, userId, pathname, router, searchParams, t]);
+  }, [clips, mediaLibrary, projectName, projectId, editRevision, savedRevision, isProjectLoaded, sessionStatus, accessToken, userId, pathname, router, searchParams, t]);
 
   // Auto-collapse tool drawer on compact viewports (< 1440px) so Preview/Timeline get maximum space
   useEffect(() => {
@@ -521,6 +524,7 @@ function StudioEditorShellInner() {
       startSec: Math.min(totalDurationSec - 2, nextStart),
       durationSec: asset.durationSec,
       accentClass: asset.accentClass,
+      sourceUrl: asset.sourceUrl,
       content: asset.content,
       properties: {
         x: asset.properties?.x ?? 0,
@@ -852,6 +856,11 @@ function StudioEditorShellInner() {
             onSelectTab={setActiveToolTab}
             clips={clips}
             onAddAsset={handleAddAsset}
+            importedMedia={mediaLibrary}
+            onMediaImported={(item) => {
+              setMediaLibrary((prev) => [item, ...prev]);
+              markDirty();
+            }}
             isDrawerCollapsed={isDrawerCollapsed}
             onToggleDrawer={() => setIsDrawerCollapsed((prev) => !prev)}
           />

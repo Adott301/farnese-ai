@@ -1051,7 +1051,9 @@
       "filterAll": "전체",
       "filterVideo": "비디오",
       "filterAudio": "오디오",
-      "filterImage": "이미지"
+      "filterImage": "이미지",
+      "uploadingMedia": "업로드 중…",
+      "uploadMediaError": "미디어 파일을 업로드할 수 없습니다"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

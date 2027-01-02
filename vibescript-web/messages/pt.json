@@ -1051,7 +1051,9 @@
       "filterAll": "Todos",
       "filterVideo": "Vídeo",
       "filterAudio": "Áudio",
-      "filterImage": "Imagem"
+      "filterImage": "Imagem",
+      "uploadingMedia": "Enviando…",
+      "uploadMediaError": "Não foi possível enviar o arquivo de mídia"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

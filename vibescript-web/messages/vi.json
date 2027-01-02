@@ -1315,7 +1315,9 @@
       "filterAll": "Tất cả",
       "filterVideo": "Video",
       "filterAudio": "Âm thanh",
-      "filterImage": "Ảnh"
+      "filterImage": "Ảnh",
+      "uploadingMedia": "Đang tải lên…",
+      "uploadMediaError": "Không thể tải tệp media lên"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",

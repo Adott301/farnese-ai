@@ -1315,7 +1315,9 @@
       "filterAll": "All",
       "filterVideo": "Video",
       "filterAudio": "Audio",
-      "filterImage": "Image"
+      "filterImage": "Image",
+      "uploadingMedia": "Uploading…",
+      "uploadMediaError": "Could not upload media file"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
