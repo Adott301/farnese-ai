@@ -52,6 +52,7 @@ function StudioEditorShellInner() {
   const userId = session?.user?.id;
   const locale = (params?.locale as string) || 'vi';
   const t = useTranslations('StudioEditor.topBar');
+  const tTimeline = useTranslations('StudioEditor.timeline');
 
   const [mode, setMode] = useState<EditorMode>(pathname?.includes('/generator/radio') ? 'ai' : 'pro');
   const [projectName, setProjectName] = useState(t('untitledProject'));
@@ -74,6 +75,10 @@ function StudioEditorShellInner() {
 
   const [activeToolTab, setActiveToolTab] = useState<ToolTabId>('media');
   const [isDrawerCollapsed, setIsDrawerCollapsed] = useState(false);
+  const [isPropertiesCollapsed, setIsPropertiesCollapsed] = useState(false);
+  const [timelineHeightPct, setTimelineHeightPct] = useState(42);
+  const centerColumnRef = useRef<HTMLDivElement>(null);
+  const resizerDragRef = useRef<{ pointerId: number; startY: number; startPct: number; containerH: number } | null>(null);
 
   const [history, setHistory] = useState<{
     past: TimelineClip[][];
@@ -851,8 +856,8 @@ function StudioEditorShellInner() {
             onToggleDrawer={() => setIsDrawerCollapsed((prev) => !prev)}
           />
 
-          {/* Center (Preview + Timeline) */}
-          <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+          {/* Center (Preview + Resizer + Timeline) */}
+          <div ref={centerColumnRef} className="flex-1 min-w-0 flex flex-col overflow-hidden">
             {projectNotice && (
               <p role="status" className="shrink-0 border-b border-amber-500/20 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300">
                 {projectNotice}
@@ -872,6 +877,60 @@ function StudioEditorShellInner() {
               clips={clips}
               selectedClip={selectedClip}
             />
+            <div
+              role="separator"
+              aria-orientation="horizontal"
+              aria-label={tTimeline('resizeHandleAria')}
+              aria-valuemin={30}
+              aria-valuemax={70}
+              aria-valuenow={Math.round(timelineHeightPct)}
+              tabIndex={0}
+              data-testid="studio-split-resizer"
+              onPointerDown={(event) => {
+                const containerH = centerColumnRef.current?.getBoundingClientRect().height ?? 0;
+                if (containerH <= 0) return;
+                resizerDragRef.current = {
+                  pointerId: event.pointerId,
+                  startY: event.clientY,
+                  startPct: timelineHeightPct,
+                  containerH,
+                };
+                event.currentTarget.setPointerCapture(event.pointerId);
+              }}
+              onPointerMove={(event) => {
+                const state = resizerDragRef.current;
+                if (!state || state.pointerId !== event.pointerId) return;
+                const deltaPct = ((state.startY - event.clientY) / state.containerH) * 100;
+                setTimelineHeightPct(Math.max(30, Math.min(70, state.startPct + deltaPct)));
+              }}
+              onPointerUp={(event) => {
+                if (resizerDragRef.current?.pointerId === event.pointerId) {
+                  resizerDragRef.current = null;
+                  try {
+                    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                      event.currentTarget.releasePointerCapture(event.pointerId);
+                    }
+                  } catch {
+                    // ignore release errors
+                  }
+                }
+              }}
+              onPointerCancel={() => {
+                resizerDragRef.current = null;
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setTimelineHeightPct((prev) => Math.min(70, prev + 5));
+                } else if (event.key === 'ArrowDown') {
+                  event.preventDefault();
+                  setTimelineHeightPct((prev) => Math.max(30, prev - 5));
+                }
+              }}
+              className="group relative h-1.5 shrink-0 cursor-ns-resize bg-zinc-200/80 hover:bg-pink-500/40 focus-visible:bg-pink-500/50 focus-visible:outline-none dark:bg-zinc-900 dark:hover:bg-[#E6C27A]/35 transition-colors select-none touch-none flex items-center justify-center"
+            >
+              <span className="h-0.5 w-10 rounded-full bg-zinc-400/70 group-hover:bg-pink-600 dark:bg-zinc-600 dark:group-hover:bg-[#E6C27A] transition-colors" aria-hidden="true" />
+            </div>
             <Timeline
               clips={clips}
               selectedClipId={selectedClipId}
@@ -891,16 +950,21 @@ function StudioEditorShellInner() {
               onToggleTrackLock={handleToggleTrackLock}
               snapEnabled={snapEnabled}
               onToggleSnap={() => setSnapEnabled((prev) => !prev)}
+              heightPct={timelineHeightPct}
               totalDurationSec={totalDurationSec}
               currentTimeSec={currentTimeSec}
               onCurrentTimeChange={(tSec) => setCurrentTimeSec(Math.max(0, Math.min(totalDurationSec, tSec)))}
             />
           </div>
 
-          {/* Right Panel (Properties) */}
+          {/* Right Panel (Properties / Project Settings) */}
           <PropertiesPanel
             selectedClip={selectedClip}
             onUpdateClip={handleUpdateClipProperties}
+            clips={clips}
+            totalDurationSec={totalDurationSec}
+            isCollapsed={isPropertiesCollapsed}
+            onToggleCollapse={() => setIsPropertiesCollapsed((prev) => !prev)}
           />
         </div>
       )}

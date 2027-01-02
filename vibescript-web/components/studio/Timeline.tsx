@@ -62,6 +62,7 @@ interface TimelineProps {
   onToggleTrackLock?: (track: TrackType) => void;
   snapEnabled?: boolean;
   onToggleSnap?: () => void;
+  heightPct?: number;
   totalDurationSec?: number;
   currentTimeSec?: number;
   onCurrentTimeChange: (timeSec: number) => void;
@@ -410,6 +411,7 @@ export function Timeline({
   onToggleTrackLock,
   snapEnabled = true,
   onToggleSnap,
+  heightPct,
   totalDurationSec = 30,
   currentTimeSec = 4,
   onCurrentTimeChange,
@@ -531,7 +533,10 @@ export function Timeline({
   const playheadPct = Math.min(100, Math.max(0, (currentTimeSec / totalDurationSec) * 100));
 
   return (
-    <div className="h-64 sm:h-72 shrink-0 border-t border-border bg-zinc-50 dark:bg-zinc-950/90 flex flex-col select-none">
+    <div
+      style={heightPct ? { height: `${heightPct}%` } : undefined}
+      className={`${heightPct ? 'min-h-[180px]' : 'h-64 sm:h-72'} shrink-0 border-t border-border bg-zinc-50 dark:bg-zinc-950/90 flex flex-col select-none`}
+    >
       {/* Timeline Toolbar */}
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-zinc-100/90 dark:bg-zinc-900/90">
         <div className="flex items-center gap-2 text-xs font-medium">

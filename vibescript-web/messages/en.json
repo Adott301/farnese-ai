@@ -1310,7 +1310,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "Add to timeline",
       "addToVideoTrack": "Add to Video track",
-      "addToAudioTrack": "Add to Audio track"
+      "addToAudioTrack": "Add to Audio track",
+      "importMedia": "Import media",
+      "filterAll": "All",
+      "filterVideo": "Video",
+      "filterAudio": "Audio",
+      "filterImage": "Image"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1362,7 +1367,8 @@
       "snapToggleTooltip": "Toggle grid snapping while dragging and trimming",
       "shortcutSplit": "Split (S)",
       "shortcutDuplicate": "Duplicate ({mod}+D)",
-      "shortcutDelete": "Delete (Del)"
+      "shortcutDelete": "Delete (Del)",
+      "resizeHandleAria": "Resize preview and timeline"
     },
     "properties": {
       "title": "Properties",
@@ -1372,7 +1378,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "Collapse properties",
+      "expandPanel": "Expand properties",
+      "projectSection": "Project",
+      "totalDuration": "Duration",
+      "resolution": "Resolution",
+      "fps": "FPS",
+      "aspectRatio": "Aspect ratio",
+      "clipsByTrack": "Clips by track"
     }
   }
 }

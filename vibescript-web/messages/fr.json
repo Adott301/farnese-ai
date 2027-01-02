@@ -1234,7 +1234,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "Ajouter à la chronologie",
       "addToVideoTrack": "Ajouter à la piste Vidéo",
-      "addToAudioTrack": "Ajouter à la piste Audio"
+      "addToAudioTrack": "Ajouter à la piste Audio",
+      "importMedia": "Importer un média",
+      "filterAll": "Tout",
+      "filterVideo": "Vidéo",
+      "filterAudio": "Audio",
+      "filterImage": "Image"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1286,7 +1291,8 @@
       "snapToggleTooltip": "Activer/désactiver l’aimantation sur la grille",
       "shortcutSplit": "Scinder (S)",
       "shortcutDuplicate": "Dupliquer ({mod}+D)",
-      "shortcutDelete": "Supprimer (Suppr)"
+      "shortcutDelete": "Supprimer (Suppr)",
+      "resizeHandleAria": "Redimensionner l’aperçu et la chronologie"
     },
     "properties": {
       "title": "Properties",
@@ -1296,7 +1302,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "Réduire les propriétés",
+      "expandPanel": "Développer les propriétés",
+      "projectSection": "Projet",
+      "totalDuration": "Durée",
+      "resolution": "Résolution",
+      "fps": "FPS",
+      "aspectRatio": "Format",
+      "clipsByTrack": "Clips par piste"
     }
   },
   "Editor": {

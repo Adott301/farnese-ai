@@ -1046,7 +1046,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "타임라인에 추가",
       "addToVideoTrack": "비디오 트랙에 추가",
-      "addToAudioTrack": "오디오 트랙에 추가"
+      "addToAudioTrack": "오디오 트랙에 추가",
+      "importMedia": "미디어 가져오기",
+      "filterAll": "전체",
+      "filterVideo": "비디오",
+      "filterAudio": "오디오",
+      "filterImage": "이미지"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1098,7 +1103,8 @@
       "snapToggleTooltip": "드래그 및 자르기 시 그리드 스냅 전환",
       "shortcutSplit": "분할 (S)",
       "shortcutDuplicate": "복제 ({mod}+D)",
-      "shortcutDelete": "삭제 (Del)"
+      "shortcutDelete": "삭제 (Del)",
+      "resizeHandleAria": "미리보기 및 타임라인 크기 조절"
     },
     "properties": {
       "title": "Properties",
@@ -1108,7 +1114,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "속성 접기",
+      "expandPanel": "속성 펼치기",
+      "projectSection": "프로젝트",
+      "totalDuration": "길이",
+      "resolution": "해상도",
+      "fps": "FPS",
+      "aspectRatio": "화면 비율",
+      "clipsByTrack": "트랙별 클립"
     }
   },
   "Admin": {

@@ -1046,7 +1046,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "Добавить на таймлайн",
       "addToVideoTrack": "Добавить на видеодорожку",
-      "addToAudioTrack": "Добавить на аудиодорожку"
+      "addToAudioTrack": "Добавить на аудиодорожку",
+      "importMedia": "Импорт медиа",
+      "filterAll": "Все",
+      "filterVideo": "Видео",
+      "filterAudio": "Аудио",
+      "filterImage": "Изображения"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1098,7 +1103,8 @@
       "snapToggleTooltip": "Переключить привязку к сетке при перетаскивании и обрезке",
       "shortcutSplit": "Разделить (S)",
       "shortcutDuplicate": "Дублировать ({mod}+D)",
-      "shortcutDelete": "Удалить (Del)"
+      "shortcutDelete": "Удалить (Del)",
+      "resizeHandleAria": "Изменить размер превью и таймлайна"
     },
     "properties": {
       "title": "Properties",
@@ -1108,7 +1114,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "Свернуть свойства",
+      "expandPanel": "Развернуть свойства",
+      "projectSection": "Проект",
+      "totalDuration": "Длительность",
+      "resolution": "Разрешение",
+      "fps": "FPS",
+      "aspectRatio": "Соотношение сторон",
+      "clipsByTrack": "Клипы по дорожкам"
     }
   },
   "Admin": {

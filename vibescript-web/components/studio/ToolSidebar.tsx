@@ -11,6 +11,8 @@ import {
   Check,
   PanelLeftClose,
   PanelLeftOpen,
+  Upload,
+  ChevronLeft,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -186,10 +188,65 @@ export function ToolSidebar({
     { id: 'ai', label: t('tabs.ai'), icon: Wand2 },
   ];
 
-  const items = STUDIO_ASSETS[activeTab];
+  const [importedItems, setImportedItems] = useState<StudioAssetItem[]>([]);
+  const [mediaFilter, setMediaFilter] = useState<'all' | 'video' | 'audio' | 'image'>('all');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const rawItems =
+    activeTab === 'media'
+      ? [...importedItems, ...STUDIO_ASSETS.media]
+      : STUDIO_ASSETS[activeTab];
+
+  const getItemKind = (item: StudioAssetItem): 'video' | 'audio' | 'image' => {
+    if (item.track === 'voice' || item.track === 'music') return 'audio';
+    if (/\.(png|jpe?g|webp|gif|svg)$/i.test(item.title)) return 'image';
+    return 'video';
+  };
+
+  const hasVideo = rawItems.some((item) => getItemKind(item) === 'video');
+  const hasAudio = rawItems.some((item) => getItemKind(item) === 'audio');
+  const hasImage = rawItems.some((item) => getItemKind(item) === 'image');
+  const availableFilters: { id: 'all' | 'video' | 'audio' | 'image'; label: string }[] =
+    activeTab === 'media'
+      ? [
+          { id: 'all', label: t('filterAll') },
+          ...(hasVideo ? [{ id: 'video' as const, label: t('filterVideo') }] : []),
+          ...(hasAudio ? [{ id: 'audio' as const, label: t('filterAudio') }] : []),
+          ...(hasImage ? [{ id: 'image' as const, label: t('filterImage') }] : []),
+        ]
+      : [];
+
+  const activeFilter =
+    availableFilters.some((f) => f.id === mediaFilter) ? mediaFilter : 'all';
+  const items =
+    activeTab === 'media' && activeFilter !== 'all'
+      ? rawItems.filter((item) => getItemKind(item) === activeFilter)
+      : rawItems;
+
   const addedLabels = new Set(clips.map((c) => c.label));
   const [mediaMenu, setMediaMenu] = useState<{ item: StudioAssetItem; x: number; y: number } | null>(null);
   const mediaMenuRef = useRef<HTMLDivElement>(null);
+
+  const handleImportFile = (file: File | undefined) => {
+    if (!file) return;
+    const isAudio = file.type.startsWith('audio/') || /\.(mp3|wav|m4a|ogg)$/i.test(file.name);
+    const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif)$/i.test(file.name);
+    const track: TrackType = isAudio ? 'music' : 'video';
+    const nextAsset: StudioAssetItem = {
+      id: `imported-${Date.now()}`,
+      tab: 'media',
+      title: file.name,
+      meta: `${(file.size / (1024 * 1024)).toFixed(1)} MB · ${isAudio ? 'Audio' : isImage ? 'Image' : 'Video'}`,
+      track,
+      durationSec: isImage ? 6 : 10,
+      accentClass: isAudio
+        ? 'bg-teal-500/15 border-teal-500/50 text-teal-950 dark:bg-teal-500/20 dark:border-teal-400/50 dark:text-teal-100'
+        : 'bg-sky-500/15 border-sky-500/50 text-sky-950 dark:bg-sky-500/20 dark:border-sky-400/50 dark:text-sky-100',
+    };
+    setImportedItems((prev) => [nextAsset, ...prev]);
+    if (activeTab !== 'media') onSelectTab('media');
+    setMediaFilter('all');
+  };
 
   useEffect(() => {
     if (!mediaMenu) return;
@@ -281,15 +338,86 @@ export function ToolSidebar({
 
       {/* Collapsible Asset Drawer */}
       {!isDrawerCollapsed && (
-        <div className="hidden md:flex w-56 xl:w-64 flex-col p-3 gap-3 bg-background/60 overflow-y-auto">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {toolTabs.find((tab) => tab.id === activeTab)?.label}
-            </h3>
-            <span className="text-[11px] tabular-nums text-muted-foreground">
-              {t('itemsCount', { count: items.length })}
-            </span>
+        <div className="hidden md:flex w-56 xl:w-64 flex-col p-3 gap-2.5 bg-background/60 overflow-y-auto">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+                {toolTabs.find((tab) => tab.id === activeTab)?.label}
+              </h3>
+              <span className="text-[11px] tabular-nums text-muted-foreground shrink-0">
+                {t('itemsCount', { count: items.length })}
+              </span>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {activeTab === 'media' && (
+                <>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="video/*,audio/*,image/*"
+                    className="sr-only"
+                    onChange={(event) => {
+                      handleImportFile(event.target.files?.[0]);
+                      event.target.value = '';
+                    }}
+                  />
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          aria-label={t('importMedia')}
+                          data-testid="studio-import-media"
+                          className="inline-flex size-6 items-center justify-center rounded-md border border-amber-700/30 bg-white text-zinc-700 hover:bg-pink-50 hover:text-pink-700 dark:border-[#E6C27A]/30 dark:bg-zinc-900/70 dark:text-zinc-200 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                        >
+                          <Upload className="size-3.5" />
+                        </button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom">{t('importMedia')}</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={onToggleDrawer}
+                aria-label={t('collapseDrawer')}
+                title={t('collapseDrawer')}
+                className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="size-3.5" />
+              </button>
+            </div>
           </div>
+
+          {availableFilters.length > 2 && (
+            <div
+              role="tablist"
+              aria-label={t('tabs.media')}
+              className="flex items-center gap-0.5 rounded-lg border border-amber-700/30 bg-zinc-100 p-0.5 dark:border-[#E6C27A]/25 dark:bg-zinc-900/80"
+            >
+              {availableFilters.map((filter) => {
+                const active = activeFilter === filter.id;
+                return (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setMediaFilter(filter.id)}
+                    className={`flex-1 rounded-md px-1.5 py-1 text-[10px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-pink-600 text-white shadow-2xs dark:bg-zinc-950/90 dark:text-pink-400 dark:ring-1 dark:ring-[#E6C27A]/35'
+                        : 'text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    {filter.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <div className="space-y-2">
             {items.map((item) => {

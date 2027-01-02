@@ -1046,7 +1046,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "タイムラインに追加",
       "addToVideoTrack": "ビデオトラックに追加",
-      "addToAudioTrack": "オーディオトラックに追加"
+      "addToAudioTrack": "オーディオトラックに追加",
+      "importMedia": "メディアを読み込む",
+      "filterAll": "すべて",
+      "filterVideo": "動画",
+      "filterAudio": "音声",
+      "filterImage": "画像"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1098,7 +1103,8 @@
       "snapToggleTooltip": "ドラッグ・トリム時のグリッドスナップを切り替え",
       "shortcutSplit": "分割 (S)",
       "shortcutDuplicate": "複製 ({mod}+D)",
-      "shortcutDelete": "削除 (Del)"
+      "shortcutDelete": "削除 (Del)",
+      "resizeHandleAria": "プレビューとタイムラインのサイズ変更"
     },
     "properties": {
       "title": "Properties",
@@ -1108,7 +1114,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "プロパティを折りたたむ",
+      "expandPanel": "プロパティを展開",
+      "projectSection": "プロジェクト",
+      "totalDuration": "長さ",
+      "resolution": "解像度",
+      "fps": "FPS",
+      "aspectRatio": "アスペクト比",
+      "clipsByTrack": "トラック別クリップ"
     }
   },
   "Admin": {

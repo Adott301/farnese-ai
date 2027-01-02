@@ -1046,7 +1046,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "Añadir a la línea de tiempo",
       "addToVideoTrack": "Añadir a pista de Video",
-      "addToAudioTrack": "Añadir a pista de Audio"
+      "addToAudioTrack": "Añadir a pista de Audio",
+      "importMedia": "Importar media",
+      "filterAll": "Todo",
+      "filterVideo": "Video",
+      "filterAudio": "Audio",
+      "filterImage": "Imagen"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1098,7 +1103,8 @@
       "snapToggleTooltip": "Alternar el ajuste a la cuadrícula al arrastrar y recortar",
       "shortcutSplit": "Dividir (S)",
       "shortcutDuplicate": "Duplicar ({mod}+D)",
-      "shortcutDelete": "Eliminar (Supr)"
+      "shortcutDelete": "Eliminar (Supr)",
+      "resizeHandleAria": "Redimensionar vista previa y línea de tiempo"
     },
     "properties": {
       "title": "Properties",
@@ -1108,7 +1114,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "Contraer propiedades",
+      "expandPanel": "Expandir propiedades",
+      "projectSection": "Proyecto",
+      "totalDuration": "Duración",
+      "resolution": "Resolución",
+      "fps": "FPS",
+      "aspectRatio": "Relación de aspecto",
+      "clipsByTrack": "Clips por pista"
     }
   },
   "Admin": {

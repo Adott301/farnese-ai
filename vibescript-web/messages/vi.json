@@ -1310,7 +1310,12 @@
       "expandDrawer": "Mở công cụ",
       "addToTimeline": "Thêm vào dòng thời gian",
       "addToVideoTrack": "Thêm vào rãnh Video",
-      "addToAudioTrack": "Thêm vào rãnh Âm thanh"
+      "addToAudioTrack": "Thêm vào rãnh Âm thanh",
+      "importMedia": "Nhập media",
+      "filterAll": "Tất cả",
+      "filterVideo": "Video",
+      "filterAudio": "Âm thanh",
+      "filterImage": "Ảnh"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1362,7 +1367,8 @@
       "snapToggleTooltip": "Bật/tắt bám lưới khi kéo và cắt clip",
       "shortcutSplit": "Cắt (S)",
       "shortcutDuplicate": "Nhân bản ({mod}+D)",
-      "shortcutDelete": "Xóa (Del)"
+      "shortcutDelete": "Xóa (Del)",
+      "resizeHandleAria": "Thay đổi kích thước xem trước và dòng thời gian"
     },
     "properties": {
       "title": "Thuộc tính",
@@ -1372,7 +1378,15 @@
       "scale": "Kích thước",
       "color": "Màu sắc",
       "speed": "Tốc độ",
-      "selectColor": "Chọn màu {hex}"
+      "selectColor": "Chọn màu {hex}",
+      "collapsePanel": "Thu gọn thuộc tính",
+      "expandPanel": "Mở rộng thuộc tính",
+      "projectSection": "Dự án",
+      "totalDuration": "Thời lượng",
+      "resolution": "Độ phân giải",
+      "fps": "FPS",
+      "aspectRatio": "Tỷ lệ khung hình",
+      "clipsByTrack": "Clip theo rãnh"
     }
   }
 }

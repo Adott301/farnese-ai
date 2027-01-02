@@ -1046,7 +1046,12 @@
       "expandDrawer": "Expand tools",
       "addToTimeline": "添加到时间轴",
       "addToVideoTrack": "添加到视频轨道",
-      "addToAudioTrack": "添加到音频轨道"
+      "addToAudioTrack": "添加到音频轨道",
+      "importMedia": "导入媒体",
+      "filterAll": "全部",
+      "filterVideo": "视频",
+      "filterAudio": "音频",
+      "filterImage": "图片"
     },
     "preview": {
       "defaultTitle": "Farnese Studio Preview (16:9)",
@@ -1098,7 +1103,8 @@
       "snapToggleTooltip": "拖动和裁剪时切换网格吸附",
       "shortcutSplit": "分割 (S)",
       "shortcutDuplicate": "复制 ({mod}+D)",
-      "shortcutDelete": "删除 (Del)"
+      "shortcutDelete": "删除 (Del)",
+      "resizeHandleAria": "调整预览和时间轴大小"
     },
     "properties": {
       "title": "Properties",
@@ -1108,7 +1114,15 @@
       "scale": "Scale",
       "color": "Color",
       "speed": "Speed",
-      "selectColor": "Select color {hex}"
+      "selectColor": "Select color {hex}",
+      "collapsePanel": "收起属性",
+      "expandPanel": "展开属性",
+      "projectSection": "项目",
+      "totalDuration": "时长",
+      "resolution": "分辨率",
+      "fps": "帧率",
+      "aspectRatio": "宽高比",
+      "clipsByTrack": "各轨道片段"
     }
   },
   "Admin": {
