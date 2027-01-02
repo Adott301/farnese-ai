@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
@@ -7,14 +8,22 @@ namespace VibeScript.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class SubtitleController : ControllerBase
 {
+    private const int SubtitleCost = 5;
+
     private readonly ISubtitleService _subtitleService;
+    private readonly ICreditService _creditService;
     private readonly ILogger<SubtitleController> _logger;
 
-    public SubtitleController(ISubtitleService subtitleService, ILogger<SubtitleController> logger)
+    public SubtitleController(
+        ISubtitleService subtitleService,
+        ICreditService creditService,
+        ILogger<SubtitleController> logger)
     {
         _subtitleService = subtitleService;
+        _creditService = creditService;
         _logger = logger;
     }
 
@@ -47,6 +56,28 @@ public class SubtitleController : ControllerBase
                 Success = false,
                 ErrorMessage = "Cần cung cấp AudioBase64 hoặc AudioFilePath."
             });
+        }
+
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, SubtitleCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
         }
 
         try
@@ -93,12 +124,14 @@ public class SubtitleController : ControllerBase
         }
         catch (FileNotFoundException ex)
         {
-            _logger.LogError(ex, "Không tìm thấy file âm thanh.");
+            await _creditService.RefundCreditsAsync(userId.Value, SubtitleCost, requestId);
+            _logger.LogError(ex, "Không tìm thấy file âm thanh (requestId={RequestId}).", requestId);
             return NotFound(new GenerateSubtitleResponse { Success = false, ErrorMessage = ex.Message });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi khi nhận diện giọng nói và tạo phụ đề.");
+            await _creditService.RefundCreditsAsync(userId.Value, SubtitleCost, requestId);
+            _logger.LogError(ex, "Lỗi khi nhận diện giọng nói và tạo phụ đề (requestId={RequestId}).", requestId);
             return StatusCode(500, new GenerateSubtitleResponse
             {
                 Success = false,
@@ -122,6 +155,28 @@ public class SubtitleController : ControllerBase
         if (file == null || file.Length == 0)
         {
             return BadRequest(new { success = false, message = "Vui lòng chọn file âm thanh để upload." });
+        }
+
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, SubtitleCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(402, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
         }
 
         try
@@ -154,7 +209,8 @@ public class SubtitleController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Lỗi khi xử lý file upload cho Whisper.");
+            await _creditService.RefundCreditsAsync(userId.Value, SubtitleCost, requestId);
+            _logger.LogError(ex, "Lỗi khi xử lý file upload cho Whisper (requestId={RequestId}).", requestId);
             return StatusCode(500, new GenerateSubtitleResponse
             {
                 Success = false,

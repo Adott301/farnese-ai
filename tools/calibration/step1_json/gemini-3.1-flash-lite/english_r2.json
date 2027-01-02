@@ -1,0 +1,26 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "City Lights at 2 AM",
+  "source_type": "manual_input",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "English",
+  "cleaned_lyrics": "Two in the morning on an empty train, neon reflections dancing on the windowpane.\nI packed my doubts inside a battered guitar case, chasing a skyline I have never seen before.\nRent is overdue and my boots are worn thin, but every chord feels louder than the fear within.\nStranger at the counter says keep the change and smile, small kindness carrying me another mile.\nMorning breaks gold over concrete and steel, I finally know what it means to be real.\nNo map in my pocket, just a rhythm in my chest, giving every waking hour my very best.",
+  "uncertain": [],
+  "main_theme": "Hành trình theo đuổi đam mê và sự tự nhận thức bản thân giữa nhịp sống đô thị.",
+  "core_message": "Sự kiên trì theo đuổi ước mơ bất chấp khó khăn thực tại giúp con người tìm thấy giá trị đích thực của bản thân.",
+  "emotion_arc": [
+    "cô đơn, trăn trở",
+    "quyết tâm, hy vọng",
+    "thấu hiểu, tự tin"
+  ],
+  "key_images": [
+    "empty train",
+    "neon reflections",
+    "battered guitar case",
+    "concrete and steel",
+    "rhythm in my chest"
+  ],
+  "contradictions": []
+}

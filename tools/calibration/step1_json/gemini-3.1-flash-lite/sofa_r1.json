@@ -1,0 +1,43 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Hồ Ngọc Hà - Cô Đơn Trên Sofa Remix",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Thì ra là thế, bình nàng là bình trang mơ phai tháng năm, Một ngày vẫn chôi đôi môi em phai màu nắng.\nNếu không em thì anh có buồn, Hóa ra chỉ mười nghèo đáng thương.\nĐừng quên lời hứa, rồi lại bờ rằng dần như anh đã quên, Đừng tìm đến em ra tương tư xong lại đi.\nNắng xuống qua hàng mỹ dối bời, Giữ tin em vài tây vui thôi.\nĐể em được ngã lưng lên một chiếc sột pha, Để nghe một suốt tiếp in mình đến kỳ la.\nĐể em được sống vô tư như một bông hoa, Giợp mồ trời kiếm sơ, Cho em thôi mệt mãi nghĩ xây.\nNgười ơi, hãy nói em nghe một lý so đi, Vì sau lại để em vâng dầu chán hoa mì.\nVì sau lại đến cô đơn thành dòng, Tốt nơi vâng dòng, Vốn tấm hồ đêm cho anh đánh trong căng xong.\nRồi lại rời xuống trên sột pha.\nMáu này là khô la.\nĐồ đơn trên sột pha, Sao anh yêu cô ta, Chẳng phải anh yêu em hơn cả đầy nào.\nĐể cho thành suốt nề chờ tác, Trên mây dọc nước mắt xưa.",
+  "uncertain": [
+    "Ready? [?]",
+    "bình nàng là bình trang mơ phai tháng năm",
+    "mười nghèo đáng thương",
+    "bờ rằng dần như anh đã quên",
+    "hàng mỹ dối bời",
+    "Giữ tin em vài tây vui thôi",
+    "chiếc sột pha",
+    "một suốt tiếp in mình đến kỳ la",
+    "Giợp mồ trời kiếm sơ",
+    "vâng dầu chán hoa mì",
+    "Tốt nơi vâng dòng",
+    "Vốn tấm hồ đêm cho anh đánh trong căng xong",
+    "Máu này là khô la",
+    "Đồ đơn trên sột pha",
+    "đầy nào",
+    "suốt nề chờ tác",
+    "Trên mây dọc nước mắt xưa"
+  ],
+  "main_theme": "Sự hụt hẫng và cô đơn của người phụ nữ khi đối diện với sự thay đổi trong tình cảm của đối phương.",
+  "core_message": "Sự hoài nghi và nỗi đau khi tình yêu tan vỡ, để lại người ở lại với sự cô đơn trên chiếc ghế sofa.",
+  "emotion_arc": [
+    "Hoài nghi, hụt hẫng",
+    "Trách móc, đau khổ",
+    "Cô đơn, buông xuôi"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Máu này là khô la",
+      "handling": "nghi sai do nhận dạng"
+    }
+  ]
+}

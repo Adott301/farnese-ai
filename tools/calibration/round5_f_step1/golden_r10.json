@@ -1,0 +1,36 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": null,
+  "source_type": "manual_input",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "medium",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Dù tất cả mình lại trở về với nhau, tựa như chưa bắt đầu, tựa như ta vừa mới quen.\nDẫu tất cả lòng chẳng hề đổi thay, từng ánh xa lìa khiến con tim bồi hồi, và ta lại gần nhau hơn nữa.\n\nCó những lúc đôi ta giận hờn thầm trách nhau không một ai nói điều gì.\nThời gian cứ chậm lại từng giây phút sao quá dài để khiến anh nhận ra mình cần em hơn.\nTình yêu cứ thế đong đầy trong ánh mắt nụ cười, vì quá yêu em nên không thể làm gì khác.\nChỉ cần ta mãi luôn dành cho nhau những chân tình.\nMọi khó khăn cũng chỉ là thử thách vì trái tim ta đối một thuộc về nhau.\n\nDẫu tất cả mình lại chung lối đi, đoạn đường ta có nhau, bàn tay nắm trọn bấy lâu.\nDẫu tất cả mình cùng nhau sẻ chia, buồn phiền không thể khiến đôi tim nhạt nhoà, và ta lại gần nhau hơn nữa.\n\nGiữ chặt bàn tay mình cùng nhau đi hết bao tháng ngày.\n\nMọi điều giông bão ta luôn vượt qua để khiến ta nhận ra mình cần nhau thôi.\n\nGiờ anh mỏi mòn trong bao nhung nhớ mòn mỏi đợi chờ, đợi hẹn ước khi xưa người trao cho anh nay vỡ nát rồi.\nMọi người hỡi đi bao yêu thương giờ như cơn gió mát ùa về giữa cơn mưa của đồng hoang, anh không phải hỏi, của đồng thưa.\nTựa như em quay bên thầy anh đi người vội, anh sẽ đợi hoài.",
+  "uncertain": [
+    "từng ánh xa lìa",
+    "đối một",
+    "của đồng hoang, anh không phải hỏi, của đồng thưa",
+    "quay bên thầy anh đi người vội"
+  ],
+  "main_theme": "Hành trình tình yêu vượt qua giông bão, thử thách để quay về bên nhau, kết thúc bằng nỗi buồn và sự đợi chờ khi lời hẹn ước vỡ nát",
+  "core_message": "Tình yêu trải qua nhiều thăng trầm, thử thách và kết lại bằng nỗi khắc khoải mong chờ người xưa",
+  "emotion_arc": [
+    "gắn bó",
+    "thử thách",
+    "kiên định",
+    "đau khổ và mỏi mòn chờ đợi"
+  ],
+  "key_images": [
+    "ánh mắt",
+    "nụ cười",
+    "bàn tay",
+    "giông bão"
+  ],
+  "contradictions": [
+    {
+      "part": "Giờ anh mỏi mòn trong bao nhung nhớ mòn mỏi đợi chờ...",
+      "handling": "cảm xúc phụ"
+    }
+  ]
+}

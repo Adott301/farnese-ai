@@ -1,0 +1,637 @@
+﻿[
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "6t-MjBazs3o",
+    "Title": "Sơn Tùng M-TP - Có Chắc Yêu Là Đây",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 293,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words"
+    ],
+    "RawModelOutputs": [
+      "Lúc nãy mình nghe thấy câu nói bâng quơ rằng người ta có thể ngẩn ngơ chỉ vì một ánh mắt. Mình tự hỏi điều gì khiến một khoảnh khắc ngắn ngủi lại làm thay đổi nhịp đập của một ngày. Liệu bạn có từng bắt gặp cảm giác bối rối như thế trong đời?\n\nKhoảnh khắc đôi mắt chạm nhau dường như mang theo hương vị say đắm ngọt ngào. Cả thế giới vụt trôi nhanh nhưng tâm trí chỉ giữ lại nụ cười và ánh nhìn quen thuộc. Hai người bước vào một giấc mơ dịu dàng không có điểm dừng.\n\nTrời mây buổi ban mai bỗng trở nên rạng rỡ và tươi vui hơn thường lệ. Nắng vàng len lỏi qua từng tán lá để sưởi ấm những góc nhỏ trong lòng. Hình ảnh ấy cứ luẩn quẩn mãi không thôi trong tâm trí người đang hướng về phía trước.\n\nCảm xúc ban đầu hóa thành nỗi nhớ không tên kéo dài suốt cả ngày dài. Sự si mê cuồng quay khiến họ cứ trăn trở mãi với những câu hỏi ngập ngừng. Đêm trắng trôi qua trong ngẩn ngơ mới hiểu rõ đó chính là nhịp đập của yêu thương.\n\nKhi trái tim đã chắc chắn về tình cảm thì sự chần chừ không còn chỗ đứng. Một bó hoa tươi thắm cùng món quà nhỏ được chuẩn bị để trao tận tay người thương. Sự mạnh mẽ dâng lên để gạt bỏ mọi lo âu và bước thẳng về phía trước.\n\nTình yêu đôi khi chỉ cần một bước chân dũng cảm để biến mong chờ thành hiện thực. Mình tin rằng khi tấm lòng chân thành được bày tỏ thì mọi khoảng cách đều sẽ nhạt nhòa."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 293,
+        "WordsAfter": 293
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 293,
+        "WordsAfter": 293
+      }
+    ],
+    "Sha256": "0ece8f0d3185a3b7cf490065d1ca293537e13de557a1e69d3595ae8dc9d2d720",
+    "Script": "Lúc nãy mình nghe thấy câu nói bâng quơ rằng người ta có thể ngẩn ngơ chỉ vì một ánh mắt. Mình tự hỏi điều gì khiến một khoảnh khắc ngắn ngủi lại làm thay đổi nhịp đập của một ngày. Liệu bạn có từng bắt gặp cảm giác bối rối như thế trong đời?\n\nKhoảnh khắc đôi mắt chạm nhau dường như mang theo hương vị say đắm ngọt ngào. Cả thế giới vụt trôi nhanh nhưng tâm trí chỉ giữ lại nụ cười và ánh nhìn quen thuộc. Hai người bước vào một giấc mơ dịu dàng không có điểm dừng.\n\nTrời mây buổi ban mai bỗng trở nên rạng rỡ và tươi vui hơn thường lệ. Nắng vàng len lỏi qua từng tán lá để sưởi ấm những góc nhỏ trong lòng. Hình ảnh ấy cứ luẩn quẩn mãi không thôi trong tâm trí người đang hướng về phía trước.\n\nCảm xúc ban đầu hóa thành nỗi nhớ không tên kéo dài suốt cả ngày dài. Sự si mê cuồng quay khiến họ cứ trăn trở mãi với những câu hỏi ngập ngừng. Đêm trắng trôi qua trong ngẩn ngơ mới hiểu rõ đó chính là nhịp đập của yêu thương.\n\nKhi trái tim đã chắc chắn về tình cảm thì sự chần chừ không còn chỗ đứng. Một bó hoa tươi thắm cùng món quà nhỏ được chuẩn bị để trao tận tay người thương. Sự mạnh mẽ dâng lên để gạt bỏ mọi lo âu và bước thẳng về phía trước.\n\nTình yêu đôi khi chỉ cần một bước chân dũng cảm để biến mong chờ thành hiện thực. Mình tin rằng khi tấm lòng chân thành được bày tỏ thì mọi khoảng cách đều sẽ nhạt nhòa."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "FN7ALfpGxiI",
+    "Title": "Sơn Tùng M-TP - Nơi Này Có Anh",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 304,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words_soft",
+      "lyrics_4gram_copy"
+    ],
+    "RawModelOutputs": [
+      "Liệu bạn có từng ngạc nhiên khi một ánh nhìn lướt qua lại đủ sức làm mềm lòng một người? Mình thường tự hỏi điều gì khiến nhịp đập bên trong lồng ngực bỗng chốc trở nên lệch nhịp. Khoảnh khắc ấy thật đặc biệt và đáng trân trọng biết bao.\n\nSự xuất hiện của một người dịu dàng chân phương tựa như ánh nắng sớm mai. Ánh sáng ấy xua tan mọi bộn bề lo toan của cuộc sống thường nhật. Con tim bỗng trở nên yếu mềm trước vẻ đẹp mong manh đến lạ kỳ.\n\nTừng giây phút trôi qua chỉ làm tình cảm thêm phần sâu đậm và thiết tha. Niềm thương nhớ cứ thế bay theo bầu trời trong xanh không một gợn mây. Cảm giác thẫn thờ ấy khiến người ta chỉ muốn ôm trọn lấy những dịu ngọt.\n\nSự gắn bó ấy kéo dài qua bốn mùa trọn vẹn và đầy ắp kỷ niệm. Mùa xuân mang theo những giấc mơ êm đềm và những nhịp đập bình yên. Mùa hạ lưu giữ những cơn mưa ngọt ngào và những khoảnh khắc nên thơ.\n\nMùa thu với chiếc lá vàng rơi rồi mùa đông sang mang theo nỗi nhớ. Tất cả những điều nhỏ bé ấy được dành trọn cho người mình thương. Tiếng nói quen thuộc và ánh mắt bối rối vẫn vấn vương mãi không rời.\n\nTình yêu giản đơn cất lên từ tiếng gọi chân thành từ tận đáy lòng. Chẳng còn những ngóng chờ hay nỗi buồn trong buổi chiều mờ sương. Phía cuối con đường dài luôn có một bóng hình đang bước đi cùng.\n\nMỗi khoảnh khắc ở bên nhau đều là một bản tình ca dịu dàng. Mình tin rằng sự chân thành ấy sẽ mãi là điểm tựa vững chãi."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 304,
+        "WordsAfter": 304
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 304,
+        "WordsAfter": 304
+      }
+    ],
+    "Sha256": "76a3a3872b638c3cc4b3b897042e3315e904e4e02c7c6949dd8b2bb606fab646",
+    "Script": "Liệu bạn có từng ngạc nhiên khi một ánh nhìn lướt qua lại đủ sức làm mềm lòng một người? Mình thường tự hỏi điều gì khiến nhịp đập bên trong lồng ngực bỗng chốc trở nên lệch nhịp. Khoảnh khắc ấy thật đặc biệt và đáng trân trọng biết bao.\n\nSự xuất hiện của một người dịu dàng chân phương tựa như ánh nắng sớm mai. Ánh sáng ấy xua tan mọi bộn bề lo toan của cuộc sống thường nhật. Con tim bỗng trở nên yếu mềm trước vẻ đẹp mong manh đến lạ kỳ.\n\nTừng giây phút trôi qua chỉ làm tình cảm thêm phần sâu đậm và thiết tha. Niềm thương nhớ cứ thế bay theo bầu trời trong xanh không một gợn mây. Cảm giác thẫn thờ ấy khiến người ta chỉ muốn ôm trọn lấy những dịu ngọt.\n\nSự gắn bó ấy kéo dài qua bốn mùa trọn vẹn và đầy ắp kỷ niệm. Mùa xuân mang theo những giấc mơ êm đềm và những nhịp đập bình yên. Mùa hạ lưu giữ những cơn mưa ngọt ngào và những khoảnh khắc nên thơ.\n\nMùa thu với chiếc lá vàng rơi rồi mùa đông sang mang theo nỗi nhớ. Tất cả những điều nhỏ bé ấy được dành trọn cho người mình thương. Tiếng nói quen thuộc và ánh mắt bối rối vẫn vấn vương mãi không rời.\n\nTình yêu giản đơn cất lên từ tiếng gọi chân thành từ tận đáy lòng. Chẳng còn những ngóng chờ hay nỗi buồn trong buổi chiều mờ sương. Phía cuối con đường dài luôn có một bóng hình đang bước đi cùng.\n\nMỗi khoảnh khắc ở bên nhau đều là một bản tình ca dịu dàng. Mình tin rằng sự chân thành ấy sẽ mãi là điểm tựa vững chãi."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "HXkh7EOqcQ4",
+    "Title": "JustaTee x Phương Ly - Thằng Điên",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 250,
+    "Retries": 0,
+    "Calls": 3,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words"
+    ],
+    "RawModelOutputs": [
+      "Năm ba mươi bước chân, mình chợt nghe một giai điệu lạ vang lên giữa phố đông người. Khoảnh khắc ấy đưa bạn lướt qua những rung động đầu đời rất đỗi ngây ngô. Khi tiếng phím đàn ngân lên, lòng ai đó bỗng rộn ràng theo ánh sáng vụt qua.\n\nTình yêu đôi khi gõ cửa rất nhẹ nhàng mà đầy say đắm. Nụ cười tỏa nắng cùng mây trắng sớm mai khiến tâm hồn bỗng ngập tràn bâng khuâng. Cảm giác chờ đợi từng ngày trôi qua bỗng trở nên thật ngọt ngào.\n\nThế giới bỗng thu bé lại vừa bằng một bóng hình thân quen. Cả hai cùng bước đi trong khúc ca ngập tràn sắc màu mộng mơ. Những bước chân phiêu lãng trên đồi cỏ xanh mang lại nguồn năng lượng rực rỡ.\n\nRồi ánh nắng chợt khuất sau chân mây mờ xa ngái. Giấc mơ ngọt ngào ấy bỗng nhường chỗ cho hiện thực quạnh hiu. Nơi phố thị vắng lặng chỉ còn bóng hình một người ở lại.\n\nCơn mê màng vụt tắt đánh thức những hoài niệm từ cõi xa xôi. Người si tình vẫn mãi ôm lấy một khoảng trời mộng tưởng. Dù đôi chân có mỏi mòn đi qua bao con đường, hình bóng ấy vẫn ở đó.\n\nCó những giấc mơ mang theo nỗi niềm hoài niệm sâu kín. Chờ đợi một bóng hình trong vô vọng đôi khi lại là minh chứng cho một chân tình trọn vẹn."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 250,
+        "WordsAfter": 250
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 250,
+        "WordsAfter": 250
+      }
+    ],
+    "Sha256": "47d5edff0ade4cc6ae53a4d7b6b5a51ef405473264b367507bb4c9b6de61667d",
+    "Script": "Năm ba mươi bước chân, mình chợt nghe một giai điệu lạ vang lên giữa phố đông người. Khoảnh khắc ấy đưa bạn lướt qua những rung động đầu đời rất đỗi ngây ngô. Khi tiếng phím đàn ngân lên, lòng ai đó bỗng rộn ràng theo ánh sáng vụt qua.\n\nTình yêu đôi khi gõ cửa rất nhẹ nhàng mà đầy say đắm. Nụ cười tỏa nắng cùng mây trắng sớm mai khiến tâm hồn bỗng ngập tràn bâng khuâng. Cảm giác chờ đợi từng ngày trôi qua bỗng trở nên thật ngọt ngào.\n\nThế giới bỗng thu bé lại vừa bằng một bóng hình thân quen. Cả hai cùng bước đi trong khúc ca ngập tràn sắc màu mộng mơ. Những bước chân phiêu lãng trên đồi cỏ xanh mang lại nguồn năng lượng rực rỡ.\n\nRồi ánh nắng chợt khuất sau chân mây mờ xa ngái. Giấc mơ ngọt ngào ấy bỗng nhường chỗ cho hiện thực quạnh hiu. Nơi phố thị vắng lặng chỉ còn bóng hình một người ở lại.\n\nCơn mê màng vụt tắt đánh thức những hoài niệm từ cõi xa xôi. Người si tình vẫn mãi ôm lấy một khoảng trời mộng tưởng. Dù đôi chân có mỏi mòn đi qua bao con đường, hình bóng ấy vẫn ở đó.\n\nCó những giấc mơ mang theo nỗi niềm hoài niệm sâu kín. Chờ đợi một bóng hình trong vô vọng đôi khi lại là minh chứng cho một chân tình trọn vẹn."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "IcNbh3T_tEI",
+    "Title": "Wxrdie - CẦN GÌ NÓI IU",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 352,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "internal_term_soft",
+      "minh_reflexive"
+    ],
+    "RawModelOutputs": [
+      "Đêm xuống khi gió lạnh luồn qua những ô cửa, mình thường bật một bản nhạc có nhịp đập nhanh hơn thường lệ. Tiếng chuông đâu đó ngân lên giữa phố thị đông đúc khiến lòng người bỗng dưng rộn ràng. Liệu bạn có để ý thấy nhịp sống hình như cũng gấp gáp hơn trong những ngày cuối năm này không?\n\nKhoảnh khắc hai người bước vào không gian riêng tư, mọi ồn ào ngoài kia dường như lùi lại phía sau. Một câu hỏi cất lên kéo theo ánh mắt dò hỏi đầy thú vị. Giai điệu vang lên đưa họ vào một thế giới chỉ có tiếng thở và hơi ấm gần kề.\n\nSự cuồng nhiệt nhanh chóng lấn át mọi ngập ngừng ban đầu khi cả hai tìm thấy sự đồng điệu. Những ngón tay đan chặt cùng cái nhìn sắc bén đủ làm lu mờ mọi nguyên tắc thường ngày. Họ buông bỏ những mối bận tâm bên ngoài để đắm chìm vào nhịp đập của riêng mình.\n\nCảm giác ngọt ngào thấm đẫm qua từng lời thì thầm bên tai trong ánh đèn mờ ảo. Những va chạm tưởng chừng vô tình lại làm bùng lên sức sống mãnh liệt tưởng đã ngủ quên từ lâu. Cả hai tựa như được xoa dịu những góc khuất tâm hồn nhờ sự hiện diện của đối phương.\n\nTừng nhịp thở hòa quyện vào nhau tạo nên một bản hòa ca không cần đến lời ca từ hoa mỹ. Lời hứa hẹn đôi khi chỉ cần gói gọn trong một cái gật đầu kiên quyết giữa mùa đông giá lạnh. Tình cảm chân thật cứ thế bộc lộ qua sự gắn kết trọn vẹn từng giây phút.\n\nMùa đông vì thế trở nên ấm áp hơn hẳn nhờ sự xuất hiện của một người quen thuộc ngay gần nhà. Sự chân thành vụng về đôi khi lại chính là món quà lớn nhất mà lòng người trao đi. Mình chọn cách giữ lại những rung động ấy như một phần ký ức đẹp đẽ của mùa Giáng sinh này."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 352,
+        "WordsAfter": 352
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 352,
+        "WordsAfter": 352
+      }
+    ],
+    "Sha256": "e1f6cf38747b155cc3ca442818e38262e8cafa0e10c25b9cb1b697cbbb59b70c",
+    "Script": "Đêm xuống khi gió lạnh luồn qua những ô cửa, mình thường bật một bản nhạc có nhịp đập nhanh hơn thường lệ. Tiếng chuông đâu đó ngân lên giữa phố thị đông đúc khiến lòng người bỗng dưng rộn ràng. Liệu bạn có để ý thấy nhịp sống hình như cũng gấp gáp hơn trong những ngày cuối năm này không?\n\nKhoảnh khắc hai người bước vào không gian riêng tư, mọi ồn ào ngoài kia dường như lùi lại phía sau. Một câu hỏi cất lên kéo theo ánh mắt dò hỏi đầy thú vị. Giai điệu vang lên đưa họ vào một thế giới chỉ có tiếng thở và hơi ấm gần kề.\n\nSự cuồng nhiệt nhanh chóng lấn át mọi ngập ngừng ban đầu khi cả hai tìm thấy sự đồng điệu. Những ngón tay đan chặt cùng cái nhìn sắc bén đủ làm lu mờ mọi nguyên tắc thường ngày. Họ buông bỏ những mối bận tâm bên ngoài để đắm chìm vào nhịp đập của riêng mình.\n\nCảm giác ngọt ngào thấm đẫm qua từng lời thì thầm bên tai trong ánh đèn mờ ảo. Những va chạm tưởng chừng vô tình lại làm bùng lên sức sống mãnh liệt tưởng đã ngủ quên từ lâu. Cả hai tựa như được xoa dịu những góc khuất tâm hồn nhờ sự hiện diện của đối phương.\n\nTừng nhịp thở hòa quyện vào nhau tạo nên một bản hòa ca không cần đến lời ca từ hoa mỹ. Lời hứa hẹn đôi khi chỉ cần gói gọn trong một cái gật đầu kiên quyết giữa mùa đông giá lạnh. Tình cảm chân thật cứ thế bộc lộ qua sự gắn kết trọn vẹn từng giây phút.\n\nMùa đông vì thế trở nên ấm áp hơn hẳn nhờ sự xuất hiện của một người quen thuộc ngay gần nhà. Sự chân thành vụng về đôi khi lại chính là món quà lớn nhất mà lòng người trao đi. Mình chọn cách giữ lại những rung động ấy như một phần ký ức đẹp đẽ của mùa Giáng sinh này."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "KIvToUOc2Tc",
+    "Title": "Sơn Tùng M-TP - SUPERCAR",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 270,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words"
+    ],
+    "RawModelOutputs": [
+      "Mấy ai giữ được ngọn lửa cuồng nhiệt ấy khi đêm xuống. Mình nhớ câu nói quen thuộc của một người bạn rằng cuộc đời quá ngắn để ngần ngại. Lúc này đây, bạn và mình hãy cùng thả lỏng để bước vào thế giới rực rỡ sắc màu ấy nhé.\n\nChiếc áo da khoác vội cùng cặp kính đen tạo nên phong cách chất lừ. Hai người lái xe lao đi giữa không gian ngập tràn ánh đèn neon rực rỡ. Âm thanh vang lên xé toang bóng đêm tĩnh lặng của thành phố.\n\nHọ tăng tốc vượt qua mọi giới hạn quen thuộc trên đường phố. Tiếng động cơ gầm rú hòa cùng giai điệu mạnh mẽ vang vọng khắp nơi. Chẳng có luật lệ nào ràng buộc bước chân của những con người tự do.\n\nĐồ uống đã được bày đầy trên bàn tiệc dưới ánh đèn mờ ảo. Mọi người giơ cao tay chào đón một đêm hội không bao giờ tàn lụi. Cả nhóm lắc lư theo nhịp điệu dồn dập của tiếng nhạc cuồng say.\n\nHọ cùng nhau nhún nhảy và tận hưởng niềm vui trọn vẹn từng giây. Tiền bạc và thời gian lúc này chẳng còn là điều gì đáng bận tâm. Những người anh em cùng chung niềm đam mê cứ thế cháy hết mình.\n\nĐêm nay sẽ kéo dài mãi với những bước nhảy không biết mỏi mệt. Năng lượng bùng nổ ấy dẫn lối cho một cuộc chơi không có điểm dừng. Mình tin rằng sự tự tin và phóng khoáng sẽ luôn ở lại trong tâm trí bạn."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 270,
+        "WordsAfter": 270
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 270,
+        "WordsAfter": 270
+      }
+    ],
+    "Sha256": "75fe355a5bb4f24c599c10129284548ccf7e6e63e33cde89ee4ba18ec2e2d899",
+    "Script": "Mấy ai giữ được ngọn lửa cuồng nhiệt ấy khi đêm xuống. Mình nhớ câu nói quen thuộc của một người bạn rằng cuộc đời quá ngắn để ngần ngại. Lúc này đây, bạn và mình hãy cùng thả lỏng để bước vào thế giới rực rỡ sắc màu ấy nhé.\n\nChiếc áo da khoác vội cùng cặp kính đen tạo nên phong cách chất lừ. Hai người lái xe lao đi giữa không gian ngập tràn ánh đèn neon rực rỡ. Âm thanh vang lên xé toang bóng đêm tĩnh lặng của thành phố.\n\nHọ tăng tốc vượt qua mọi giới hạn quen thuộc trên đường phố. Tiếng động cơ gầm rú hòa cùng giai điệu mạnh mẽ vang vọng khắp nơi. Chẳng có luật lệ nào ràng buộc bước chân của những con người tự do.\n\nĐồ uống đã được bày đầy trên bàn tiệc dưới ánh đèn mờ ảo. Mọi người giơ cao tay chào đón một đêm hội không bao giờ tàn lụi. Cả nhóm lắc lư theo nhịp điệu dồn dập của tiếng nhạc cuồng say.\n\nHọ cùng nhau nhún nhảy và tận hưởng niềm vui trọn vẹn từng giây. Tiền bạc và thời gian lúc này chẳng còn là điều gì đáng bận tâm. Những người anh em cùng chung niềm đam mê cứ thế cháy hết mình.\n\nĐêm nay sẽ kéo dài mãi với những bước nhảy không biết mỏi mệt. Năng lượng bùng nổ ấy dẫn lối cho một cuộc chơi không có điểm dừng. Mình tin rằng sự tự tin và phóng khoáng sẽ luôn ở lại trong tâm trí bạn."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "aCqmdPaTVSg",
+    "Title": "Wren Evans - Tò Te Tí",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 345,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [],
+    "RawModelOutputs": [
+      "Ánh đèn vàng rọi qua khung cửa sổ nhỏ vào một góc phòng yên tĩnh. Mình ngồi đây để nghe giai điệu vang lên từ chiếc máy thu thanh cũ. Liệu bạn có muốn cùng mình thả lỏng tâm trí ngay lúc này không.\n\nNhững giai điệu rộn ràng vang lên mang theo một năng lượng thật khác lạ. Người ta tìm đến âm nhạc để giấu đi những bộn bề và những giọt nước mắt thầm lặng. Khi nhịp phách bắt đầu nhanh hơn thì mọi lo toan dường như được gạt sang một bên. Bạn có thấy lòng mình nhẹ bẫng đi khi tiếng đàn cất lên không.\n\nÂm thanh ấy kéo hai người xích lại gần nhau hơn trong một không gian tự do. Chẳng còn những bức tường hay khoảng cách nào ngăn trở giữa những tâm hồn đồng điệu. Họ buông lơi đôi tay để rũ bỏ hết những muộn phiền của ngày cũ. Chỉ còn lại nhịp đập của sự sẻ chia và hơi ấm chân thành.\n\nSự hân hoan ấy lấp đầy từng ngóc ngách của căn phòng nhỏ bé. Những câu ca cất lên như một phép màu xoa dịu mọi vết xước trong lòng. Không gian bỗng chốc trở nên rực rỡ sắc màu và tràn ngập niềm vui sống. Đó là lúc mỗi người nhận ra mình không hề cô đơn giữa dòng đời.\n\nÂm nhạc trở thành nhịp cầu nối liền những tấm lòng đang hướng về nhau. Những người nghệ sĩ mộng mơ gửi gắm hết tâm tình vào từng nốt nhạc bồng bềnh. Họ bước qua những nghi ngờ và u sầu bằng một thái độ đầy kiêu hãnh. Cảm xúc chân thật ấy cứ thế lan tỏa và ở lại mãi trong tim.\n\nGiai điệu cuối cùng khép lại nhưng dư âm vẫn còn đọng lại thật lâu. Mình tin rằng bạn cũng cảm nhận được sự kết nối dịu dàng ấy trong không gian này. Chúc bạn luôn giữ vững niềm tin và sự ấm áp trong những ngày tháng tới."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 346,
+        "WordsAfter": 346
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 346,
+        "WordsAfter": 345
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 345,
+        "WordsAfter": 345
+      }
+    ],
+    "Sha256": "07204d9467891f29b92162888b2620a4640c0faf2b011fe23d12a271f6a96dee",
+    "Script": "Ánh đèn vàng rọi qua khung cửa sổ nhỏ vào một góc phòng yên tĩnh. Mình ngồi đây để nghe giai điệu vang lên từ chiếc máy thu thanh cũ. Liệu bạn có muốn cùng mình thả lỏng tâm trí ngay lúc này không?\n\nNhững giai điệu rộn ràng vang lên mang theo một năng lượng thật khác lạ. Người ta tìm đến âm nhạc để giấu đi những bộn bề và những giọt nước mắt thầm lặng. Khi nhịp phách bắt đầu nhanh hơn thì mọi lo toan dường như được gạt sang một bên. Bạn có thấy lòng nhẹ bẫng đi khi tiếng đàn cất lên không?\n\nÂm thanh ấy kéo hai người xích lại gần nhau hơn trong một không gian tự do. Chẳng còn những bức tường hay khoảng cách nào ngăn trở giữa những tâm hồn đồng điệu. Họ buông lơi đôi tay để rũ bỏ hết những muộn phiền của ngày cũ. Chỉ còn lại nhịp đập của sự sẻ chia và hơi ấm chân thành.\n\nSự hân hoan ấy lấp đầy từng ngóc ngách của căn phòng nhỏ bé. Những câu ca cất lên như một phép màu xoa dịu mọi vết xước trong lòng. Không gian bỗng chốc trở nên rực rỡ sắc màu và tràn ngập niềm vui sống. Đó là lúc mỗi người nhận ra mình không hề cô đơn giữa dòng đời.\n\nÂm nhạc trở thành nhịp cầu nối liền những tấm lòng đang hướng về nhau. Những người nghệ sĩ mộng mơ gửi gắm hết tâm tình vào từng nốt nhạc bồng bềnh. Họ bước qua những nghi ngờ và u sầu bằng một thái độ đầy kiêu hãnh. Cảm xúc chân thật ấy cứ thế lan tỏa và ở lại mãi trong tim.\n\nGiai điệu cuối cùng khép lại nhưng dư âm vẫn còn đọng lại thật lâu. Mình tin rằng bạn cũng cảm nhận được sự kết nối dịu dàng ấy trong không gian này. Chúc bạn luôn giữ vững niềm tin và sự ấm áp trong những ngày tháng tới."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "abPmZCZZrFA",
+    "Title": "Sơn Tùng M-TP - Đừng Làm Trái Tim Anh Đau",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 294,
+    "Retries": 2,
+    "Calls": 4,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words",
+      "long_sentence_26_30"
+    ],
+    "RawModelOutputs": [
+      "Liệu bạn có từng ngẩn ngơ trước một nụ cười tình cờ lướt qua phố đông? Mình tin rằng những rung động chân thật nhất luôn đến từ sự bối rối đáng yêu ban đầu. Chàng trai trong câu chuyện hôm nay đang mang một nỗi tương tư rất đỗi ngọt ngào.\n\nHằng đêm, dòng suy tư thao thức cứ quẩn quanh một bóng hình duy nhất trong tâm trí. Mọi bận tâm đều hướng về người ấy với sự kiên nhẫn vượt qua mọi nắng gió. Chỉ cần thấy đối phương vui vẻ là bầu trời tự khắc chan hòa ánh nắng dịu dàng.\n\nKhoảnh khắc cơ duyên đưa lối khiến trái tim loạn nhịp vì hạnh phúc không thể giấu giếm. Cảm giác được đứng cạnh người mình thương mang lại dư vị say đắm như chốn thiên đàng. Mọi câu chữ ngô nghê bỗng chốc được viết thành một bản tình ca trọn vẹn.\n\nDẫu đôi lúc sự lúng túng làm câu chào trở nên vụng về và tào lao. Nhưng chính sự chân thành ấy lại chạm đến những cảm xúc sâu kín nhất bên trong. Lời tỏ tình bộc trực cất lên từ đáy lòng xua tan mọi khoảng cách xa xôi.\n\nNhững vần thơ ngô nghê nối tiếp nhau vẽ nên bức tranh về một mái nhà chung. Đằng sau sự bối rối là quyết tâm bảo vệ tình yêu khỏi mọi tổn thương nhỏ bé. Đó là hành trình minh chứng cho tấm chân tình kiên định đi đến cuối con đường.\n\nTình yêu đích thực đôi khi chỉ cần sự kiên trì và một trái tim trọn vẹn hướng về nhau. Mình mong bạn sẽ luôn tìm thấy một nguồn năng lượng ấm áp như thế trong cuộc sống.",
+      "Liệu bạn có từng ngẩn ngơ trước một nụ cười tình cờ lướt qua phố đông? Mình tin rằng những rung động chân thật nhất luôn đến từ sự bối rối đáng yêu ban đầu. Chàng trai trong câu chuyện hôm nay đang mang một nỗi tương tư rất đỗi ngọt ngào.\n\nHằng đêm, dòng suy tư thao thức cứ quẩn quanh một bóng hình duy nhất trong tâm trí. Mọi bận tâm đều hướng về người ấy với sự kiên nhẫn vượt qua mọi nắng gió. Chỉ cần thấy đối phương vui vẻ là bầu trời tự khắc chan hòa ánh nắng dịu dàng.\n\nKhoảnh khắc cơ duyên đưa lối khiến trái tim loạn nhịp vì hạnh phúc không thể giấu giếm. Cảm giác được đứng cạnh người mình thương mang lại dư vị say đắm như chốn thiên đàng. Mọi câu chữ ngô nghê bỗng chốc được viết thành một bản tình ca trọn vẹn.\n\nDẫu đôi lúc sự lúng túng làm câu chào trở nên vụng về và tào lao, chính sự chân thành ấy lại chạm đến những cảm xúc sâu kín nhất bên trong. Lời tỏ tình bộc trực cất lên từ đáy lòng xua tan mọi khoảng cách xa xôi.\n\nNhững vần thơ ngô nghê nối tiếp nhau vẽ nên bức tranh về một mái nhà chung. Đằng sau sự bối rối là quyết tâm bảo vệ tình yêu khỏi mọi tổn thương nhỏ bé. Đó là hành trình minh chứng cho tấm chân tình kiên định đi đến cuối con đường.\n\nTình yêu đích thực đôi khi chỉ cần sự kiên trì và một trái tim trọn vẹn hướng về nhau. Mình mong bạn sẽ luôn tìm thấy một nguồn năng lượng ấm áp như thế trong cuộc sống.",
+      "Liệu bạn có từng ngẩn ngơ trước một nụ cười tình cờ lướt qua phố đông? Mình tin rằng những rung động chân thật nhất luôn đến từ sự bối rối đáng yêu ban đầu. Chàng trai trong câu chuyện hôm nay đang mang một nỗi tương tư rất đỗi ngọt ngào.\n\nHằng đêm, dòng suy tư thao thức cứ quẩn quanh một bóng hình duy nhất trong tâm trí. Mọi bận tâm đều hướng về người ấy với sự kiên nhẫn vượt qua mọi nắng gió. Chỉ cần thấy đối phương vui vẻ là bầu trời tự khắc chan hòa ánh nắng dịu dàng.\n\nKhoảnh khắc cơ duyên đưa lối khiến trái tim loạn nhịp vì hạnh phúc không thể giấu giếm. Cảm giác được đứng cạnh người mình thương mang lại dư vị say đắm như chốn thiên đàng. Mọi câu chữ ngô nghê bỗng chốc được viết thành một bản tình ca trọn vẹn.\n\nDẫu đôi lúc sự lúng túng làm câu chào trở nên vụng về thì chính sự chân thành ấy lại chạm đến những cảm xúc sâu kín nhất bên trong. Lời tỏ tình bộc trực cất lên từ đáy lòng xua tan mọi khoảng cách xa xôi.\n\nNhững vần thơ ngô nghê nối tiếp nhau vẽ nên bức tranh về một mái nhà chung. Đằng sau sự bối rối là quyết tâm bảo vệ tình yêu khỏi mọi tổn thương nhỏ bé. Đó là hành trình minh chứng cho tấm chân tình kiên định đi đến cuối con đường.\n\nTình yêu đích thực đôi khi chỉ cần sự kiên trì và một trái tim trọn vẹn hướng về nhau. Mình mong bạn sẽ luôn tìm thấy một nguồn năng lượng ấm áp như thế trong cuộc sống."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 297,
+        "WordsAfter": 297
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 297,
+        "WordsAfter": 297
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 296,
+        "WordsAfter": 296
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry1)",
+        "WordsBefore": 296,
+        "WordsAfter": 296
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry2)",
+        "WordsBefore": 294,
+        "WordsAfter": 294
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 294,
+        "WordsAfter": 294
+      }
+    ],
+    "Sha256": "4b55c402a0de04633113b5564553f2b391d5ea68c5709728564b307db9d73527",
+    "Script": "Liệu bạn có từng ngẩn ngơ trước một nụ cười tình cờ lướt qua phố đông? Mình tin rằng những rung động chân thật nhất luôn đến từ sự bối rối đáng yêu ban đầu. Chàng trai trong câu chuyện hôm nay đang mang một nỗi tương tư rất đỗi ngọt ngào.\n\nHằng đêm, dòng suy tư thao thức cứ quẩn quanh một bóng hình duy nhất trong tâm trí. Mọi bận tâm đều hướng về người ấy với sự kiên nhẫn vượt qua mọi nắng gió. Chỉ cần thấy đối phương vui vẻ là bầu trời tự khắc chan hòa ánh nắng dịu dàng.\n\nKhoảnh khắc cơ duyên đưa lối khiến trái tim loạn nhịp vì hạnh phúc không thể giấu giếm. Cảm giác được đứng cạnh người mình thương mang lại dư vị say đắm như chốn thiên đàng. Mọi câu chữ ngô nghê bỗng chốc được viết thành một bản tình ca trọn vẹn.\n\nDẫu đôi lúc sự lúng túng làm câu chào trở nên vụng về thì chính sự chân thành ấy lại chạm đến những cảm xúc sâu kín nhất bên trong. Lời tỏ tình bộc trực cất lên từ đáy lòng xua tan mọi khoảng cách xa xôi.\n\nNhững vần thơ ngô nghê nối tiếp nhau vẽ nên bức tranh về một mái nhà chung. Đằng sau sự bối rối là quyết tâm bảo vệ tình yêu khỏi mọi tổn thương nhỏ bé. Đó là hành trình minh chứng cho tấm chân tình kiên định đi đến cuối con đường.\n\nTình yêu đích thực đôi khi chỉ cần sự kiên trì và một trái tim trọn vẹn hướng về nhau. Mình mong bạn sẽ luôn tìm thấy một nguồn năng lượng ấm áp như thế trong cuộc sống."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "cvoyUIIAdrY",
+    "Title": "Rum x Nit x Masew - Kém Duyên",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 327,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words_soft",
+      "long_sentence_26_30",
+      "absolute_claim"
+    ],
+    "RawModelOutputs": [
+      "Liệu bạn có từng vô tình giữ lại một bóng hình đi qua cuộc đời như gió mây? Mình thường tự hỏi vì sao những điều lướt qua nhanh nhất lại thường để lại vết hằn sâu nhất trong tâm trí. Giữa một buổi chiều mưa, nỗi buồn cứ thế thấm đẫm vào từng góc nhỏ của không gian.\n\nCảm giác tiếc nuối thường bắt đầu từ một cái ôm giã từ chưa kịp trao trọn vẹn. Người đi như cơn gió thoáng qua bầu trời khiến bàn tay người ở lại chẳng thể với tới. Phận duyên lỡ làng để lại hàng mi hoen lệ cùng nỗi sầu muộn lặng thinh.\n\nNhững mộng mơ ngày cũ cứ thế kéo về trong tâm trí khi khoảng cách đã trở nên xa vời. Tình cảm sâu nặng từng dành cho nhau giờ hóa thành những vấn vương không thể thốt thành lời. Lòng người tự hỏi đã thấu hiểu được mấy phần nỗi niềm giấu kín trong tim.\n\nÁnh mắt ấy giống như một chén rượu say đắm khiến người ta nhớ mãi suốt cả cuộc đời. Dù biết phương trời cách trở và chẳng thể chạm tới nhau nhưng lòng vẫn hướng về phía người. Hai người đành chấp nhận rời xa trong sự bất lực của duyên số muộn màng.\n\nHình bóng quen thuộc vẫn kiên nhẫn đứng đợi dẫu biết rằng khoảng cách sẽ chẳng thể thu hẹp lại. Người thương giờ đã tìm thấy ngôi nhà nhỏ xinh ấm áp bên một bờ vai khác. Mọi thứ hóa thành giấc mơ xa vời khi hạnh phúc thực sự đã thuộc về nơi chốn xa xôi.\n\nNhững cuộc tình dở dang đôi khi chỉ để lại cho người ở lại một chuỗi ngày hoài niệm miên man. Mình nhận ra việc cất giữ một bóng hình xa vời trong tim đôi khi chính là cách duy nhất để trọn vẹn hóa những điều chưa thành."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 327,
+        "WordsAfter": 327
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 327,
+        "WordsAfter": 327
+      }
+    ],
+    "Sha256": "e0f2444ce6d189c5086bd98854676514465144cf102a383fbe9901f6c13ff111",
+    "Script": "Liệu bạn có từng vô tình giữ lại một bóng hình đi qua cuộc đời như gió mây? Mình thường tự hỏi vì sao những điều lướt qua nhanh nhất lại thường để lại vết hằn sâu nhất trong tâm trí. Giữa một buổi chiều mưa, nỗi buồn cứ thế thấm đẫm vào từng góc nhỏ của không gian.\n\nCảm giác tiếc nuối thường bắt đầu từ một cái ôm giã từ chưa kịp trao trọn vẹn. Người đi như cơn gió thoáng qua bầu trời khiến bàn tay người ở lại chẳng thể với tới. Phận duyên lỡ làng để lại hàng mi hoen lệ cùng nỗi sầu muộn lặng thinh.\n\nNhững mộng mơ ngày cũ cứ thế kéo về trong tâm trí khi khoảng cách đã trở nên xa vời. Tình cảm sâu nặng từng dành cho nhau giờ hóa thành những vấn vương không thể thốt thành lời. Lòng người tự hỏi đã thấu hiểu được mấy phần nỗi niềm giấu kín trong tim.\n\nÁnh mắt ấy giống như một chén rượu say đắm khiến người ta nhớ mãi suốt cả cuộc đời. Dù biết phương trời cách trở và chẳng thể chạm tới nhau nhưng lòng vẫn hướng về phía người. Hai người đành chấp nhận rời xa trong sự bất lực của duyên số muộn màng.\n\nHình bóng quen thuộc vẫn kiên nhẫn đứng đợi dẫu biết rằng khoảng cách sẽ chẳng thể thu hẹp lại. Người thương giờ đã tìm thấy ngôi nhà nhỏ xinh ấm áp bên một bờ vai khác. Mọi thứ hóa thành giấc mơ xa vời khi hạnh phúc thực sự đã thuộc về nơi chốn xa xôi.\n\nNhững cuộc tình dở dang đôi khi chỉ để lại cho người ở lại một chuỗi ngày hoài niệm miên man. Mình nhận ra việc cất giữ một bóng hình xa vời trong tim đôi khi chính là cách duy nhất để trọn vẹn hóa những điều chưa thành."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "ddaEtFOsFeM",
+    "Title": "Đen ft. MIN - Bài Này Chill Phết",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 333,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words_soft"
+    ],
+    "RawModelOutputs": [
+      "Liệu bạn có từng tự hỏi điều gì giữ chân mình giữa phố thị xô bồ này không? Giữa guồng quay bận rộn, áp lực cơm áo gạo tiền đôi khi đè nặng lên vai mỗi người. Mình muốn cùng bạn ngồi xuống đây để chia sẻ vài nhịp đập chậm hơn của cuộc sống.\n\nCuộc sống thành thị luôn có cách làm con người ta kiệt sức sau mỗi giờ tan tầm. Những đôi giày cao gót hay màn hình máy tính vô tri cứ vô tình gặm nhấm tâm hồn bạn. Bốn bức tường khép kín đôi khi biến những tháng ngày mưu sinh thành một chuỗi mệt mỏi kéo dài.\n\nNhưng vượt lên trên những lo toan thực tế ấy, âm nhạc và sự mộng mơ vẫn ở lại. Giữa muôn vàn hợp đồng hay con số nặng nề, tâm hồn nghệ sĩ vẫn giữ được sự trong trẻo riêng. Sáng tạo và lao động chân chính chưa bao giờ làm lu mờ đi khát vọng tự do cháy bỏng.\n\nThế giới ngoài kia dẫu có lúc ghì chân chúng ta xuống bằng bao nghịch cảnh phũ phàng. Sự kiên định bên trong sẽ giúp bản thân đứng vững trước mọi sóng gió cuộc đời. Sóng gió ngoài kia chẳng thể nào quật ngã được một ý chí kiên cường và lạc quan.\n\nNhững buổi chiều dạo bước trên phố vắng mang đến cảm giác thật nhẹ nhõm và tự do. Tấm lòng rộng mở đón nhận từng tia nắng vàng ấm áp chiếu rọi qua tán lá. Niềm vui đôi khi chỉ đơn giản là tìm thấy một góc nhỏ bình yên trong tâm hồn.\n\nKhi màn đêm buông xuống, việc thả lỏng bản thân theo giai điệu nhẹ nhàng là cách tự chữa lành. Chút âm thanh dịu ngọt đủ sức xua tan mọi bộn bề của một ngày dài rã rời. Mình hy vọng bạn luôn giữ được nụ cười rạng rỡ và sự bình yên trong tim."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 334,
+        "WordsAfter": 334
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 334,
+        "WordsAfter": 333
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 333,
+        "WordsAfter": 333
+      }
+    ],
+    "Sha256": "a3e81247f5ff5ed560aca4bff4c1c2919ab58374d3a45b62ff7354c7b90736e2",
+    "Script": "Liệu bạn có từng tự hỏi điều gì giữ chân mình giữa phố thị xô bồ này không? Giữa guồng quay bận rộn, áp lực cơm áo gạo tiền đôi khi đè nặng lên vai mỗi người. Mình muốn cùng bạn ngồi xuống đây để chia sẻ vài nhịp đập chậm hơn của cuộc sống.\n\nCuộc sống thành thị luôn có cách làm con người ta kiệt sức sau mỗi giờ tan tầm. Những đôi giày cao gót hay màn hình máy tính vô tri cứ vô tình gặm nhấm tâm hồn bạn. Bốn bức tường khép kín đôi khi biến những tháng ngày mưu sinh thành một chuỗi mệt mỏi kéo dài.\n\nNhưng vượt lên trên những lo toan thực tế ấy, âm nhạc và sự mộng mơ vẫn ở lại. Giữa muôn vàn hợp đồng hay con số nặng nề, tâm hồn nghệ sĩ vẫn giữ được sự trong trẻo riêng. Sáng tạo và lao động chân chính chưa bao giờ làm lu mờ đi khát vọng tự do cháy bỏng.\n\nThế giới ngoài kia dẫu có lúc ghì chân mình xuống bằng bao nghịch cảnh phũ phàng. Sự kiên định bên trong sẽ giúp bản thân đứng vững trước mọi sóng gió cuộc đời. Sóng gió ngoài kia chẳng thể nào quật ngã được một ý chí kiên cường và lạc quan.\n\nNhững buổi chiều dạo bước trên phố vắng mang đến cảm giác thật nhẹ nhõm và tự do. Tấm lòng rộng mở đón nhận từng tia nắng vàng ấm áp chiếu rọi qua tán lá. Niềm vui đôi khi chỉ đơn giản là tìm thấy một góc nhỏ bình yên trong tâm hồn.\n\nKhi màn đêm buông xuống, việc thả lỏng bản thân theo giai điệu nhẹ nhàng là cách tự chữa lành. Chút âm thanh dịu ngọt đủ sức xua tan mọi bộn bề của một ngày dài rã rời. Mình hy vọng bạn luôn giữ được nụ cười rạng rỡ và sự bình yên trong tim."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "Zzn9-ATB9aU",
+    "Title": "Hoàng Dũng - Nàng Thơ",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 382,
+    "Retries": 0,
+    "Calls": 4,
+    "PubHard": false,
+    "SoftCategories": [
+      "internal_term_soft",
+      "minh_reflexive"
+    ],
+    "RawModelOutputs": [
+      "Năm phút trước, mình nhìn thấy một bức thư cũ nằm im dưới lớp giấy tờ nhàu nhĩ. Nét mực đã nhạt màu theo thời gian nhưng dòng chữ ngày xưa vẫn đủ sức làm tim mình chậm lại một nhịp. Liệu bạn có từng giữ lại một vài dòng tay viết vội từ những ngày đầu ngập ngừng chưa dám tỏ bày?\n\nHọ đã trao nhau những ngây thơ của thuở ban đầu mà chẳng mảy may tính toán thiệt hơn cho chặng đường dài. Chàng trai cất giữ tiếng ca mong manh trong lòng còn cô gái gửi gắm nụ cười rạng rỡ vào ánh mắt đối phương. Những bức thư tình còn chưa kịp khô mực đã chứng kiến bao đêm dài thao thức vì nhớ mong. Cả hai bước vào thế giới của nhau bằng tất cả sự chân thành và những dự cảm hồn nhiên nhất.\n\nTình yêu ấy vốn dĩ rất nhẹ nhàng tựa như ngọn gió thoáng qua hiên nhà vào một buổi chiều nhiều mây. Thế nhưng chính sự mỏng manh ấy lại vô tình để lại những vết hằn sâu đậm trong lồng ngực mỗi người. Khi những mộng mơ thuở ban đầu không còn nguyên vẹn thì việc dừng lại là điều ai cũng phải đối mặt. Họ chọn cách buông tay để trả lại cho nhau khoảng trời rộng lớn hơn phía trước.\n\nNgười ở lại gói ghém từng kỷ niệm ngày cũ vào một góc nhỏ yên bình nhất trong tim. Chàng trai cất đi tiếng hát dở dang và chấp nhận nhìn người thương bước về phía những con đường thênh thang khác. Không có tiếng trách móc hay hờn dỗi nào vang lên trong khoảnh khắc hai người chính thức rời xa nhau. Chỉ còn lại lời chúc chân thành mong người ra đi luôn giữ được sự an yên trên đôi vai gầy.\n\nBuông tay một người không có nghĩa là xóa sạch tất cả những gì từng thuộc về nhau trong quá khứ. Đó chỉ là cách nhẹ nhàng nhất để ôm trọn vẹn những tháng ngày rực rỡ vào một góc riêng tư. Mình tin rằng mọi nỗi buồn rồi sẽ qua đi để lại một miền ký ức dịu dàng trong tâm hồn bạn."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 382,
+        "WordsAfter": 382
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 382,
+        "WordsAfter": 382
+      }
+    ],
+    "Sha256": "9013632997920c12f35ae72e7d981e5ee9bb2fd36e8d05ce38c65efb662e0dfa",
+    "Script": "Năm phút trước, mình nhìn thấy một bức thư cũ nằm im dưới lớp giấy tờ nhàu nhĩ. Nét mực đã nhạt màu theo thời gian nhưng dòng chữ ngày xưa vẫn đủ sức làm tim mình chậm lại một nhịp. Liệu bạn có từng giữ lại một vài dòng tay viết vội từ những ngày đầu ngập ngừng chưa dám tỏ bày?\n\nHọ đã trao nhau những ngây thơ của thuở ban đầu mà chẳng mảy may tính toán thiệt hơn cho chặng đường dài. Chàng trai cất giữ tiếng ca mong manh trong lòng còn cô gái gửi gắm nụ cười rạng rỡ vào ánh mắt đối phương. Những bức thư tình còn chưa kịp khô mực đã chứng kiến bao đêm dài thao thức vì nhớ mong. Cả hai bước vào thế giới của nhau bằng tất cả sự chân thành và những dự cảm hồn nhiên nhất.\n\nTình yêu ấy vốn dĩ rất nhẹ nhàng tựa như ngọn gió thoáng qua hiên nhà vào một buổi chiều nhiều mây. Thế nhưng chính sự mỏng manh ấy lại vô tình để lại những vết hằn sâu đậm trong lồng ngực mỗi người. Khi những mộng mơ thuở ban đầu không còn nguyên vẹn thì việc dừng lại là điều ai cũng phải đối mặt. Họ chọn cách buông tay để trả lại cho nhau khoảng trời rộng lớn hơn phía trước.\n\nNgười ở lại gói ghém từng kỷ niệm ngày cũ vào một góc nhỏ yên bình nhất trong tim. Chàng trai cất đi tiếng hát dở dang và chấp nhận nhìn người thương bước về phía những con đường thênh thang khác. Không có tiếng trách móc hay hờn dỗi nào vang lên trong khoảnh khắc hai người chính thức rời xa nhau. Chỉ còn lại lời chúc chân thành mong người ra đi luôn giữ được sự an yên trên đôi vai gầy.\n\nBuông tay một người không có nghĩa là xóa sạch tất cả những gì từng thuộc về nhau trong quá khứ. Đó chỉ là cách nhẹ nhàng nhất để ôm trọn vẹn những tháng ngày rực rỡ vào một góc riêng tư. Mình tin rằng mọi nỗi buồn rồi sẽ qua đi để lại một miền ký ức dịu dàng trong tâm hồn bạn."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "yKNxeF4KMsY",
+    "Title": "Coldplay - Yellow",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 402,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [],
+    "RawModelOutputs": [
+      "Có ai đó từng nhắc rằng ánh sáng trên cao đôi khi chỉ hướng về một người duy nhất. Khi lắng nghe giai điệu quen thuộc ấy, mình bất chợt nghĩ đến cách bạn nâng niu những điều nhỏ bé trong đời. Liệu bạn có nhận ra thế giới bỗng dịu lại khi có một bóng hình ngự trị trong tim?\n\nMọi chuyện bắt đầu từ những vì tinh tú lấp lánh trên bầu trời đêm sâu thẳm. Chúng tỏa sáng rực rỡ chỉ để dõi theo từng hành động nhỏ của người ấy. Sắc vàng ấm áp ấy bao trùm lấy mọi không gian và làm rực rỡ cả những góc tối. Cảm giác ngưỡng mộ ban đầu nhanh chóng hóa thành những bản tình ca ngọt ngào.\n\nHọ bước vào cuộc đời nhau với tất cả sự chân thành và niềm hân hoan khó tả. Những giai điệu cất lên như lời ngợi ca dành riêng cho một người đặc biệt. Cả hai đã cùng nhau đi qua những khoảnh khắc dịu dàng và đầy ắp tiếng cười. Việc lựa chọn gắn bó với đối phương trở thành điều tuyệt vời nhất từng xảy ra.\n\nTình yêu ấy dần chuyển hóa cơ thể và tâm hồn thành những điều đẹp đẽ vô cùng. Ai đó sẵn sàng vượt qua mọi khoảng cách xa xôi để đến bên người mình trân quý. Những dòng kẻ được vạch ra không phải để ngăn cách mà để chứng minh sự cam kết. Sự hiện diện của đối phương làm cho mọi nỗ lực đều trở nên xứng đáng.\n\nSự tận tụy trong câu chuyện này vượt qua cả những giới hạn thông thường của con người. Có những thời điểm họ sẵn sàng dốc cạn tâm can để bảo vệ mối tình ấy. Ánh sáng từ những vì sao vẫn tiếp tục soi đường cho hành trình gắn kết bền chặt. Tình cảm chân thành ấy vẫn luôn rực rỡ dẫu thời gian có trôi qua.\n\nNhững đốm sáng trên cao vẫn kiên nhẫn rọi chiếu xuống thế gian đầy biến động này. Tình yêu đích thực luôn cần sự thấu hiểu và lòng can đảm để bước đi cùng nhau. Khi bạn trao đi trọn vẹn sự quan tâm, trái tim sẽ tự khắc tìm thấy hướng đi. Chân tình ấy chính là điểm tựa vững chãi nhất giữa những thăng trầm."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 402,
+        "WordsAfter": 402
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 402,
+        "WordsAfter": 402
+      }
+    ],
+    "Sha256": "b013a8d78733a2a146b1b3070494f425c6cbe60310e55f5a18bed03571aae85f",
+    "Script": "Có ai đó từng nhắc rằng ánh sáng trên cao đôi khi chỉ hướng về một người duy nhất. Khi lắng nghe giai điệu quen thuộc ấy, mình bất chợt nghĩ đến cách bạn nâng niu những điều nhỏ bé trong đời. Liệu bạn có nhận ra thế giới bỗng dịu lại khi có một bóng hình ngự trị trong tim?\n\nMọi chuyện bắt đầu từ những vì tinh tú lấp lánh trên bầu trời đêm sâu thẳm. Chúng tỏa sáng rực rỡ chỉ để dõi theo từng hành động nhỏ của người ấy. Sắc vàng ấm áp ấy bao trùm lấy mọi không gian và làm rực rỡ cả những góc tối. Cảm giác ngưỡng mộ ban đầu nhanh chóng hóa thành những bản tình ca ngọt ngào.\n\nHọ bước vào cuộc đời nhau với tất cả sự chân thành và niềm hân hoan khó tả. Những giai điệu cất lên như lời ngợi ca dành riêng cho một người đặc biệt. Cả hai đã cùng nhau đi qua những khoảnh khắc dịu dàng và đầy ắp tiếng cười. Việc lựa chọn gắn bó với đối phương trở thành điều tuyệt vời nhất từng xảy ra.\n\nTình yêu ấy dần chuyển hóa cơ thể và tâm hồn thành những điều đẹp đẽ vô cùng. Ai đó sẵn sàng vượt qua mọi khoảng cách xa xôi để đến bên người mình trân quý. Những dòng kẻ được vạch ra không phải để ngăn cách mà để chứng minh sự cam kết. Sự hiện diện của đối phương làm cho mọi nỗ lực đều trở nên xứng đáng.\n\nSự tận tụy trong câu chuyện này vượt qua cả những giới hạn thông thường của con người. Có những thời điểm họ sẵn sàng dốc cạn tâm can để bảo vệ mối tình ấy. Ánh sáng từ những vì sao vẫn tiếp tục soi đường cho hành trình gắn kết bền chặt. Tình cảm chân thành ấy vẫn luôn rực rỡ dẫu thời gian có trôi qua.\n\nNhững đốm sáng trên cao vẫn kiên nhẫn rọi chiếu xuống thế gian đầy biến động này. Tình yêu đích thực luôn cần sự thấu hiểu và lòng can đảm để bước đi cùng nhau. Khi bạn trao đi trọn vẹn sự quan tâm, trái tim sẽ tự khắc tìm thấy hướng đi. Chân tình ấy chính là điểm tựa vững chãi nhất giữa những thăng trầm."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "knW7-x7Y7RE",
+    "Title": "Sơn Tùng M-TP - Hãy Trao Cho Anh",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 401,
+    "Retries": 0,
+    "Calls": 3,
+    "PubHard": false,
+    "SoftCategories": [
+      "lyrics_4gram_copy"
+    ],
+    "RawModelOutputs": [
+      "Mười hai giờ đêm qua, mình bỗng nghe lại giai điệu quen thuộc ấy vang lên giữa căn phòng tĩnh lặng. Giây phút ấy đưa mình trở lại với ánh mắt đầu tiên lướt qua nhanh đến nghẹt thở. Liệu bạn có từng bất ngờ đánh mất lối về chỉ vì một nụ cười vô tình ngang qua?\n\nKhoảnh khắc bóng ai vụt qua nhanh chóng khiến tim đập lệch nhịp và cuốn trôi mọi suy nghĩ thông thường. Cảm giác mê say ấy giống như cơn sóng xô dập dìu đưa bạn trôi vào chốn miên man không điểm dừng. Điệu nhạc hòa quyện trong ánh mắt đôi môi làm những bối rối bỗng nhiên khẽ lên ngôi. Mọi thứ xung quanh như mờ đi để nhường chỗ cho sự rung động dâng trào trong lồng ngực.\n\nChạm nhau mang theo vô vàn cảm xúc đắm đuối vấn vương lấp kín cả không gian rộng lớn ngoài kia. Làn gió nhẹ nhàng hóa thành sắc hương mơ màng đánh thức muôn hoa cùng khoe sắc thắm. Một giây ngang qua đời đủ khiến người ta cất lời không nên sự tình trọn vẹn. Sự ấm áp trao tay ngàn sao trời lại càng làm cho tâm can thêm phần chơi vơi.\n\nBao ý thơ tương tư ngẩn ngơ lưu dấu lại nơi mê cung đẹp đến mức thẫn thờ. Từng tiếng hát ngân nga níu giữ bước chân ai dừng lại giữa dòng đời tấp nập. Sự mong chờ biến thành nguồn năng lượng mạnh mẽ thôi thúc con người ta cất lời bày tỏ. Khát khao được hòa quyện vào nhau trở thành ngọn lửa sưởi ấm mọi khoảng cách xa xôi.\n\nKhoảnh khắc chìm đắm giữa khung trời riêng giúp hai người buông bỏ hết mọi ngại ngùng ban đầu. Mắt nhắm lại và tay đan chặt vào nhau để tâm hồn cùng bay bổng về phương trời xa. Tình yêu nồng cháy không cần chờ đợi thêm bất cứ giây phút ngập ngừng nào nữa cả. Đó là lúc cảm xúc đạt đến đỉnh điểm của sự thăng hoa trọn vẹn và đẹp đẽ nhất.\n\nMỗi khi giai điệu ấy cất lên, mình lại nhận ra sự dũng cảm trong tình yêu luôn mang sức mạnh kỳ diệu. Hy vọng bạn cũng tìm thấy sự đồng điệu ngọt ngào cho những rung động chân thành trong đời."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 401,
+        "WordsAfter": 401
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 401,
+        "WordsAfter": 401
+      }
+    ],
+    "Sha256": "ba27b322f4f7c4f3267a64a62741bdcdb19813418e12634864264bc64c8cc3f8",
+    "Script": "Mười hai giờ đêm qua, mình bỗng nghe lại giai điệu quen thuộc ấy vang lên giữa căn phòng tĩnh lặng. Giây phút ấy đưa mình trở lại với ánh mắt đầu tiên lướt qua nhanh đến nghẹt thở. Liệu bạn có từng bất ngờ đánh mất lối về chỉ vì một nụ cười vô tình ngang qua?\n\nKhoảnh khắc bóng ai vụt qua nhanh chóng khiến tim đập lệch nhịp và cuốn trôi mọi suy nghĩ thông thường. Cảm giác mê say ấy giống như cơn sóng xô dập dìu đưa bạn trôi vào chốn miên man không điểm dừng. Điệu nhạc hòa quyện trong ánh mắt đôi môi làm những bối rối bỗng nhiên khẽ lên ngôi. Mọi thứ xung quanh như mờ đi để nhường chỗ cho sự rung động dâng trào trong lồng ngực.\n\nChạm nhau mang theo vô vàn cảm xúc đắm đuối vấn vương lấp kín cả không gian rộng lớn ngoài kia. Làn gió nhẹ nhàng hóa thành sắc hương mơ màng đánh thức muôn hoa cùng khoe sắc thắm. Một giây ngang qua đời đủ khiến người ta cất lời không nên sự tình trọn vẹn. Sự ấm áp trao tay ngàn sao trời lại càng làm cho tâm can thêm phần chơi vơi.\n\nBao ý thơ tương tư ngẩn ngơ lưu dấu lại nơi mê cung đẹp đến mức thẫn thờ. Từng tiếng hát ngân nga níu giữ bước chân ai dừng lại giữa dòng đời tấp nập. Sự mong chờ biến thành nguồn năng lượng mạnh mẽ thôi thúc con người ta cất lời bày tỏ. Khát khao được hòa quyện vào nhau trở thành ngọn lửa sưởi ấm mọi khoảng cách xa xôi.\n\nKhoảnh khắc chìm đắm giữa khung trời riêng giúp hai người buông bỏ hết mọi ngại ngùng ban đầu. Mắt nhắm lại và tay đan chặt vào nhau để tâm hồn cùng bay bổng về phương trời xa. Tình yêu nồng cháy không cần chờ đợi thêm bất cứ giây phút ngập ngừng nào nữa cả. Đó là lúc cảm xúc đạt đến đỉnh điểm của sự thăng hoa trọn vẹn và đẹp đẽ nhất.\n\nMỗi khi giai điệu ấy cất lên, mình lại nhận ra sự dũng cảm trong tình yêu luôn mang sức mạnh kỳ diệu. Hy vọng bạn cũng tìm thấy sự đồng điệu ngọt ngào cho những rung động chân thành trong đời."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "YCYbLEC9jNE",
+    "Title": "Vũ. - Bước Qua Mùa Cô Đơn (auto)",
+    "SourceType": "auto_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 254,
+    "Retries": 1,
+    "Calls": 3,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words",
+      "long_sentence_26_30"
+    ],
+    "RawModelOutputs": [
+      "Tiếng giọt nước nhỏ đều bên hiên nhà gợi lên cảm giác thật tĩnh lặng. Cơn mưa ngoài kia mang theo những rung động từ thuở ban đầu. Mình tự hỏi liệu bạn có khi nào vô tình giật mình trước một mùa thu cũ không.\n\nNhững hàng cây ven đường vẫn đứng đó chịu đựng bao đợt gió lạnh. Khoảnh khắc hai người gặp gỡ ngày ấy bỗng ùa về trong tâm trí. Bàn tay run rẩy nắm lấy bờ vai quen thuộc giữa không gian man mác buồn.\n\nMùa thu cứ thế trôi đi mang theo biết bao lời chưa kịp ngỏ. Câu hát dở dang vang lên như nỗi niềm chôn giấu từ lâu. Cảm giác tiếc nuối ấy cứ len lỏi qua từng nhịp thở chậm rãi.\n\nHình bóng người cũ hiện về trong những giấc mơ ngày hôm qua. Nụ hôn ngây thơ ngày nào vẫn in sâu vào tiềm thức. Lời nói thuở trước cứ âm thầm vang lên trong không gian trống trải.\n\nLòng tự dặn dò bản thân phải học cách quên đi bóng hình ấy. Nhưng sâu thẳm bên trong vẫn là nỗi nhớ mong chưa bao giờ dứt. Tình cảm trọn vẹn năm xưa vẫn giữ nguyên vẹn ở một góc nhỏ.\n\nNếu ngày nào đó vô tình lướt qua nhau giữa phố đông người. Liệu cả hai sẽ dừng lại hay chỉ lặng lẽ nhìn nhau đi qua. Mình tin rằng những chân tình trao đi chưa bao giờ là điều vô nghĩa.",
+      "Tiếng giọt nước nhỏ đều bên hiên nhà gợi lên cảm giác thật tĩnh lặng. Cơn mưa ngoài kia mang theo những rung động từ thuở ban đầu. Mình tự hỏi liệu bạn có khi nào vô tình giật mình trước một mùa thu cũ không.\n\nNhững hàng cây ven đường vẫn đứng đó chịu đựng bao đợt gió lạnh. Khoảnh khắc hai người gặp gỡ ngày ấy bỗng ùa về trong tâm trí. Bàn tay run rẩy nắm lấy bờ vai quen thuộc giữa không gian man mác buồn.\n\nMùa thu cứ thế trôi đi mang theo biết bao lời chưa kịp ngỏ. Câu hát dở dang vang lên như nỗi niềm chôn giấu từ lâu. Cảm giác tiếc nuối ấy cứ len lỏi qua từng nhịp thở chậm rãi.\n\nHình bóng người cũ hiện về trong những giấc mơ ngày hôm qua. Nụ hôn ngây thơ ngày nào vẫn in sâu vào tiềm thức. Lời nói thuở trước cứ âm thầm vang lên trong không gian trống trải.\n\nLòng tự dặn dò bản thân phải học cách quên đi bóng hình ấy. Nhưng sâu thẳm bên trong vẫn là nỗi nhớ mong chưa bao giờ dứt. Tình cảm trọn vẹn năm xưa vẫn giữ nguyên vẹn ở một góc nhỏ.\n\nNếu ngày nào đó vô tình lướt qua nhau giữa phố đông người, liệu cả hai sẽ dừng lại hay chỉ lặng lẽ nhìn nhau đi qua? Mình tin rằng những chân tình trao đi chưa bao giờ là điều vô nghĩa."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 254,
+        "WordsAfter": 254
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 254,
+        "WordsAfter": 254
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 254,
+        "WordsAfter": 254
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 254,
+        "WordsAfter": 254
+      }
+    ],
+    "Sha256": "57847887d111a3bd9844165fef1d12f7d149e42536176531e88c723836fd5d9a",
+    "Script": "Tiếng giọt nước nhỏ đều bên hiên nhà gợi lên cảm giác thật tĩnh lặng. Cơn mưa ngoài kia mang theo những rung động từ thuở ban đầu. Mình tự hỏi liệu bạn có khi nào vô tình giật mình trước một mùa thu cũ không.\n\nNhững hàng cây ven đường vẫn đứng đó chịu đựng bao đợt gió lạnh. Khoảnh khắc hai người gặp gỡ ngày ấy bỗng ùa về trong tâm trí. Bàn tay run rẩy nắm lấy bờ vai quen thuộc giữa không gian man mác buồn.\n\nMùa thu cứ thế trôi đi mang theo biết bao lời chưa kịp ngỏ. Câu hát dở dang vang lên như nỗi niềm chôn giấu từ lâu. Cảm giác tiếc nuối ấy cứ len lỏi qua từng nhịp thở chậm rãi.\n\nHình bóng người cũ hiện về trong những giấc mơ ngày hôm qua. Nụ hôn ngây thơ ngày nào vẫn in sâu vào tiềm thức. Lời nói thuở trước cứ âm thầm vang lên trong không gian trống trải.\n\nLòng tự dặn dò bản thân phải học cách quên đi bóng hình ấy. Nhưng sâu thẳm bên trong vẫn là nỗi nhớ mong chưa bao giờ dứt. Tình cảm trọn vẹn năm xưa vẫn giữ nguyên vẹn ở một góc nhỏ.\n\nNếu ngày nào đó vô tình lướt qua nhau giữa phố đông người, liệu cả hai sẽ dừng lại hay chỉ lặng lẽ nhìn nhau đi qua? Mình tin rằng những chân tình trao đi chưa bao giờ là điều vô nghĩa."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "oNIwqIeNpU4",
+    "Title": "Hoàng Thùy Linh - See Tình (auto)",
+    "SourceType": "auto_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 280,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words",
+      "internal_term_soft"
+    ],
+    "RawModelOutputs": [
+      "Mới ba giờ chiều mà góc phố nhà bên đã rộn lên một tiếng cười quen thuộc. Mình ngồi lặng bên tách trà nóng và bất giác mỉm cười theo âm thanh ấy. Liệu bạn có từng để ý cách một ánh nhìn thoáng qua đủ sức làm đảo lộn cả một ngày dài bình lặng?\n\nKhoảnh khắc đầu tiên ấy thường đến rất nhanh mà chẳng hề báo trước cho ai. Hai người vô tình chạm mặt giữa dòng đời tấp nập và nhận ra nhịp đập trái tim bỗng chốc trật đi một nhịp. Sự bối rối ngập ngừng biến thành những câu hỏi vu vơ không có lời đáp. Cả thế giới bỗng thu bé lại chỉ bằng dáng hình của người vừa bước đến.\n\nNhững câu chuyện cứ thế được kéo dài qua từng tiếng cười đùa rôm rả không ngớt. Họ muốn mang lại niềm vui cho đối phương bằng những lời nói ngây ngô và chân thành nhất. Có đôi lúc họ tự hỏi bản thân liệu mình có đang quá khờ dại hay không. Thế nhưng cảm giác ngọt ngào ấy lại là thứ duy nhất mà hai người muốn giữ lại.\n\nSự bối rối dần nhường chỗ cho những toan tính rất đáng yêu về một tương lai xa xôi. Họ tự hỏi đường tình rồi sẽ trôi dạt về đâu khi trái tim đã trót trao đi hết. Chẳng ai biết trước ngày mai ra sao nhưng sự ngập ngừng ấy lại mang một sức hút lạ kỳ. Cảm giác say đắm cứ thế lớn dần lên trong lòng mỗi người mà chẳng cần phòng bị.\n\nTình yêu đôi khi chỉ đơn giản là sự rung động bất chợt chẳng cần đến lý do to tát nào cả. Mình tin rằng những khoảnh khắc bối rối ấy luôn là ký ức đẹp đẽ nhất trong cuộc đời mỗi người."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 318,
+        "WordsAfter": 318
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 318,
+        "WordsAfter": 280
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 280,
+        "WordsAfter": 280
+      }
+    ],
+    "Sha256": "16170f0353c77f9cdd0ab4f8413ef2b9eb8ce6d313e313e140c43216fb5b54a5",
+    "Script": "Mới ba giờ chiều mà góc phố nhà bên đã rộn lên một tiếng cười quen thuộc. Mình ngồi lặng bên tách trà nóng và bất giác mỉm cười theo âm thanh ấy. Liệu bạn có từng để ý cách một ánh nhìn thoáng qua đủ sức làm đảo lộn cả một ngày dài bình lặng?\n\nKhoảnh khắc đầu tiên ấy thường đến rất nhanh mà chẳng hề báo trước cho ai. Hai người vô tình chạm mặt giữa dòng đời tấp nập và nhận ra nhịp đập trái tim bỗng chốc trật đi một nhịp. Sự bối rối ngập ngừng biến thành những câu hỏi vu vơ không có lời đáp. Cả thế giới bỗng thu bé lại chỉ bằng dáng hình của người vừa bước đến.\n\nNhững câu chuyện cứ thế được kéo dài qua từng tiếng cười đùa rôm rả không ngớt. Họ muốn mang lại niềm vui cho đối phương bằng những lời nói ngây ngô và chân thành nhất. Có đôi lúc họ tự hỏi bản thân liệu mình có đang quá khờ dại hay không. Thế nhưng cảm giác ngọt ngào ấy lại là thứ duy nhất mà hai người muốn giữ lại.\n\nChẳng ai biết trước ngày mai ra sao nhưng sự ngập ngừng ấy lại mang một sức hút lạ kỳ. Cảm giác say đắm cứ thế lớn dần lên trong lòng mỗi người mà chẳng cần phòng bị.\n\nTình yêu đôi khi chỉ đơn giản là sự rung động bất chợt chẳng cần đến lý do to tát nào cả. Mình tin rằng những khoảnh khắc bối rối ấy luôn là ký ức đẹp đẽ nhất trong cuộc đời mỗi người."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "main15",
+    "VideoId": "sJt_i0hOugA",
+    "Title": "HIEUTHUHAI - Exit Sign (auto)",
+    "SourceType": "auto_subs",
+    "OutputLanguage": "Vietnamese",
+    "FinalWords": 355,
+    "Retries": 1,
+    "Calls": 3,
+    "PubHard": false,
+    "SoftCategories": [],
+    "RawModelOutputs": [
+      "Liệu bạn có từng tự hỏi vì sao những điều từng rất quen thuộc lại có ngày hóa thành khoảng cách xa xôi? Mình vẫn thường suy ngẫm về khoảnh khắc hai người đứng ở hai đầu của một quyết định lặng thầm. Khoảng cách ấy đôi khi chẳng cần một tiếng nổ lớn để bắt đầu.\n\nHọ từng đi qua những tháng ngày gắn bó với bao dự định dở dang cho một chặng đường dài. Những bất đồng nhỏ nhặt cứ thế tích tụ theo thời gian và mài mòn sự kiên nhẫn vốn có. Sức nặng của cái tôi đôi khi lớn hơn cả mong muốn được ở lại cạnh nhau. Khi cái tôi lên tiếng thì mọi lời giải thích đều trở thành thừa thãi.\n\nRồi đến lúc một người chọn cách dừng lại và khép lại toàn bộ hành trình chung đôi ấy. Quyết định buông tay thường mang theo nhiều tiếc nuối hơn là sự nhẹ nhõm ngay tức khắc. Người ở lại đối diện với căn phòng trống và những thói quen cũ chưa kịp phai mờ. Những kỷ niệm đẹp đẽ bỗng hóa thành vết xước khó lành trong tâm trí.\n\nHọ nhìn nhau bước qua những ngã rẽ hoàn toàn trái ngược mà không thể tìm lại lối về ban đầu. Sự đổi thay diễn ra nhanh hơn dự tính của bất kỳ ai trong cuộc tình nhiều giông bão. Một người tìm thấy thế giới mới trong khi người kia vẫn loay hoay với những hoài niệm cũ. Sự im lặng chính là câu trả lời rõ ràng nhất cho một chặng đường đã kết thúc.\n\nNỗi buồn đôi khi không nằm ở việc ai đúng ai sai trong một mối quan hệ đã cũ. Đó chỉ đơn giản là duyên phận đã cạn khi những cố gắng không còn chung một nhịp đập. Mình tin rằng việc chấp nhận buông tay cũng là một cách dịu dàng để giữ lại những điều đẹp đẽ nhất. Cất giữ một người vào góc nhỏ trong tim đôi khi lại là cách trọn vẹn nhất để nói lời chia tay.",
+      "Liệu bạn có từng tự hỏi vì sao những điều từng rất quen thuộc lại có ngày hóa thành khoảng cách xa xôi? Mình vẫn thường suy ngẫm về khoảnh khắc hai người đứng ở hai đầu của một quyết định lặng thầm. Khoảng cách ấy đôi khi chẳng cần một tiếng nổ lớn để bắt đầu.\n\nHọ từng đi qua những tháng ngày gắn bó với bao dự định dở dang cho một chặng đường dài. Những bất đồng nhỏ nhặt cứ thế tích tụ theo thời gian và mài mòn sự kiên nhẫn vốn có. Sức nặng của cái tôi đôi khi lớn hơn cả mong muốn được ở lại cạnh nhau. Khi cái tôi lên tiếng thì mọi lời giải thích đều trở thành thừa thãi.\n\nRồi đến lúc một người chọn cách dừng lại và khép lại toàn bộ hành trình chung đôi ấy. Quyết định buông tay thường mang theo nhiều tiếc nuối hơn là sự nhẹ nhõm ngay tức khắc. Người ở lại phải đối diện với những thói quen cũ chưa kịp phai mờ. Những kỷ niệm đẹp đẽ bỗng hóa thành vết xước khó lành trong tâm trí.\n\nHọ nhìn nhau bước qua những ngã rẽ hoàn toàn trái ngược mà không thể tìm lại lối về ban đầu. Sự đổi thay diễn ra nhanh hơn dự tính của bất kỳ ai trong cuộc tình nhiều giông bão. Một người tìm thấy thế giới mới trong khi người kia vẫn loay hoay với những hoài niệm cũ. Sự im lặng chính là câu trả lời rõ ràng nhất cho một chặng đường đã kết thúc.\n\nNỗi buồn đôi khi không nằm ở việc ai đúng ai sai trong một mối quan hệ đã cũ. Đó chỉ đơn giản là duyên phận đã cạn khi những cố gắng không còn chung một nhịp đập. Mình tin rằng việc chấp nhận buông tay cũng là một cách dịu dàng để giữ lại những điều đẹp đẽ nhất. Cất giữ một người vào góc nhỏ trong tim đôi khi lại là cách trọn vẹn nhất để nói lời chia tay."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 358,
+        "WordsAfter": 358
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 358,
+        "WordsAfter": 358
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 355,
+        "WordsAfter": 355
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 355,
+        "WordsAfter": 355
+      }
+    ],
+    "Sha256": "cf5a5bed937e2a3cddd8e4dd5041c71a8d74848bd43afc00c8fe69911fbd2f73",
+    "Script": "Liệu bạn có từng tự hỏi vì sao những điều từng rất quen thuộc lại có ngày hóa thành khoảng cách xa xôi? Mình vẫn thường suy ngẫm về khoảnh khắc hai người đứng ở hai đầu của một quyết định lặng thầm. Khoảng cách ấy đôi khi chẳng cần một tiếng nổ lớn để bắt đầu.\n\nHọ từng đi qua những tháng ngày gắn bó với bao dự định dở dang cho một chặng đường dài. Những bất đồng nhỏ nhặt cứ thế tích tụ theo thời gian và mài mòn sự kiên nhẫn vốn có. Sức nặng của cái tôi đôi khi lớn hơn cả mong muốn được ở lại cạnh nhau. Khi cái tôi lên tiếng thì mọi lời giải thích đều trở thành thừa thãi.\n\nRồi đến lúc một người chọn cách dừng lại và khép lại toàn bộ hành trình chung đôi ấy. Quyết định buông tay thường mang theo nhiều tiếc nuối hơn là sự nhẹ nhõm ngay tức khắc. Người ở lại phải đối diện với những thói quen cũ chưa kịp phai mờ. Những kỷ niệm đẹp đẽ bỗng hóa thành vết xước khó lành trong tâm trí.\n\nHọ nhìn nhau bước qua những ngã rẽ hoàn toàn trái ngược mà không thể tìm lại lối về ban đầu. Sự đổi thay diễn ra nhanh hơn dự tính của bất kỳ ai trong cuộc tình nhiều giông bão. Một người tìm thấy thế giới mới trong khi người kia vẫn loay hoay với những hoài niệm cũ. Sự im lặng chính là câu trả lời rõ ràng nhất cho một chặng đường đã kết thúc.\n\nNỗi buồn đôi khi không nằm ở việc ai đúng ai sai trong một mối quan hệ đã cũ. Đó chỉ đơn giản là duyên phận đã cạn khi những cố gắng không còn chung một nhịp đập. Mình tin rằng việc chấp nhận buông tay cũng là một cách dịu dàng để giữ lại những điều đẹp đẽ nhất. Cất giữ một người vào góc nhỏ trong tim đôi khi lại là cách trọn vẹn nhất để nói lời chia tay."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "english3",
+    "VideoId": "yKNxeF4KMsY",
+    "Title": "Coldplay - Yellow",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "English",
+    "FinalWords": 402,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [],
+    "RawModelOutputs": [
+      "When I hear someone say that certain lights only exist for a single person, I often think about the gentle quiet of a midnight sky. Sitting here in the quiet studio tonight, I find myself drawn to the simple wonder of looking up at the stars above. When you pause to watch them burn so brightly, you realize how certain things seem created just to guide us through the dark.\n\nAt the very beginning of everything, there is a quiet admiration that catches you completely off guard. You notice how the world suddenly shifts its color when a special someone walks into your frame. Every little action they perform carries a unique kind of grace that demands your whole attention. It feels as though the entire universe decided to wear a warm golden hue just to welcome them.\n\nThen comes the moment when you decide to step forward and offer something entirely your own. Writing a melody or sharing a piece of your heart becomes the most natural thing in the world to do. You take your turn in the dance of connection without fearing where the steps might lead you. There is a quiet courage found in simply letting someone know they matter deeply to you.\n\nAs time moves forward, that gentle warmth deepens into something far more profound and undeniable. You start to see beauty in the ordinary details, even in the fragile skin and bones of the person standing before you. Every shared glance confirms what your heart has known from the very first greeting. You realize that loving someone completely changes the entire landscape of your emotional world.\n\nThat devotion eventually grows so vast that no obstacle feels too daunting to cross. You would gladly swim across deep waters or jump over any barrier just to reach their side. The lines you draw are meant to protect and honor the sacred bond you share together. Such fierce dedication proves that true affection knows no reasonable limits or hesitation.\n\nAt its peak, this kind of love reaches a point of absolute and unconditional surrender. You feel ready to give every drop of your energy just to keep their light burning bright. Looking back up at the glowing sky reminds you that such devotion is the rarest treasure we can offer. I hope you carry that golden warmth inside your heart whenever you think about the people who matter most."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 402,
+        "WordsAfter": 402
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 402,
+        "WordsAfter": 402
+      }
+    ],
+    "Sha256": "3b08e6387aa54ce5806bc040c8d804ca4f908d1a3043158d74e6f974e0defcc3",
+    "Script": "When I hear someone say that certain lights only exist for a single person, I often think about the gentle quiet of a midnight sky. Sitting here in the quiet studio tonight, I find myself drawn to the simple wonder of looking up at the stars above. When you pause to watch them burn so brightly, you realize how certain things seem created just to guide us through the dark.\n\nAt the very beginning of everything, there is a quiet admiration that catches you completely off guard. You notice how the world suddenly shifts its color when a special someone walks into your frame. Every little action they perform carries a unique kind of grace that demands your whole attention. It feels as though the entire universe decided to wear a warm golden hue just to welcome them.\n\nThen comes the moment when you decide to step forward and offer something entirely your own. Writing a melody or sharing a piece of your heart becomes the most natural thing in the world to do. You take your turn in the dance of connection without fearing where the steps might lead you. There is a quiet courage found in simply letting someone know they matter deeply to you.\n\nAs time moves forward, that gentle warmth deepens into something far more profound and undeniable. You start to see beauty in the ordinary details, even in the fragile skin and bones of the person standing before you. Every shared glance confirms what your heart has known from the very first greeting. You realize that loving someone completely changes the entire landscape of your emotional world.\n\nThat devotion eventually grows so vast that no obstacle feels too daunting to cross. You would gladly swim across deep waters or jump over any barrier just to reach their side. The lines you draw are meant to protect and honor the sacred bond you share together. Such fierce dedication proves that true affection knows no reasonable limits or hesitation.\n\nAt its peak, this kind of love reaches a point of absolute and unconditional surrender. You feel ready to give every drop of your energy just to keep their light burning bright. Looking back up at the glowing sky reminds you that such devotion is the rarest treasure we can offer. I hope you carry that golden warmth inside your heart whenever you think about the people who matter most."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "english3",
+    "VideoId": "Zzn9-ATB9aU",
+    "Title": "Hoàng Dũng - Nàng Thơ",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "English",
+    "FinalWords": 291,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words"
+    ],
+    "RawModelOutputs": [
+      "Have you ever wondered how easily a bright smile can shape a whole chapter of life? When I listen to this song, I often think about how deeply a simple glance can anchor someone. Let us sit quietly together for a moment and trace that path.\n\nThe story begins with a careless exchange of innocence and soft laughter. Someone drops a smile while the other wanders through fragile melodies. They carry letters that still hold damp ink and unspoken longing. Every page feels heavy with affection that refuses to fade away.\n\nThey love each other through distances built on quiet memories. The heart refuses to turn away when affection calls its name. Yet reality slowly settles in with an unexpected weight. They realize things cannot stay the exact way they used to be.\n\nThe singer is no longer a dreamer chasing impossible songs. The listener is no longer the muse people write about in verse. Love feels light like a passing breeze rustling through trees. Still, it leaves deep marks etched silently into the chest.\n\nThey must fold away those innocent months with gentle hands. Everything they shared is returned to the quiet flow of time. There comes a moment when parting feels like the only true answer. Letting go becomes the final way to honor what was real.\n\nThe melody whispers wishes for wide roads and open skies ahead. One person asks the traveler to keep a single truth close. Someone loved them deeply without counting any cost or limit. That devotion remains intact even as paths diverge completely.\n\nWhen I look back at these lingering notes, I feel how precious every goodbye can be. You realize that keeping a gentle wish for someone is a quiet kind of grace."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 291,
+        "WordsAfter": 291
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 291,
+        "WordsAfter": 291
+      }
+    ],
+    "Sha256": "2b97f2ee4bae0a030a85b9add6012d1b293bfe232a2fa1d462939ccf891835c9",
+    "Script": "Have you ever wondered how easily a bright smile can shape a whole chapter of life? When I listen to this song, I often think about how deeply a simple glance can anchor someone. Let us sit quietly together for a moment and trace that path.\n\nThe story begins with a careless exchange of innocence and soft laughter. Someone drops a smile while the other wanders through fragile melodies. They carry letters that still hold damp ink and unspoken longing. Every page feels heavy with affection that refuses to fade away.\n\nThey love each other through distances built on quiet memories. The heart refuses to turn away when affection calls its name. Yet reality slowly settles in with an unexpected weight. They realize things cannot stay the exact way they used to be.\n\nThe singer is no longer a dreamer chasing impossible songs. The listener is no longer the muse people write about in verse. Love feels light like a passing breeze rustling through trees. Still, it leaves deep marks etched silently into the chest.\n\nThey must fold away those innocent months with gentle hands. Everything they shared is returned to the quiet flow of time. There comes a moment when parting feels like the only true answer. Letting go becomes the final way to honor what was real.\n\nThe melody whispers wishes for wide roads and open skies ahead. One person asks the traveler to keep a single truth close. Someone loved them deeply without counting any cost or limit. That devotion remains intact even as paths diverge completely.\n\nWhen I look back at these lingering notes, I feel how precious every goodbye can be. You realize that keeping a gentle wish for someone is a quiet kind of grace."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Group": "english3",
+    "VideoId": "ddaEtFOsFeM",
+    "Title": "Đen ft. MIN - Bài Này Chill Phết",
+    "SourceType": "manual_subs",
+    "OutputLanguage": "English",
+    "FinalWords": 250,
+    "Retries": 0,
+    "Calls": 2,
+    "PubHard": false,
+    "SoftCategories": [
+      "min_words"
+    ],
+    "RawModelOutputs": [
+      "An old desk lamp casts a warm glow over my quiet room tonight. When I sit here with you, the heavy noise of the busy streets finally fades away. I often wonder how you manage the endless rush of this crowded city.\n\nLife in the metropolis demands so much from every single traveler out there. High heels pinch tired feet while harsh screens drain the light from weary eyes. Long deadlines and endless meetings leave little room to breathe or rest. Behind polite smiles, quiet fatigue settles deep into the bones of ordinary workers.\n\nYet music offers a steady lighthouse amidst stormy midnight waters. A gentle melody can lift heavy burdens right off tired shoulders. Turning down the city volume helps quiet restless thoughts in an instant. Sweet daydreams become small boats carrying weary hearts toward safe shores.\n\nBeyond demanding contracts and heavy numbers, simple joys remain entirely free. A wooden footbridge sways gracefully over rushing water far below. Steady determination keeps the wooden vessel moving forward through stormy waves. Strong ambitions and endless daydreams cannot be bought or sold away.\n\nBright afternoon sunlight paints golden streaks across busy pavement stones. Finding a quiet corner lets the wandering soul drift far away. Sometimes trading concrete towers for green hills brings profound relief. A simple rhythm and a cool drink wash daily worries clean.\n\nWhen evening shadows lengthen across the quiet neighborhood, I hope you find your own peaceful corner. A calm mind remains the truest shelter against every storm outside."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 250,
+        "WordsAfter": 250
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 250,
+        "WordsAfter": 250
+      }
+    ],
+    "Sha256": "7ba491d8b22b5513936d3fe5ef3092ac89524bb94cb665a3ccd51a08bad83e98",
+    "Script": "An old desk lamp casts a warm glow over my quiet room tonight. When I sit here with you, the heavy noise of the busy streets finally fades away. I often wonder how you manage the endless rush of this crowded city.\n\nLife in the metropolis demands so much from every single traveler out there. High heels pinch tired feet while harsh screens drain the light from weary eyes. Long deadlines and endless meetings leave little room to breathe or rest. Behind polite smiles, quiet fatigue settles deep into the bones of ordinary workers.\n\nYet music offers a steady lighthouse amidst stormy midnight waters. A gentle melody can lift heavy burdens right off tired shoulders. Turning down the city volume helps quiet restless thoughts in an instant. Sweet daydreams become small boats carrying weary hearts toward safe shores.\n\nBeyond demanding contracts and heavy numbers, simple joys remain entirely free. A wooden footbridge sways gracefully over rushing water far below. Steady determination keeps the wooden vessel moving forward through stormy waves. Strong ambitions and endless daydreams cannot be bought or sold away.\n\nBright afternoon sunlight paints golden streaks across busy pavement stones. Finding a quiet corner lets the wandering soul drift far away. Sometimes trading concrete towers for green hills brings profound relief. A simple rhythm and a cool drink wash daily worries clean.\n\nWhen evening shadows lengthen across the quiet neighborhood, I hope you find your own peaceful corner. A calm mind remains the truest shelter against every storm outside."
+  }
+]

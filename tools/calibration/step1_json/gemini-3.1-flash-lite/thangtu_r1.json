@@ -1,0 +1,61 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Hà Anh Tuấn - Tháng Tư Là Lời Nói Dối Của Em",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Lạy xa, mênh mông, da diếp, tìm, đậm sâu. MỚI SÔN có em như chờ bắt đầu. Và khân do như khệ mừng man lây từng nhành. Hoa dây, em đã bứt tới như em đã từng. Chạy cho với anh trên cánh đồng xanh. Khúc nhớ, quá cùng nắng chiều dịp sang. Để mình gần lại mãi. Nói lời thì thâm những điều thật tha đã xử trong kinh ninh. Những chẳng đường dài ngứa mình mệt nhói. Đã một lần vùng ngã á. Tháng tư coi em ở đây nhìn thôi mịn kinh. Nhưng cánh hoa phải tàn thật nhanh. Em có bày xa, em có thi xa mai. Tháng tư đôi khi thật mong mạnh. Để mình nói dân câu trân thật. Giá như tôi một lần kinh nên. Cô khái tôi thường nay hóa theo mây gió. Để lại tháng tư hữu đôi. Một suốt mất em như đã bắt đầu. Và không sao những khệ phố tình lai từng nhanh hoa dưới. Em vội xa húa theo tiền áng chiều. Để lại dấu chân giữa cánh đồng sánh. Cúc nhạc thầm lòng giữa chiều buồn mang. Tháng tư anh xa phía xa bộ nhiên dân ta. Những cánh đá phai tan thật nhanh. Giang như tôi một lần kinh em. Cô gái tôi thường nay hóa theo mây dô. Để lại tháng tư đôi hóa. Em thân mưa. Và tôi sẽ bước tiếp trên con tương mình đã cho. Và khi tôi chết sẽ miêm cười khi gặp em. Khe chào cô gái tháng tư của tôi. Nhưng khi niềm vai thàn thân nhanh. Em đã bày xa, em đã đi xa mai. Tháng tư đôi khi thật mong anh. Để mình nói ra. Cô gái tôi thương mây hóa theo mây dô. Để lại tháng tư xa mai. Để lại tháng tư. Mình anh.",
+  "uncertain": [
+    "Lạy xa",
+    "da diếp",
+    "MỚI SÔN",
+    "khân do như khệ mừng man lây từng nhành",
+    "Hoa dây",
+    "bứt tới",
+    "Khúc nhớ",
+    "quá cùng nắng chiều dịp sang",
+    "thật tha đã xử trong kinh ninh",
+    "ngứa mình mệt nhói",
+    "vùng ngã á",
+    "coi em ở đây nhìn thôi mịn kinh",
+    "thi xa mai",
+    "mong mạnh",
+    "nói dân câu trân thật",
+    "kinh nên",
+    "Cô khái",
+    "thường nay hóa theo mây gió",
+    "hữu đôi",
+    "khệ phố tình lai từng nhanh hoa dưới",
+    "húa theo tiền áng chiều",
+    "cánh đồng sánh",
+    "Cúc nhạc thầm lòng",
+    "bộ nhiên dân ta",
+    "cánh đá phai tan",
+    "Giang như tôi",
+    "kinh em",
+    "mây dô",
+    "đôi hóa",
+    "Em thân mưa",
+    "con tương mình đã cho",
+    "miêm cười",
+    "Khe chào",
+    "niềm vai thàn thân nhanh",
+    "mong anh"
+  ],
+  "main_theme": "Nỗi buồn man mác và sự tiếc nuối về một mối tình đã xa trong tháng tư.",
+  "core_message": "Tháng tư là lời nói dối, gợi nhắc về một người thương đã hóa thành mây gió.",
+  "emotion_arc": [
+    "Nhớ nhung",
+    "Tiếc nuối",
+    "Chấp nhận và buông bỏ"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Và khi tôi chết sẽ miêm cười khi gặp em",
+      "handling": "cảm xúc phụ"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Rum x Nit x Masew - Kém Duyên",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "vi",
+  "cleaned_lyrics": "Một chiều mưa trong lòng anh thấm bao nỗi sầu\nDù không đau nhưng giờ anh vẫn nhớ\nNgày em đi chưa kịp ôm cái ôm giã từ\nLệ hoen mi phận hồng nhan kém duyên\nEm đi ngang đời anh\nNhư gió mây qua trời\nĐưa đôi tay nhưng không thể với lấy\nVậy đành thôi nhìn theo người đi\nKhi đã xa mất rồi\nChỉ còn anh với những mộng mơ lặng thinh\nGiờ lòng mang theo những vấn vương\nLúc gần kề đầy nhớ thương\nKhông thể nói ra để rồi nhớ nhau\nLòng này thấu mấy phần\nUống nhầm ánh mắt say cả đời\nDù tình có ở phương trời\nBiết sẽ không chạm được đến đâu\nĐành phải mất nhau\nAnh vẫn cứ đứng đợi một mình\nDù rằng sẽ chẳng thể đến gần\nBởi vì em mong manh lắm tựa nhành hồng\nĐợi vòng tay nhưng tại sao lỡ duyên\nGiờ này em\nĐã bên ai\nTình nồng ấm ngôi nhà nhỏ xinh\nNày chỉ là mơ\nNhững giấc mơ\nTìm hạnh phúc xa vời người ơi",
+  "uncertain": [
+    "gió mấy qua trời"
+  ],
+  "main_theme": "Nỗi buồn tiếc nuối và sự kìm nén tình cảm khi lỡ duyên với người mình thương, kết thúc trong sự nhận thức phũ phàng rằng hạnh phúc đó chỉ là giấc mơ.",
+  "core_message": "Tình đơn phương và sự bất lực khi đành phải mất nhau trong kiếp lỡ duyên.",
+  "emotion_arc": [
+    "Buồn bã, tiếc nuối",
+    "Nhung nhớ, day dứt",
+    "Hụt hẫng, tỉnh mộng"
+  ],
+  "key_images": [
+    "chiều mưa",
+    "nhành hồng",
+    "ngôi nhà nhỏ xinh"
+  ],
+  "contradictions": []
+}

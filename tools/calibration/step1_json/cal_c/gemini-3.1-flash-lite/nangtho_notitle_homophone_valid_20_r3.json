@@ -1,0 +1,62 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điệu mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em thật thiệt vô bờ",
+  "uncertain": [
+    "đãnh rơi",
+    "chơ",
+    "hạt mãi",
+    "buổn",
+    "qụên",
+    "trền",
+    "thữ",
+    "Ảnh",
+    "cón",
+    "trĩu lễn",
+    "vết hặn",
+    "riệng",
+    "hộn nhiên",
+    "Trả lái",
+    "Maị",
+    "ngảy",
+    "Mõng",
+    "kỷ niểm",
+    "cất lài",
+    "Mòng",
+    "sải bước bên đợi thếnh thang",
+    "Chĩ",
+    "mốt điễu",
+    "thả thiệt vô bở",
+    "nang thơ",
+    "Ãnh",
+    "nhác sì",
+    "Nại trịu",
+    "náy",
+    "Giơ",
+    "tãn",
+    "Sếp",
+    "thãng",
+    "Trả hệt",
+    "ẻm",
+    "Ngày em đánh rơi nụ cười vào anh"
+  ],
+  "main_theme": "Sự tan vỡ của một mối tình lãng mạn và lời chúc phúc đầy nuối tiếc cho người cũ.",
+  "core_message": "Dù tình yêu tan vỡ và không còn là nàng thơ hay nhạc sĩ của nhau, người ở lại vẫn mong người ra đi được hạnh phúc.",
+  "emotion_arc": [
+    "Hoài niệm về sự khởi đầu ngây thơ",
+    "Đối diện với thực tại tan vỡ và nỗi đau",
+    "Chấp nhận buông bỏ và gửi lời chúc bình yên"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Ngày em đánh rơi nụ cười vào anh",
+      "handling": "nghi sai do nhận dạng"
+    }
+  ]
+}

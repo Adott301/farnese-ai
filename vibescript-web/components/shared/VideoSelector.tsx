@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
+import { useSession } from 'next-auth/react';
 import { 
     Video, Search, Loader2, Lock, Check, X, 
     Sparkles, Film, Clock, RefreshCw, ChevronDown, ChevronUp,
@@ -92,6 +93,8 @@ export function VideoSelector({
     voiceDuration,
 }: VideoSelectorProps) {
     const tVideo = useTranslations('VideoSelector');
+    const { data: session } = useSession();
+    const token = session?.accessToken || (session as unknown as { token?: string })?.token;
     const effectiveSelectedVideos: VideoItemDto[] = selectedVideos !== undefined
         ? selectedVideos
         : (selectedVideo ? [selectedVideo] : []);
@@ -320,7 +323,10 @@ export function VideoSelector({
             while (attempt <= MAX_RETRIES && !controller.signal.aborted) {
                 try {
                     const url = `${API_BASE}/api/video/search?query=${encodeURIComponent(queryToSearch)}&isPremium=${isPrem}`;
-                    const res = await fetch(url, { signal: controller.signal });
+                    const res = await fetch(url, {
+                        signal: controller.signal,
+                        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                    });
 
                     if (!res.ok) {
                         const status = res.status;
@@ -347,7 +353,7 @@ export function VideoSelector({
                             }
                         }
 
-                        throw new Error(errMsg || `Lỗi máy chủ (${status})`);
+                        throw new Error(errMsg || tVideo('serverError', { status }));
                     }
 
                     const data: VideoItemDto[] = await res.json();
@@ -502,7 +508,7 @@ export function VideoSelector({
                                 </span>
                             </p>
                             <p className="text-[10px] text-muted-foreground truncate">
-                                {tVideo('timelineDesc')}
+                                {tVideo('timelineDesc', { duration: `${totalTimelineDuration}s` })}
                             </p>
                         </div>
                     </div>
@@ -621,7 +627,7 @@ export function VideoSelector({
                             type="button"
                             onClick={() => triggerSearch()}
                             className="text-muted-foreground hover:text-foreground p-1 rounded-md transition"
-                            title="Làm mới danh sách"
+                            title={tVideo('refreshList')}
                         >
                             <RefreshCw className={`size-3.5 ${isLoading ? 'animate-spin' : ''}`} />
                         </button>
@@ -854,7 +860,7 @@ export function VideoSelector({
                                     <h4 className="text-xs font-semibold text-foreground flex items-center gap-2">
                                         {tVideo('timelineStripTitle')}
                                         <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-medium text-sky-300 border border-sky-500/30">
-                                            {effectiveSelectedVideos.length} {tVideo('clipCountBadge')}
+                                            {tVideo('clipCountBadge', { count: effectiveSelectedVideos.length })}
                                         </span>
                                     </h4>
                                     <p className="text-[10px] text-muted-foreground">{tVideo('timelineStripDesc')}</p>

@@ -1,0 +1,46 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "wHF3Jv6Gk2o",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Sau tất cả mình lại trở về với nhau tựa như chưa bắt đầu. Tựa như ta vừa mới quen\nSau tất cả lòng chẳng hề đối thay từng xa lìa khiến con tim bồi hồi và ta lại cần nhau hơn nữa.\nCó những lúc đôi ta giận hờn thầm trách nhau không một ai nói điều gì.\nThời gian cứ chậm lại từng giây phút sao quá dài để khiến anh nhận ra mình cần em hơn.\nTình yêu cứ thế đong đầy trong anh từng ngày. Vì quá yêu em nên không thể làm gì khác chỉ cần ta mãi luôn dành cho nhau những chân thành. Mọi khó khăn cũng chỉ là thử thách.\nVì trái tim ta luôn luôn thuộc về nhau.\nSau tất cả mình lại chung lối đi đoạn đường ta có nhau. Bàn tay nắm chặt bấy lâu\nSau tất cả mình cùng nhau sẻ chia buồn phiên không thể khiến đôi tim nhạt nhòa. Và ta lại gần nhau hơn nữa.\nGiữ chặt bàn tay mình cùng nhau đi hết bao tháng ngày.\nĐược anh ngồi đây trong bao nhung nhớ mãi đợi chờ\nLời hẹn ước khi xưa người trao cho anh vỡ tan rồi người ơi bao yêu thương giờ như cơn gió\nMùa đông vơ vơ anh khóc mãi thôi mùa đông ơi\nXin em quay bên cạnh anh đi người ơi. Anh sẽ đợi",
+  "uncertain": [
+    "đối thay",
+    "tự thánh",
+    "đôn luôn",
+    "trùng lối đi",
+    "Do tất cả",
+    "buồn phiên",
+    "nhàn nhoa",
+    "trậm",
+    "tần",
+    "thuốc về nhau",
+    "tô luôn",
+    "thư Thái",
+    "Ì trái",
+    "taô",
+    "xương người",
+    "vớ tan",
+    "mắt của bề giữa cơn mưa",
+    "mơ vơ",
+    "bên cành"
+  ],
+  "main_theme": "Hành trình hàn gắn sau những xa cách và sự tiếc nuối khi tình yêu vỡ tan ở phần cuối.",
+  "core_message": "Sau tất cả mọi thử thách, liệu ta còn có thể tìm lại nhau hay chỉ còn lại sự chờ đợi trong mùa đông.",
+  "emotion_arc": [
+    "hoài niệm",
+    "hy vọng",
+    "tổn thương",
+    "cô đơn"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Được anh ngồi đây trong bao nhung nhớ... anh khóc mãi thôi",
+      "handling": "cảm xúc phụ"
+    }
+  ]
+}

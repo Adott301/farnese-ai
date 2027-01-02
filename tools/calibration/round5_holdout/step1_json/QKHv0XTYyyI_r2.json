@@ -1,0 +1,39 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "QKHv0XTYyyI",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Cô Giao nước mắt lặng thầm nhìn nhau nghe nhói lòng, biết nói chỉ đây một câu trước khi bịt linh.\nChưa buồn nghe nào buông lơ chút ánh sáng nhạt nòa, tựa như níu kéo bước trên người đi.\nHãy cô nhắm mắt kiểm đường vượt qua cơn báo lòng, hãy cô quên nhau dù cho xa xa lời rơi.\nNãy lẽ cuộc tình trong cơn hấp hói chút mặt nhau, người hãy hôn nhau đi lần cuối.\nTha như thế, thà dành như thế, thà đừng cố níu kéo nát tàn lòng nhau chỉ hơi em.\nTha như thế, thà dành như thế, thà đừng nhấp đến nữa nhưng ngân tình đã quay phai, dẫn mơ qua rồi.\nTrên còn gì, ta biết trên còn gì, cho nhau nữa đau, dù còn tình đã tàn, thôi ta cùng đành chi tài.",
+  "uncertain": [
+    "Cô Giao nước mắt",
+    "biết nói chỉ đây một câu",
+    "trước khi bịt linh",
+    "Chưa buồn nghe nào",
+    "buông lơ chút ánh sáng nhạt nòa",
+    "tựa như níu kéo bước trên người đi",
+    "Hãy cô nhắm mắt kiểm đường",
+    "vượt qua cơn báo lòng",
+    "hãy cô quên nhau dù cho xa xa lời rơi",
+    "Nãy lẽ cuộc tình trong cơn hấp hói chút mặt nhau",
+    "Tha như thế",
+    "thà dành như thế",
+    "thà đừng cố níu kéo nát tàn lòng nhau chỉ hơi em",
+    "thà đừng nhấp đến nữa nhưng ngân tình đã quay phai",
+    "dẫn mơ qua rồi",
+    "Trên còn gì, ta biết trên còn gì",
+    "cho nhau nữa đau",
+    "dù còn tình đã tàn, thôi ta cùng đành chi tài"
+  ],
+  "main_theme": "Cuộc chia tay đầy đau đớn và nước mắt",
+  "core_message": "Chấp nhận buông tay và trao nhau nụ hôn cuối cùng khi tình yêu tan vỡ.",
+  "emotion_arc": [
+    "Đau đớn",
+    "Buông xuôi",
+    "Tuyệt vọng"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

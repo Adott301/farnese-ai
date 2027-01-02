@@ -1,0 +1,41 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Chuyến Tàu Đêm Cuối",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Đèn ga cuối hắt hiu vệt sáng vàng, hai chiếc sầu đặt lặng lẽ bên hàng ghế cũ.\nTấm vé trên tay nhắc rằng chuyến tàu đêm nay sẽ đưa mỗi đứa về một thành phố khác.\nTrả lại nhau chiếc khăn len mùa đông trước, gập gọn cả những tin nhắn từng thức trắng đêm.\nKhông ai trách móc hay giận hờn thêm nữa, chỉ là đoạn đường chung này đã hết lối đi cùng.\nNgoài kia mưa tạnh rồi, mặt đường phản chiếu ánh đèn đêm lặng yên đến lạ.\nCảm ơn vì đã từng là một phần ấm áp, nhưng giờ là lúc buông tay để cả hai được nhẹ lòng bước tiếp.\nQuay lưng bước qua cánh cửa soát vé, không ngoái lại, chỉ khẽ thở phào giữa gió đêm.",
+  "uncertain": [
+    "Đẽn gá cuồi",
+    "hắt hiu vết sạng váng",
+    "hai triếc sầu",
+    "lắng lẽ bện hạng ghế cũ",
+    "trển taý nhặc",
+    "chuyện tàu đễm naỳ",
+    "sè đửa mồi đừa",
+    "mốt thành phố khác",
+    "Trá lài nhaú triếc khẵn lẹn",
+    "tin nhẳn tưng thực trắng đệm",
+    "Không ãi chách mọc hạy dận hờn thêm nưa",
+    "chị la đoạn đường chung naỷ đá hết lối đi cùng",
+    "Ngoài kỉa",
+    "mắt đường",
+    "ví đả tửng",
+    "mốt phần ấm ạp",
+    "nhửng giớ nà lục buông tảy đê cả hai đước nhẻ lòng",
+    "bược qua canh cứa xoát vẻ",
+    "không ngoãi lại",
+    "khẽ thớ pháo"
+  ],
+  "main_theme": "Sự chia ly nhẹ nhàng và quyết định buông bỏ để mỗi người tìm lối đi riêng.",
+  "core_message": "Chấp nhận kết thúc một mối quan hệ để cả hai có thể thanh thản bước tiếp.",
+  "emotion_arc": [
+    "trầm lắng",
+    "buông bỏ",
+    "thanh thản"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

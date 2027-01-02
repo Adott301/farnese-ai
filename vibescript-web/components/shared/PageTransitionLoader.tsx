@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, Suspense } from 'react';
-import Image from 'next/image';
+import { AppLogo } from '@/components/ui/app-logo';
 import { usePathname, useSearchParams } from 'next/navigation';
 
 const PageTransitionLoaderInner: React.FC = () => {
@@ -130,14 +130,12 @@ const PageTransitionLoaderInner: React.FC = () => {
 
       {/* Cụm Logo Farnese.AI ở giữa với nhịp đập pulse */}
       <div className="relative flex flex-col items-center">
-        <div className="relative size-16 sm:size-20 rounded-2xl overflow-hidden shadow-2xl ring-2 ring-pink-500/40 p-2.5 bg-black/60 backdrop-blur-xl animate-pulse">
-          <Image
-            src="/logo.png"
+        <div className="relative size-16 sm:size-20 rounded-2xl overflow-hidden shadow-2xl ring-2 ring-pink-500/40 p-2 bg-white/90 dark:bg-black/60 backdrop-blur-xl animate-pulse">
+          <AppLogo
             alt="FARNESE.AI"
             width={80}
             height={80}
-            priority
-            className="size-full object-contain drop-shadow-[0_0_15px_rgba(236,72,153,0.5)]"
+            className="size-full drop-shadow-[0_0_15px_rgba(236,72,153,0.5)]"
           />
         </div>
 

@@ -1,0 +1,33 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "ALzPt-7pEOc",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Ừ ừ\nEm hôm nay đi làm em đi khói này đời anh\nSẽ không phải nhìn thấy em đỡ đau anh\nRất đắm chim vọng nụ cười bay là điều\nCuối cùng em còn những là cho đến khi\nMình có thể quên hết đi\nKhi em không trở thành một người bên\nKhiến anh cứ những khi em chưa thương\nQua như bên cũng chưa em từ bên dưới đã\nCó tư cách gì đến tình cảm từ một trái\nTim đơn phương nơi khác chi phí khi em\nYêu bao Tôi muốn vô cớ không bao giờ cố\nQuên nỗi thế nhưng sinh tia xưa chân tay\nTình vội đi vì yêu là cho và chấp nhận\nMất không bao giờ anh được biết hãy đi\nĐi rừng ơi người anh yêu thích à\nAnh vì em không muốn trở thành một người\nKhiến vẫn cứ tưởng nhớ khi em chỉ lời\nThôi bơi như mây cuối tháng em tự biết\nRằng mình là ai có tư cách gì đến tình\nCảm từ một trái tim đã ôm quên người\nKhác vì em em\nKhi tôi buồn vô cớ không bao giờ cố quên\nNỗi nên những gì xin hãy đừng vội yêu đã\nCho trong nhận mắt tôi không Ông giờ anh\nĐược biết hãy đừng tìm về với người ấy\nYêu hãy đi đi rừng người anh chị suy\nNghĩ em có quen vui à\nBộ phim về à\nEm yêu kinh à",
+  "uncertain": [
+    "đi khói này đời anh",
+    "đắm chim vọng nụ cười",
+    "khi em không trở thành một người bên",
+    "từ bên dưới đã",
+    "chi phí khi em",
+    "sinh tia xưa chân tay",
+    "Đi rừng ơi",
+    "khi em chỉ lời",
+    "Thôi bơi như mây cuối tháng",
+    "ông giờ anh",
+    "rừng người anh chị suy",
+    "em có quen vui à",
+    "Bộ phim về à",
+    "Em yêu kinh à"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

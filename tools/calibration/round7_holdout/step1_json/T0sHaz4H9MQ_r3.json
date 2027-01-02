@@ -1,0 +1,27 @@
+﻿{
+  "status": "ok",
+  "data_reliability": "high",
+  "reason_if_insufficient": "",
+  "language": "vi",
+  "cleaned_lyrics": "Trên phím đàn\nEm bỏ lại ngày tháng bạc màu\nEm bỏ lại nỗi nhớ ngày đầu\nEm quên một câu nói\nĐừng đi\nThêm chút đường\nLy đen dường như chẳng dịu lại\nNhư cung đàn đã hóa khờ dại\nChênh vênh một mình giữa tay ai\nVùng ký ức xưa ta còn nhau\nCòn đâu em hỡi\nNhiều lần đã cố gắng quên đi dù cho\nTình mình đã vỡ đôi\nEm tiếc nuối thêm làm chi\nCòn lại những giọt buồn trên mi\nMang những thanh âm kia cùng em đi\nGửi lại vùng ký ức ta trao về em một ngày đầy nắng\nNụ cười người mỗi lúc mây tan vào đêm\nMột ngày người ghé thăm\nNgày mai nắng như nhạt hơn\nVà ta thức dậy như đã lớn\nThôi giấc mơ trôi đi\nEm có quên đôi khi một mai\nTa lỡ hẹn\nÁnh mặt trời trên nóc tòa nhà\nQuay sang nhìn như hai người lạ\nĐưa tay chào nhau cuối sân ga",
+  "chorus_notes": "Đoạn điệp khúc bắt đầu từ 'Vùng ký ức xưa ta còn nhau' đến 'Mang những thanh âm kia cùng em đi', được lặp lại ở các phần sau của bài hát.",
+  "uncertain": [
+    "Nhiều lân"
+  ],
+  "main_theme": "Sự nuối tiếc, nỗi buồn khi tình yêu tan vỡ và hành trình trưởng thành, chấp nhận buông bỏ ký ức quá khứ để bước tiếp.",
+  "core_message": "Chấp nhận buông bỏ những ký ức và nỗi đau ngày cũ để trưởng thành sau khi tình yêu chấm dứt.",
+  "emotion_arc": [
+    "buông bỏ và nuối tiếc",
+    "đau buồn, chênh vênh",
+    "trưởng thành và bình thản chấp nhận"
+  ],
+  "narrator_perspective": "Người ở lại đang hoài niệm và đối diện với người cũ (hoặc tự nhủ với bản thân về mối tình đã qua)",
+  "key_images": [
+    "phím đàn",
+    "ly đen",
+    "sân ga",
+    "nóc tòa nhà"
+  ],
+  "contradictions": [],
+  "inspiration_angle": "Khép lại những hoài niệm và nỗi đau của ngày cũ chính là bước đệm để mỗi người thức dậy, lớn lên và bước tiếp trên con đường riêng."
+}

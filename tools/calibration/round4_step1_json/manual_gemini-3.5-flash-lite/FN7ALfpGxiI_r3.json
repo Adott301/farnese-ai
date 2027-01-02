@@ -1,0 +1,26 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Sơn Tùng M-TP - Nơi Này Có Anh",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "vi",
+  "cleaned_lyrics": "Em là ai\nTừ đâu bước đến nơi đây dịu dàng chân phương\nEm là ai\nTựa như ánh nắng ban mai ngọt ngào trong sương\nNgắm em thật lâu\nCon tim anh yếu mềm\nĐắm say từ phút đó\nTừng giây trôi yêu thêm!\nBao ngày qua\nBình minh đánh thức xua tan bộn bề nơi anh\nBao ngày qua\nNiềm thương nỗi nhớ bay theo bầu trời trong xanh\nLiếc đôi hàng mi mong manh anh thẫn thờ\nMuốn hôn nhẹ mái tóc\nBờ môi em anh mơ!!!\nCầm tay anh dựa vai anh kề bên anh nơi này có anh\nGió mang câu tình ca\nNgàn ánh sao vụt qua\\ Nhẹ ôm lấy em\nKhép đôi mi thật lâu\nNguyện mãi bên cạnh nhau\nYêu say đắm như ngày đầu!\nMùa xuân đến bình yên cho anh những giấc mơ\nHạ lưu giữ ngày mưa ngọt ngào nên thơ\nMùa thu lá vàng rơi đông sang anh nhớ em\nTình yêu bé nhỏ\nXin dành tặng riêng em!\nCòn đó tiếng nói ấy bên tai vấn vương bao ngày qua\nÁnh mắt bối rối nhớ thương bao ngày qua\nYêu em anh thẫn thờ\nCon tim bâng khuâng đâu có ngờ\nChẳng bao giờ phải mong chờ\nĐợi ai trong chiều hoàng hôn mờ\nĐắm chìm hoà vào vần thơ\nNgắm nhìn khờ dại mộng mơ\nĐừng bước vội vàng rồi làm ngơ\nLạnh lùng đó làm bộ dạng thờ ơ\nNhìn anh đi em nha\nHướng nụ cười cho riêng anh nha\nĐơn giản là yêu con tim anh lên tiếng thôi!\nUhhhhhhhh...\nNhớ thương em\nUhhhhhhhh...\nNhớ thương em lắm\nAhhhhhhh\nPhía sau chân trời\nCó ai băng qua lối về cùng em đi trên đoạn đường dài",
+  "uncertain": [],
+  "main_theme": "Tình yêu ngọt ngào, lãng mạn và sự gắn kết bền chặt qua bốn mùa xuân hạ thu đông",
+  "core_message": "Nơi nào có em là nơi đó bình yên và ngập tràn tình yêu thương",
+  "emotion_arc": [
+    "ngọt ngào",
+    "say đắm",
+    "nhung nhớ",
+    "hạnh phúc bình yên"
+  ],
+  "key_images": [
+    "ánh nắng ban mai",
+    "bầu trời trong xanh",
+    "mùa thu lá vàng rơi",
+    "ánh sao vụt qua"
+  ],
+  "contradictions": []
+}

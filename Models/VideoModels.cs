@@ -47,12 +47,26 @@ public class RenderVideoRequest
     public string? SubtitleLanguage { get; set; } = "auto";
 }
 
+public class TimelineClipDto
+{
+    public string Url { get; set; } = string.Empty;
+    public double StartSec { get; set; }
+    public double DurationSec { get; set; }
+    public double? TrimStartSec { get; set; }
+    public double? TrimEndSec { get; set; }
+}
+
 public class RenderVideoTimelineRequest
 {
     /// <summary>
-    /// Danh sách các URL video theo đúng thứ tự Timeline mong muốn.
+    /// Danh sách các URL video theo đúng thứ tự Timeline mong muốn (legacy fallback khi Clips trống).
     /// </summary>
     public List<string> VideoUrls { get; set; } = new();
+
+    /// <summary>
+    /// Danh sách clip kèm startSec, durationSec và trimStartSec/trimEndSec (Phase 5A).
+    /// </summary>
+    public List<TimelineClipDto>? Clips { get; set; }
 
     /// <summary>
     /// File âm thanh đã mix (Base64).

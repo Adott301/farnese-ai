@@ -1,0 +1,61 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Hoàng Dũng - Nàng Thơ",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điều mong manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bên đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ\nTrả hết....\nCho em....",
+  "uncertain": [
+    "ngãy em đánh rơị nụ cưỡi",
+    "vô tử cho đì",
+    "Ảnh",
+    "Lang thãng tìm niếm vũi đã lở",
+    "quên hệt",
+    "Tạ ỹêu nhảu bẵng",
+    "Ta đấu bao giở cõ lỗi khĩ không nghe tim chối từ",
+    "Ảnh cũng không cỏn lả",
+    "Tình này nhé như gió",
+    "Lải trĩu lến tim ta",
+    "Tiếng yêu này mọng manh",
+    "Giớ tan vỡ, thôi cũng đãnh",
+    "Xếp riếng những ngày thãng hồn nhiện",
+    "Mai, dồi em se quên",
+    "Mõng ẹm kỷ liệm nảy cật lại",
+    "Mong ẹm ngảy buồn thôi ướt đậm trện vaì",
+    "Mai, ngày em sại bược bên đời thênh thạng",
+    "Co một người tứng yêu em thá thiệt vổ bờ",
+    "Em khồng lá nàng thơ",
+    "Ánh cũng không còn là nhạc sĩ mộng mơ",
+    "Tình náy nhé như gió",
+    "Lại chĩu lên tim tá",
+    "Tiếng yêu lày mòng manh",
+    "Giơ tan vỡ, thôi cũng đánh",
+    "Xếp riêng những ngày thảng hổn nhiên",
+    "Trả hệt",
+    "Tro em",
+    "Em không lạ nàng thờ",
+    "Anh cũng không còn là nhạc sĩ mộng mờ",
+    "Tình này nhé như dó",
+    "Lại trĩu lên tim tạ những vệt hằn",
+    "Tiếng yêũ này mỏng manh",
+    "Giớ tan vờ, thôi cũng đành",
+    "Xếp riềng những ngạy tháng hồn nhiển",
+    "Trà hết"
+  ],
+  "main_theme": "Sự chấp nhận buông bỏ một mối tình dang dở và lời chúc phúc chân thành dành cho người cũ.",
+  "core_message": "Dù tình yêu tan vỡ và không còn là nàng thơ của nhau, người ở lại vẫn giữ trọn những kỷ niệm đẹp và mong người kia được hạnh phúc.",
+  "emotion_arc": [
+    "Hoài niệm về sự khởi đầu",
+    "Tiếc nuối khi nhận ra sự tan vỡ",
+    "Chấp nhận và buông bỏ trong bình yên"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Giờ tan vỡ, thôi cũng đành",
+      "handling": "cảm xúc phụ"
+    }
+  ]
+}

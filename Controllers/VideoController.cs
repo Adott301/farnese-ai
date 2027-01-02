@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using VibeScript.Api.Models;
 using VibeScript.Api.Services;
@@ -6,19 +7,25 @@ namespace VibeScript.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class VideoController : ControllerBase
 {
+    private const int RenderVideoCost = 20;
+
     private readonly IVideoService _videoService;
     private readonly IAdminService _adminService;
+    private readonly ICreditService _creditService;
     private readonly ILogger<VideoController> _logger;
 
     public VideoController(
         IVideoService videoService,
         IAdminService adminService,
+        ICreditService creditService,
         ILogger<VideoController> logger)
     {
         _videoService = videoService;
         _adminService = adminService;
+        _creditService = creditService;
         _logger = logger;
     }
 
@@ -73,6 +80,28 @@ public class VideoController : ControllerBase
             return BadRequest(new { message = "Cần cung cấp AudioBase64 hoặc VoiceOverBase64 để tạo âm thanh cho video." });
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, RenderVideoCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
         try
         {
             var result = await _videoService.RenderVideoAsync(request);
@@ -80,16 +109,19 @@ public class VideoController : ControllerBase
         }
         catch (ArgumentException ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogWarning(ex, "Dữ liệu render video không hợp lệ.");
             return BadRequest(new { message = ex.Message });
         }
         catch (FileNotFoundException ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Không tìm thấy file nguồn khi render video.");
             return NotFound(new { message = ex.Message });
         }
         catch (Exception ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Lỗi khi render video qua FFmpeg.");
             return StatusCode(500, new { message = $"Đã xảy ra lỗi khi xử lý render video: {ex.Message}" });
         }
@@ -107,7 +139,42 @@ public class VideoController : ControllerBase
             return BadRequest(new { message = "Dữ liệu yêu cầu render không hợp lệ." });
         }
 
-        if (request.VideoUrls == null || request.VideoUrls.Count == 0 || request.VideoUrls.All(string.IsNullOrWhiteSpace))
+        var hasClips = request.Clips != null && request.Clips.Count > 0;
+        if (hasClips)
+        {
+            foreach (var clip in request.Clips!)
+            {
+                if (clip == null || string.IsNullOrWhiteSpace(clip.Url))
+                {
+                    return BadRequest(new { message = "Mỗi clip trong Timeline phải có đường dẫn Url hợp lệ." });
+                }
+
+                if (double.IsNaN(clip.StartSec) || double.IsInfinity(clip.StartSec) || clip.StartSec < 0)
+                {
+                    return BadRequest(new { message = "StartSec của clip phải lớn hơn hoặc bằng 0." });
+                }
+
+                if (double.IsNaN(clip.DurationSec) || double.IsInfinity(clip.DurationSec) || clip.DurationSec <= 0)
+                {
+                    return BadRequest(new { message = "DurationSec của clip phải lớn hơn 0." });
+                }
+
+                if (clip.TrimStartSec.HasValue && (double.IsNaN(clip.TrimStartSec.Value) || double.IsInfinity(clip.TrimStartSec.Value) || clip.TrimStartSec.Value < 0))
+                {
+                    return BadRequest(new { message = "TrimStartSec của clip phải lớn hơn hoặc bằng 0." });
+                }
+
+                if (clip.TrimEndSec.HasValue)
+                {
+                    var effectiveTrimStart = clip.TrimStartSec ?? 0;
+                    if (double.IsNaN(clip.TrimEndSec.Value) || double.IsInfinity(clip.TrimEndSec.Value) || clip.TrimEndSec.Value <= effectiveTrimStart)
+                    {
+                        return BadRequest(new { message = "TrimEndSec của clip phải lớn hơn TrimStartSec." });
+                    }
+                }
+            }
+        }
+        else if (request.VideoUrls == null || request.VideoUrls.Count == 0 || request.VideoUrls.All(string.IsNullOrWhiteSpace))
         {
             return BadRequest(new { message = "Cần cung cấp ít nhất một đường dẫn video trong Timeline." });
         }
@@ -117,37 +184,58 @@ public class VideoController : ControllerBase
             return BadRequest(new { message = "Cần cung cấp AudioBase64 hoặc VoiceOverBase64 để tạo âm thanh cho video." });
         }
 
+        var userId = User.GetUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new { message = "Không xác thực được danh tính người dùng." });
+        }
+
+        var requestId = Request?.Headers["X-Request-Id"].FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(requestId)) requestId = Guid.NewGuid().ToString("N");
+
+        try
+        {
+            await _creditService.DeductCreditsAsync(userId.Value, RenderVideoCost, requestId);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return StatusCode(403, new { code = "INSUFFICIENT_CREDITS", message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+
         try
         {
             var result = await _videoService.RenderVideoTimelineAsync(request);
 
             // Ghi log hoạt động người dùng
-            var userId = User.GetUserId();
-            if (userId.HasValue)
+            var details = System.Text.Json.JsonSerializer.Serialize(new
             {
-                var details = System.Text.Json.JsonSerializer.Serialize(new
-                {
-                    fileName = result.FileName,
-                    videoCount = request.VideoUrls?.Count ?? 0,
-                    hasSubtitles = request.EnableSubtitles
-                });
-                _ = _adminService.LogActivityAsync(userId.Value, "render_video", details);
-            }
+                fileName = result.FileName,
+                videoCount = hasClips ? request.Clips!.Count : (request.VideoUrls?.Count ?? 0),
+                hasSubtitles = request.EnableSubtitles
+            });
+            _ = _adminService.LogActivityAsync(userId.Value, "render_video", details);
 
             return File(result.VideoBytes, result.ContentType, result.FileName);
         }
         catch (ArgumentException ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogWarning(ex, "Dữ liệu render timeline video không hợp lệ.");
             return BadRequest(new { message = ex.Message });
         }
         catch (FileNotFoundException ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Không tìm thấy file nguồn khi render timeline video.");
             return NotFound(new { message = ex.Message });
         }
         catch (Exception ex)
         {
+            await _creditService.RefundCreditsAsync(userId.Value, RenderVideoCost, requestId);
             _logger.LogError(ex, "Lỗi khi render timeline video qua FFmpeg.");
             return StatusCode(500, new { message = $"Đã xảy ra lỗi khi xử lý render timeline video: {ex.Message}" });
         }

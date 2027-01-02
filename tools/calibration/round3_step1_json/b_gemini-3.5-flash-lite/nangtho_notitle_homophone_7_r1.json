@@ -1,0 +1,38 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": null,
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "Em, ngày em đánh rơi nụ cười vào anh\nCó nghĩ sau này em sẽ chờ\nVà vô tư cho đi hết những ngây thơ\nAnh, một người hát mãi những điều mỏng manh\nLang thang tìm niềm vui đã lỡ\nChẳng buồn dặn lòng quên hết những chơ vơ\nTa yêu nhau bằng nỗi nhớ chưa khô trên những bức thư\nTa đâu bao giờ có lỗi khi không nghe tim chối từ\nChỉ tiếc rằng\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả lại…\nMai, rồi em sẽ quên ngày mình khờ dại\nMong em kỷ niệm này cất lại\nMong em ngày buồn thôi ướt đẫm trên vai\nMai, ngày em sải bước bến đời thênh thang\nChỉ cần một điều em hãy nhớ\nCó một người từng yêu em tha thiết vô bờ\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả hết....\nCho em....\nEm không là nàng thơ\nAnh cũng không còn là nhạc sĩ mộng mơ\nTình này nhẹ như gió\nLại trĩu lên tim ta những vết hằn\nTiếng yêu này mỏng manh\nGiờ tan vỡ, thôi cũng đành\nXếp riêng những ngày tháng hồn nhiên\nTrả hết...\n...cho em",
+  "uncertain": [
+    "cưởi",
+    "ngây thờ",
+    "lổi",
+    "mổng",
+    "Tịnh",
+    "cúng",
+    "riểng",
+    "ngãy",
+    "sái",
+    "thễnh",
+    "khổng",
+    "lá",
+    "lạ",
+    "nhác",
+    "nạy",
+    "vờ",
+    "thàng"
+  ],
+  "main_theme": "Sự tiếc nuối khi tình yêu qua đi, đối mặt với việc buông tay và trả lại những ký ức hồn nhiên thuở ban đầu.",
+  "core_message": "Tình yêu đã tan vỡ, khi cả hai nhận ra mình không còn là nàng thơ và nhạc sĩ mộng mơ của nhau.",
+  "emotion_arc": [
+    "hoài niệm và ngây thơ",
+    "tiếc nuối và đau lòng",
+    "chấp nhận buông tay và chúc phúc"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

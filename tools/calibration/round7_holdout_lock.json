@@ -1,0 +1,30 @@
+{
+  "lockedAtUtc": "2026-12-06T01:02:00Z",
+  "note": "Committed BEFORE running Step 1 on Round 7 holdout; formulas will NOT be modified after observing holdout results.",
+  "sha256_spec": "R7_LOCKED_V1|a:v1_1>0.30||(wh&&v1_1>0.15)|b:lwr>0.30||(wh&&lwr>0.15)|c:a||(subRatio>0.25)|d:a||(oovDet>0.10)|e:v1_1>=0.15&&lwr>=0.45|f:e_plus_boundary_recheck_max(v1_1 in [0.10,0.35] or lwr in [0.35,0.60])",
+  "candidates": {
+    "a": "v1_1 > 0.30 || (whisper && v1_1 > 0.15)",
+    "b": "lwr > 0.30 || (whisper && lwr > 0.15)",
+    "c": "a || subRatio > 0.25",
+    "d": "a || oovDet > 0.10",
+    "e": "v1_1 >= 0.15 && lwr >= 0.45",
+    "f": "e + 1 extra recheck turn when in boundary region (v1_1 in [0.10,0.35] or lwr in [0.35,0.60]), taking max"
+  },
+  "holdoutTracks": [
+    { "id": "FkOt19CUC30", "title": "Bùa Yêu - Bích Phương", "genre": "Pop/EDM", "sourceType": "manual_subs", "confidence": "high" },
+    { "id": "32sYGCOYJUM", "title": "Chạy Ngay Đi - Sơn Tùng M-TP", "genre": "Hip-hop/Trap", "sourceType": "manual_subs", "confidence": "high" },
+    { "id": "5e7e_KZINA4", "title": "Đưa Nhau Đi Trốn - Đen Vâu", "genre": "Rap", "sourceType": "manual_subs", "confidence": "high" },
+    { "id": "T0sHaz4H9MQ", "title": "Vùng Ký Ức - Chillies", "genre": "Indie/Pop-Rock", "sourceType": "manual_subs", "confidence": "high" },
+    { "id": "Llw9Q6akRo4", "title": "Lạc Trôi - Sơn Tùng M-TP", "genre": "Pop/Future Bass", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "dZ0ryALfs3Y", "title": "Gặp Nhưng Không Ở Lại - Hiền Hồ", "genre": "Ballad", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "ds_U7Ifvsx4", "title": "Ánh Nắng Của Anh - Đức Phúc", "genre": "Ballad", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "WX7dUj14Z00", "title": "Bạc Phận - Jack x K-ICM", "genre": "Folk-Pop", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "llf_L0i9OdA", "title": "Nghe Như Tình Yêu - HIEUTHUHAI", "genre": "Hip-hop/R&B", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "B2w0-cw-6Uw", "title": "Về Đâu Mái Tóc Người Thương - Quang Lê", "genre": "Bolero", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "d6E35ZuH9UU", "title": "Chuyện Của Mùa Đông - Hà Anh Tuấn", "genre": "Acoustic/Ballad", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "Jdnmk4RO9kY", "title": "Nắm Lấy Tay Anh - Tuấn Hưng", "genre": "Pop-Rock", "sourceType": "auto_subs", "confidence": "low" },
+    { "id": "ntEoGvhoVac", "title": "Mascara - Chillies", "genre": "Indie Rock", "sourceType": "whisper", "confidence": "low" },
+    { "id": "8BAdhoeabUM", "title": "Chạm Đáy Nỗi Đau - Erik", "genre": "Ballad", "sourceType": "whisper", "confidence": "low" },
+    { "id": "HsMFcQlxwKs", "title": "Hôm Nay Tôi Buồn - Phùng Khánh Linh", "genre": "Indie Pop", "sourceType": "whisper", "confidence": "low" }
+  ]
+}

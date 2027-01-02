@@ -106,11 +106,12 @@ export const FeaturesSection = () => {
             {/* Subtle top-edge highlight (Apple light-catching) */}
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent pointer-events-none" />
 
-            {/* Icon container */}
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/20 mb-4 shrink-0"
-              style={{ transition: 'background-color 240ms cubic-bezier(0.23,1,0.32,1)' }}
-            >
-              <Icon className="size-5" />
+            {/* Premium Icon container */}
+            <div className="mb-4 flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-pink-50 to-pink-100 dark:from-pink-950/60 dark:to-pink-900/40 border border-pink-200/70 dark:border-pink-500/25 ring-1 ring-pink-500/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.7),0_2px_8px_rgba(236,72,153,0.08)] dark:shadow-[inset_0_1px_1px_rgba(255,255,255,0.12),0_4px_12px_rgba(236,72,153,0.18)] transition-all duration-300 group-hover:scale-110 group-hover:from-pink-100 group-hover:to-pink-200 dark:group-hover:from-pink-900/80 dark:group-hover:to-pink-800/60 group-hover:shadow-[inset_0_1px_2px_rgba(255,255,255,0.8),0_6px_16px_rgba(236,72,153,0.2)]">
+              <Icon
+                className="size-6 text-pink-600 dark:text-pink-400 transition-transform duration-300 group-hover:rotate-6"
+                strokeWidth={2.5}
+              />
             </div>
 
             {/* Title */}

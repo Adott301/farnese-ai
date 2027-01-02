@@ -1,0 +1,31 @@
+﻿{
+  "status": "ok",
+  "data_reliability": "low",
+  "reason_if_insufficient": "",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Hôm nay tôi buồn một mình trên phố đông, nơi anh đẹp, ròi sáng long lạnh, những khương mặt lạ lỡ.\nThương trong môi tình của tôi chẳng có phối hồi lạnh này, tôi rất yêu anh sao, anh lại ra đi.\nChờ nhưng sớt mơ qua hay chờ, hình bóng ai kia theo mùa, yêu dấu nay mang nỗi sau.\nĐợi một tiếng yêu đã thân thua, mà bóng nghe sao xa lạ, như ngày hôm nay.\nVà theo tiếng yêu nơi phương trời xa, tạm biệt chuyến, xe anh đi về đâu.\nAnh có ngành mặt lại góc ánh, để nhìn em thêm lớn nữa.\nĐể đường hát hiệu góc phố mình em, buồn ơi có sao vậy quanh lòng em?\nChỉ hôm nay thôi tôi xin nhắc lại, chỉ hôm nay tôi, hôm nay tôi buồn.\nChờ theo những mước mơ, mộ quên đi những tháng năm, mình đã bên nhau nồng nàng.\nVà đây ta đã hứa bên nhau, mà giờ sao như rỗng mây mây, lòng em lua nhau.\nEm nhau, nhau.\nHôm nay thôi tôi buồn.",
+  "chorus_notes": "Các đoạn lặp nhắc lại tâm trạng buồn, chờ đợi và chia tay.",
+  "uncertain": [
+    "nơi anh đẹp, ròi sáng long lạnh, những khương mặt lạ lỡ",
+    "Thương trong môi tình của tôi chẳng có phối hồi lạnh này",
+    "Chờ nhưng sớt mơ qua hay chờ",
+    "yêu dấu nay mang nỗi sau",
+    "Đợi một tiếng yêu đã thân thua",
+    "Anh có ngành mặt lại góc ánh, để nhìn em thêm lớn nữa",
+    "Để đường hát hiệu góc phố mình em",
+    "buồn ơi có sao vậy quanh lòng em",
+    "Chờ theo những mước mơ, mộ quên đi những tháng năm",
+    "nồng nàng",
+    "như rỗng mây mây, lòng em lua nhau",
+    "Em nhau, nhau"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "narrator_perspective": "không rõ",
+  "key_images": [],
+  "contradictions": [],
+  "inspiration_angle": "không đủ dữ liệu"
+}

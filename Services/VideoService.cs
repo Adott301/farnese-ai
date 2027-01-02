@@ -288,10 +288,15 @@ public class VideoService : IVideoService
     /// </summary>
     public async Task<RenderVideoResult> RenderVideoTimelineAsync(RenderVideoTimelineRequest request)
     {
+        var orderedClips = request.Clips?
+            .Where(c => c != null && !string.IsNullOrWhiteSpace(c.Url))
+            .OrderBy(c => c.StartSec)
+            .ToList();
+        var useClipComposition = orderedClips != null && orderedClips.Count > 0;
         var validUrls = request.VideoUrls?.Where(u => !string.IsNullOrWhiteSpace(u)).ToList() ?? new List<string>();
-        if (validUrls.Count == 0)
+        if (!useClipComposition && validUrls.Count == 0)
         {
-            throw new ArgumentException("Danh sách videoUrls không được để trống.", nameof(request.VideoUrls));
+            throw new ArgumentException("Danh sách videoUrls hoặc clips không được để trống.", nameof(request.VideoUrls));
         }
 
         var tempDir = Path.Combine(Path.GetTempPath(), "VibeScript_TimelineRender", Guid.NewGuid().ToString("N"));
@@ -303,14 +308,24 @@ public class VideoService : IVideoService
 
         try
         {
-            // 1. Tải tất cả video trong timeline về thư mục tạm
+            // 1. Tải tất cả video trong timeline về thư mục tạm (tái sử dụng nếu trùng URL)
             var videoFiles = new List<string>();
-            for (int i = 0; i < validUrls.Count; i++)
+            var downloadedByUrl = new Dictionary<string, string>(StringComparer.Ordinal);
+            var urlsToDownload = useClipComposition
+                ? orderedClips!.Select(c => c.Url.Trim()).ToList()
+                : validUrls;
+
+            for (int i = 0; i < urlsToDownload.Count; i++)
             {
-                var clipPath = Path.Combine(tempDir, $"clip_{i}.mp4");
-                _logger.LogInformation("Tải video timeline clip #{Index} từ {Url}", i + 1, validUrls[i]);
-                var bytes = await _httpClient.GetByteArrayAsync(validUrls[i]);
-                await File.WriteAllBytesAsync(clipPath, bytes);
+                var url = urlsToDownload[i];
+                if (!downloadedByUrl.TryGetValue(url, out var clipPath))
+                {
+                    clipPath = Path.Combine(tempDir, $"clip_{downloadedByUrl.Count}.mp4");
+                    _logger.LogInformation("Tải video timeline clip #{Index} từ {Url}", i + 1, url);
+                    var bytes = await _httpClient.GetByteArrayAsync(url);
+                    await File.WriteAllBytesAsync(clipPath, bytes);
+                    downloadedByUrl[url] = clipPath;
+                }
                 videoFiles.Add(clipPath);
             }
 
@@ -366,7 +381,70 @@ public class VideoService : IVideoService
             // Tự động tạo phụ đề SRT nếu người dùng bật EnableSubtitles
             var srtFilePath = await TryGenerateSubtitlesAsync(tempDir, request.EnableSubtitles, request.VoiceOverBase64, tempAudioPath, request.SubtitleLanguage);
 
-            if (videoFiles.Count == 1)
+            if (useClipComposition)
+            {
+                var inv = System.Globalization.CultureInfo.InvariantCulture;
+                var timelineEnd = orderedClips!.Max(c => c.StartSec + c.DurationSec);
+                var totalDuration = audioDuration > 0 ? Math.Max(timelineEnd, audioDuration) : timelineEnd;
+                totalDuration = Math.Max(0.1, totalDuration);
+
+                var inputArgs = new List<string>();
+                var filterParts = new List<string>
+                {
+                    $"color=c=black:s=1920x1080:r=30:d={totalDuration.ToString("F3", inv)}[base]"
+                };
+
+                for (int i = 0; i < orderedClips!.Count; i++)
+                {
+                    var clip = orderedClips[i];
+                    var fileArg = isWsl ? ToWslPath(videoFiles[i]) : videoFiles[i];
+                    inputArgs.Add($"-i \"{fileArg}\"");
+
+                    var trimStart = Math.Max(0, clip.TrimStartSec ?? 0);
+                    var effectiveDuration = clip.TrimEndSec.HasValue
+                        ? Math.Min(clip.DurationSec, Math.Max(0.01, clip.TrimEndSec.Value - trimStart))
+                        : clip.DurationSec;
+                    var startSec = Math.Max(0, clip.StartSec);
+
+                    filterParts.Add(
+                        $"[{i}:v]trim=start={trimStart.ToString("F3", inv)}:duration={effectiveDuration.ToString("F3", inv)},setpts=PTS-STARTPTS+{startSec.ToString("F3", inv)}/TB,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30[v{i}]"
+                    );
+                }
+
+                var hasSubtitles = !string.IsNullOrWhiteSpace(srtFilePath);
+                var prevLabel = "base";
+                for (int i = 0; i < orderedClips.Count; i++)
+                {
+                    var clip = orderedClips[i];
+                    var trimStart = Math.Max(0, clip.TrimStartSec ?? 0);
+                    var effectiveDuration = clip.TrimEndSec.HasValue
+                        ? Math.Min(clip.DurationSec, Math.Max(0.01, clip.TrimEndSec.Value - trimStart))
+                        : clip.DurationSec;
+                    var startSec = Math.Max(0, clip.StartSec);
+                    var endSec = startSec + effectiveDuration;
+                    var nextLabel = (i == orderedClips.Count - 1)
+                        ? (hasSubtitles ? "vcomp" : "outv")
+                        : $"tmp{i}";
+
+                    filterParts.Add(
+                        $"[{prevLabel}][v{i}]overlay=0:0:enable='between(t,{startSec.ToString("F3", inv)},{endSec.ToString("F3", inv)})'[{nextLabel}]"
+                    );
+                    prevLabel = nextLabel;
+                }
+
+                if (hasSubtitles)
+                {
+                    filterParts.Add($"[vcomp]subtitles=subtitles.srt:{SubtitleStyle}[outv]");
+                }
+
+                inputArgs.Add($"-i \"{audioArg}\"");
+                var audioInputIndex = orderedClips.Count;
+                var filterComplex = string.Join(";", filterParts);
+                var composeArgs = $"-y {string.Join(" ", inputArgs)} -filter_complex \"{filterComplex}\" -map \"[outv]\" -map {audioInputIndex}:a:0 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -c:a aac -b:a 192k -t {totalDuration.ToString("F3", inv)} -movflags +faststart \"{outputArg}\"";
+                _logger.LogInformation("Render clip-based timeline qua FFmpeg ({Count} clips, total={Total:F2}s)", orderedClips.Count, totalDuration);
+                await RunProcessAsync(isWsl, "ffmpeg", composeArgs, tempDir);
+            }
+            else if (videoFiles.Count == 1)
             {
                 // Chỉ có 1 clip trong timeline: đo thời lượng clip để quyết định có loop hay không
                 var clipArg = isWsl ? ToWslPath(videoFiles[0]) : videoFiles[0];

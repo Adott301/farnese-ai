@@ -1,0 +1,34 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "jgZkrA8E5do",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "vi",
+  "cleaned_lyrics": "EM ON TOP, KHÔNG PHẢI TRENDING\nKHÔNG PHẢI YOUTUBE, KHÔNG PHẢI TRÊN ZING\nANH ON TOP, EM Ở TRÊN ANH\nBEAT TOULIVER DROP NGƯỜI TA GỌI TÊN ANH\nBIG CITY\nBIG CITY BOI\nSPACESPEAKERS IN DA HOUSE MAKE SOME M**** F**** NOISE\nTHẢ TIM ĐẦY STORY EM\nNHẮN TIN ĐẦY TRONG DM\nCÓ PHIỀN THÌ SORRY EM\nĐÓN, 10 GIỜ PM?\nYEA EM THÍCH COI SEA GAME\nHỢP ÂM ANH THÍCH LÀ CM\nXE EM THÍCH BM\nVIỆC ANH THÍCH LÀ SEE EM\nTRÓI EM BẰNG CÀ VẠT\nPENTHOUSE TRÊN ĐÀ LẠT\nNẾU MÀ NGOAN EM SẼ BỊ THƯƠNG\nNẾU MÀ HƯ EM SẼ ĐƯỢC PHẠT\nK R A ZY ABOUT U. HAY LÀ MANG THÊM FRIEND ĐI KHÔNG SAO ĐÂU\nYEA ANH KHÔNG THƯỜNG SAY YES\nVỚI EM KHÔNG THỂ SAY NO\nNHÌN ANH LOOK NÀO CŨNG FRESH\nMAKE THEM HATERS SAY WOW\nSHALL WE UP ALL NIGHT, WHAT U GONNA DO\nNGAY SÁT DJ, WHAT U GONNA DO\nTHEM BOTTLES KEEP COMING, WHAT U GONNA DO\nTHÀNH PHỐ NÀY KHÔNG NGỦ\nTELL ME WHAT U GONNA DO\nTỪ LẦU CAO CHO TỚI CUỐI NGÕ\nMANG CHẤT ĐƯỜNG PHỐ VỀ TẬN LỐI NHỎ\nĐÁY QUẦN VẪN DƯỚI GỐI OH\nRAP GAME NÀY ANH ĐẠI DIỆN KHÔNG THỂ CHỐI BỎ\nNẠC ĐƠN GIẢN, KHÔNG PHẢI CẦU KÌ\nĐỪNG HỎI ANH TÌNH YÊU MÀU GÌ\nMẤY THẰNG GHÉT ANH MUỐN SPOTLIGHT\nSORRY ANH LÀ CẦU CHÌ\nKHÔNG LÒNG VÒNG ANH NHƯ HẢI PHÒNG\nTHÍCH ANH RỒI PHẢI KHÔNG?\nKHÔNG CẦN VỘI EM NHƯ HÀ NỘI\nCẦN THÊM THỜI GIAN EM MỚI TRẢI LÒNG\nCẦN EM NHƯ ANH CẦN THƠ\nTHẬT RA ANH CHỈ MUỐN EM GẦN HƠN\nTHẬT RA ANH CHỈ MUỐN TA TƯƠNG TÁC\nANH CHƯA CÒN NGỦ, EM NÓI NGỪNG MƠ\nKHÔNG CHỊU NGỦ ANH NHƯ SÀI GÒN\nPARTY VỚI BẠN ALL NIGHT LONG\nNẾU MÀ ĐÓ LÀ THỨ EM MUỐN\nANH CÓ THỂ LÀM EM CHO EM HÀI LÒNG\nNGHIỆN THUỐC CÓ THỂ 'LÀO CAI'\nNHƯNG NGHIỆN EM KHÔNG THỂ NÀO CAI\nTRAI HƯ ANH KHÔNG CẦN PHẢI DIỄN\nNHƯNG TRAI TỐT ANH PHẢI VÀO VAI",
+  "uncertain": [
+    "ĐÁY QUẦN VẪN DƯỚI GỐI OH",
+    "TOP",
+    "TRENDING",
+    "YOUTUBE",
+    "ZING",
+    "TOULIVER DROP",
+    "PM",
+    "K R A ZY",
+    "FRIEND"
+  ],
+  "main_theme": "Tuyên ngôn phong cách sống tự tin, ngập tràn năng lượng đường phố và sự tận hưởng cuộc sống về đêm của một nghệ sĩ.",
+  "core_message": "Sự tự tin khẳng định cái tôi và sức hút cá nhân giữa không gian sôi động của thành phố không ngủ.",
+  "emotion_arc": [
+    "Tự tin",
+    "Sôi nổi",
+    "Phóng khoáng"
+  ],
+  "key_images": [
+    "CÀ VẠT",
+    "CẦU CHÌ",
+    "ĐÀ LẠT"
+  ],
+  "contradictions": []
+}

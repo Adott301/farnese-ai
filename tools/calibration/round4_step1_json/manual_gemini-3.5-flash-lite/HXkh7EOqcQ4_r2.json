@@ -1,0 +1,37 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "JustaTee x Phương Ly - Thằng Điên",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "vi",
+  "cleaned_lyrics": "Rồi tôi lại lang thang,\nTình yêu thì miên man\nNgày xanh cùng mây tung tăng tựa mình bên phím đàn\nNhìn em mình ngơ ngác\nLòng anh chợt hơi khác\nTình yêu này đến đúng lúc thấy ánh sáng vụt qua\nNụ cười tỏa hương nắng\nBình minh và mây trắng\nHình như đầu kêu tôi\n\"Ôi thôi tình yêu đến rồi!\"\nChẳng ai phải thắc mắc\nCòn tôi thì đã chắc\nNàng ơi nàng hãy đến chiếm lấy tâm hồn tôi\nMỉm cười lòng chợt bâng khuâng\nTôi chẳng biết mơ hay thật\nĐợi chờ dù ngày hay đêm\nAnh chỉ cần nghĩ cũng thấy vui\nI'm in love\nMàu nắng khuất lấp chân mây mờ xa\nI'm in love\nThành phố chỉ thấy mỗi riêng mình ta\nI'm in love\nTựa đầu bên tình yêu mới thiết tha\nChỉ crazy man fall in love\nI'm in love\nHạnh phúc chỉ hết khi anh ngừng mơ\nI'm in love\nCuộc sống vốn dĩ trôi như vần thơ\nI'm in love\nNgả lưng bên cạnh cây lá xác xơ\nMờ sương đưa tay anh ôm lấy em\nDẫu biết chỉ là mơ\n\"Crazy man fall in love\"\nJust, just, just\nChơi vơi nơi mà loài người nhìn anh phiêu\nNhư thằng điên\nỜ thì đâu ai muốn làm người bình thường khi yêu\nYêu thằng điên\nAnh đang mơ màng về bầu trời đầy trăng với sao em như cô tiên\nMình ca múa như hai con điên trên đồi thảo nguyên\nLà la lá\nHere we are...\nEm như Beyonces hát hát\nHere we are...\nAnh như Jay-Z đang rap\nRap về từng ngày nắng, về từng ngày gió, về từng ngày tháng có em\nBut i don't know who you are\nWake up, I wake up\nThu sang rồi, em thấy không\nEm đi rồi, anh cứ mong chờ\nWake up, and wake up\nTiếng vỡ tan cơn mê màng\nĐánh thức nơi thiên đàng anh mơ...\nNơi có em là yên bình, anh mãi như thằng si tình\nDù đôi chân anh đi mòn lối vẫn mãi không về nơi em...\nBỏ quên thế giới\nMặc chiếc áo mới\nNgồi chờ em tới\nMưa\nRơi.. rơi.. rơi..\n..Chỉ crazy man fall in love..",
+  "uncertain": [
+    "\uD83C\uDFBC"
+  ],
+  "main_theme": "Trạng thái say đắm, mộng mơ trong tình yêu tựa như một kẻ điên khờ dại, để rồi khi tỉnh mộng nhận ra đó chỉ là giấc mơ cô đơn và sự ngóng chờ",
+  "core_message": "Tình yêu mãnh liệt đôi khi chỉ tồn tại trong giấc mơ và sự tưởng tượng đầy si mê của một kẻ lữ hành cô đơn",
+  "emotion_arc": [
+    "Say đắm, vui tươi, bâng khuâng khi mới yêu",
+    "Thăng hoa, phiêu du và mộng mị",
+    "Hụt hẫng, tỉnh giấc, cô đơn và mong chờ"
+  ],
+  "key_images": [
+    "màu nắng",
+    "chân mây",
+    "mây trắng",
+    "cây lá xác xơ",
+    "mưa rơi"
+  ],
+  "contradictions": [
+    {
+      "part": "Mờ sương đưa tay anh ôm lấy em / Dẫu biết chỉ là mơ",
+      "handling": "cảm xúc phụ"
+    },
+    {
+      "part": "Thu sang rồi, em thấy không / Em đi rồi, anh cứ mong chờ",
+      "handling": "cảm xúc phụ"
+    }
+  ]
+}

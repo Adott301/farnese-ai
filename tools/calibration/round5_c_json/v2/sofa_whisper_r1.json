@@ -1,0 +1,96 @@
+﻿{
+  "lines": [
+    {
+      "line": 1,
+      "status": "ok"
+    },
+    {
+      "line": 2,
+      "status": "corrupted"
+    },
+    {
+      "line": 3,
+      "status": "suspect"
+    },
+    {
+      "line": 4,
+      "status": "corrupted"
+    },
+    {
+      "line": 5,
+      "status": "corrupted"
+    },
+    {
+      "line": 6,
+      "status": "corrupted"
+    },
+    {
+      "line": 7,
+      "status": "corrupted"
+    },
+    {
+      "line": 8,
+      "status": "corrupted"
+    },
+    {
+      "line": 9,
+      "status": "corrupted"
+    },
+    {
+      "line": 10,
+      "status": "suspect"
+    },
+    {
+      "line": 11,
+      "status": "corrupted"
+    },
+    {
+      "line": 12,
+      "status": "suspect"
+    },
+    {
+      "line": 13,
+      "status": "suspect"
+    },
+    {
+      "line": 14,
+      "status": "corrupted"
+    },
+    {
+      "line": 15,
+      "status": "corrupted"
+    },
+    {
+      "line": 16,
+      "status": "suspect"
+    },
+    {
+      "line": 17,
+      "status": "corrupted"
+    },
+    {
+      "line": 18,
+      "status": "corrupted"
+    },
+    {
+      "line": 19,
+      "status": "corrupted"
+    },
+    {
+      "line": 20,
+      "status": "suspect"
+    },
+    {
+      "line": 21,
+      "status": "suspect"
+    },
+    {
+      "line": 22,
+      "status": "corrupted"
+    },
+    {
+      "line": 23,
+      "status": "corrupted"
+    }
+  ]
+}

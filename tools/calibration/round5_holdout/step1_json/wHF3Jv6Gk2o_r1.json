@@ -1,0 +1,48 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "wHF3Jv6Gk2o",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Sau tất cả mình lại trở về với nhau tựa như chưa bắt đầu. Tựa như ta vừa mới quen\nSau tất cả lòng chẳng hề đối thay từng xa lìa khiến con tim bồi hồi và ta lại cần nhau hơn nữa.\nCó những lúc đôi ta giận hơn thầm trách nhau không một ai nói điều gì.\nThời gian cứ chậm lại từng giây phút sao quá dài để khiến anh nhận ra mình cần em hơn.\nTình yêu cứ thế đông đầy trong anh từng ngày. Vì quá yêu em nên không thể làm gì khác chỉ cần ta mãi luôn dành cho nhau những chân thành. Mọi khó khăn cũng chỉ là thử thách.\nVì trái tim ta luôn luôn thuộc về nhau.\nSau tất cả mình lại trùng lối đi đoạn đường ta có nhau. Bàn tay nắm chặt ấy lâu\nDo tất cả.\nMình cùng nhau sẽ chia buồn phiền không thể khiến đôi tim nhạt nhòa. Và ta lại gần nhau hơn nữa.\nCó những lúc đôi ta giận hơn thầm tránh nhau không một ai nói điều gì.\nThời gian cứ chậm lại từng giây phút sao quá dài để khiến anh nhận ra mình cần em hơn\nTình yêu cứ thế đầy trong anh từng ngày\nVì quá yêu em nên không thể làm gì cả chỉ cần ta mãi luôn dành cho nhau những chân thành mọi khó khăn cũng chỉ là thứ.\nVì trái tim ta luôn luôn thuộc về nhau\nGiữ chặt bàn tay\nMình cùng nhau đi hết bao tháng ngày.\nMọi điều gian khó ta luôn vượt qua để khiến ta nhận ra mình cần nhau hơn.\nTình yêu cứ thế lòng đầy trong anh từng ngày\nVì quá yêu em nên không thể làm gì khác chỉ cần ta mãi luôn dành cho nhau những chân thành mọi khó khăn cũng chỉ là thư thái.\nVì trái tim ta luôn luôn thuốc về nhau\nĐược anh ngồi đây trong bao nhung nhớ mãi đợi chờ\nLời hẹn ước khi sương người trao cho anh vỡ tan rồi người ơi bao yêu thương giờ như cơn gió...\nAnh khóc mãi thôi mùa đông...\nXin em quay bên cạnh anh đi người ơi. Anh sẽ đợi",
+  "uncertain": [
+    "tựa như chưa bắt đầu",
+    "đối thay từng",
+    "giận hơn",
+    "tự thánh",
+    "đôn luôn",
+    "trùng lối đi",
+    "đoạn đường ta có",
+    "Do tất cả",
+    "sẽ chia buồn phiên",
+    "nhàn nhoa",
+    "trậm lại",
+    "tuần dành",
+    "từ",
+    "thuốc về nhau",
+    "Ì trái tim taô luôn",
+    "thư thái",
+    "khi xương người",
+    "Vớ tan rồi",
+    "mắt của bề giữa cơn mưa mùa",
+    "mơ vơ",
+    "quay bên cành"
+  ],
+  "main_theme": "Tình yêu vượt qua mọi thử thách, giận hờn và khoảng cách để trở về bên nhau",
+  "core_message": "Sau tất cả những giận hờn và thử thách, trái tim vẫn luôn thuộc về nhau và cần nhau hơn",
+  "emotion_arc": [
+    "bồi hồi",
+    "trắc trở",
+    "kiên định",
+    "đau buồn"
+  ],
+  "key_images": [],
+  "contradictions": [
+    {
+      "part": "Vớ tan rồi người ơi bao yêu thương giờ như cơn gió",
+      "handling": "cảm xúc phụ"
+    }
+  ]
+}

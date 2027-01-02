@@ -3,6 +3,7 @@
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.SemanticKernel;
@@ -85,36 +86,96 @@ builder.Services.AddAuthentication(options =>
         ClockSkew = TimeSpan.Zero,
         RoleClaimType = ClaimTypes.Role
     };
+    options.Events = new JwtBearerEvents
+    {
+        OnAuthenticationFailed = ctx =>
+        {
+            var logger = ctx.HttpContext.RequestServices
+                .GetRequiredService<ILoggerFactory>()
+                .CreateLogger("JwtBearerAuth");
+            logger.LogWarning(
+                ctx.Exception,
+                "JWT authentication failed for {Method} {Path}: {ErrorType} - {ErrorMessage}",
+                ctx.Request.Method,
+                ctx.Request.Path,
+                ctx.Exception.GetType().Name,
+                ctx.Exception.Message);
+            return Task.CompletedTask;
+        }
+    };
 });
 
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
+});
 
 builder.Services.AddOpenApi();
 
 // 3. Cấu hình Semantic Kernel với Google Gemini
-var geminiApiKey = builder.Configuration["Gemini:ApiKey"]
-    ?? builder.Configuration["GoogleAI:ApiKey"]
-    ?? throw new InvalidOperationException("Thiếu Gemini API Key");
+var geminiApiKey = builder.Configuration["Gemini:ApiKey"];
+if (string.IsNullOrWhiteSpace(geminiApiKey))
+{
+    geminiApiKey = builder.Configuration["GoogleAI:ApiKey"];
+}
+if (string.IsNullOrWhiteSpace(geminiApiKey))
+{
+    throw new InvalidOperationException("Thiếu Gemini API Key. Hãy cấu hình Gemini:ApiKey hoặc GoogleAI:ApiKey trong user secrets/environment.");
+}
 var geminiModelId = builder.Configuration["Gemini:ModelId"]
-    ?? builder.Configuration["GoogleAI:ModelId"]
-    ?? "gemini-2.5-flash";
+    ?? builder.Configuration["GoogleAI:ModelId"];
+if (string.IsNullOrWhiteSpace(geminiModelId) && !builder.Environment.IsDevelopment())
+{
+    throw new InvalidOperationException(
+        "Thiếu cấu hình Gemini:ModelId (hoặc GoogleAI:ModelId). Không thể khởi động ngoài môi trường Development.");
+}
+var step1ModelId = builder.Configuration["Gemini:Step1ModelId"] ?? geminiModelId;
+var step2ModelId = builder.Configuration["Gemini:Step2ModelId"] ?? geminiModelId;
+if (string.IsNullOrWhiteSpace(geminiModelId)
+    && (string.IsNullOrWhiteSpace(step1ModelId) || string.IsNullOrWhiteSpace(step2ModelId)))
+{
+    throw new InvalidOperationException("Thiếu cấu hình Gemini:ModelId (hoặc GoogleAI:ModelId).");
+}
+geminiModelId ??= step1ModelId!;
+step1ModelId ??= geminiModelId;
+step2ModelId ??= geminiModelId;
 
-builder.Services.AddKernel()
-    .AddGoogleAIGeminiChatCompletion(
-        modelId: geminiModelId,
-        apiKey: geminiApiKey
-    );
+var geminiChatHttpClient = VibeScript.Api.Services.GeminiChatHttpClientFactory.Create(
+    LoggerFactory.Create(b => b.AddConsole()).CreateLogger("GeminiChatHttp"));
+
+var kernelBuilder = builder.Services.AddKernel();
+kernelBuilder.AddGoogleAIGeminiChatCompletion(
+    modelId: geminiModelId,
+    apiKey: geminiApiKey,
+    httpClient: geminiChatHttpClient);
+kernelBuilder.AddGoogleAIGeminiChatCompletion(
+    modelId: step1ModelId,
+    apiKey: geminiApiKey,
+    serviceId: "step1");
+kernelBuilder.AddGoogleAIGeminiChatCompletion(
+    modelId: step2ModelId,
+    apiKey: geminiApiKey,
+    serviceId: "step2");
 
 // 4. Đăng ký các Service
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<ICreditService, CreditService>();
+builder.Services.AddSingleton<IPromptService, PromptService>();
+builder.Services.AddScoped<ILyricsAnalysisService, LyricsAnalysisService>();
 builder.Services.AddScoped<IVibeScriptService, VibeScriptService>();
 builder.Services.AddScoped<IRadioScriptService, RadioScriptService>();
+builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<IChatService, ChatService>();
 builder.Services.AddHttpClient<IVoiceService, VoiceService>();
 builder.Services.AddScoped<ILyricsExtractionService, LyricsExtractionService>();
 builder.Services.AddScoped<IAudioMixingService, AudioMixingService>();
 builder.Services.AddHttpClient<IVideoService, VideoService>();
 builder.Services.AddHttpClient<ISubtitleService, SubtitleService>();
+builder.Services.AddHttpClient<IStorageService, SupabaseStorageService>();
 
 // ========================================================
 // CHỐT BUILD: KHÔNG ĐƯỢC GỌI builder.Services DƯỚI DÒNG NÀY

@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Layers, Loader2, RefreshCw, Check, ChevronRight, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 const VARIANTS_URL = 'http://127.0.0.1:5167/api/VibeScript/generate-variants';
 
@@ -15,11 +16,10 @@ interface VariantTabsProps {
     onSelectVariant: (content: string) => void;
 }
 
-const TAB_LABELS = ['Bản 1', 'Bản 2', 'Bản 3'] as const;
-
 export function VariantTabs({
     songLyrics, mood, length, style, outputLanguage, onSelectVariant,
 }: VariantTabsProps) {
+    const tEditor = useTranslations('Editor');
     const [open,      setOpen]      = useState(false);
     const [loading,   setLoading]   = useState(false);
     const [variants,  setVariants]  = useState<string[]>([]);
@@ -53,17 +53,17 @@ export function VariantTabs({
 
             if (!res.ok) {
                 const body = await res.text().catch(() => '');
-                throw new Error(body || `Lỗi server: ${res.status}`);
+                throw new Error(body || tEditor('serverError', { status: res.status }));
             }
 
             const data = await res.json() as { variants: string[] };
-            if (!data.variants?.length) throw new Error('Không nhận được variants từ server.');
+            if (!data.variants?.length) throw new Error(tEditor('noVariantsError'));
 
             setVariants(data.variants);
             setProgress(3);
             setActiveTab(0);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Không thể tạo variants.');
+            setError(err instanceof Error ? err.message : tEditor('createVariantsError'));
             setOpen(false);
         } finally {
             clearInterval(fakeProgress);
@@ -102,7 +102,7 @@ export function VariantTabs({
                         ? <Loader2 className="size-3.5 animate-spin text-primary" />
                         : <Layers   className="size-3.5" />
                     }
-                    Xem thêm biến thể (3 bản)
+                    {tEditor('moreVariantsBtn')}
                 </button>
             )}
 
@@ -112,7 +112,7 @@ export function VariantTabs({
                     <div className="flex items-center justify-between mb-4">
                         <p className="text-xs font-medium text-foreground/70 flex items-center gap-2">
                             <Loader2 className="size-3.5 animate-spin text-primary" />
-                            Đang tạo 3 phiên bản kịch bản song song…
+                            {tEditor('generatingVariants')}
                         </p>
                         <p className="font-mono text-[10px] text-primary">{progress}/3</p>
                     </div>
@@ -123,7 +123,7 @@ export function VariantTabs({
                                     progress > i ? 'bg-primary' : 'bg-muted animate-pulse'
                                 }`} />
                                 <p className="font-mono text-[9px] text-center text-muted-foreground/40 mt-1">
-                                    Bản {i + 1}
+                                    {tEditor('variantLabel', { index: i + 1 })}
                                 </p>
                             </div>
                         ))}
@@ -153,15 +153,15 @@ export function VariantTabs({
                     <div className="flex items-center justify-between px-5 py-3 border-b border-border">
                         <div className="flex items-center gap-2">
                             <Layers className="size-3.5 text-primary" />
-                            <p className="text-xs font-semibold text-foreground/80">3 Biến thể</p>
+                            <p className="text-xs font-semibold text-foreground/80">{tEditor('variantsHeader')}</p>
                             <span className="font-mono text-[10px] text-muted-foreground/50">
-                                · temperatures khác nhau
+                                {tEditor('variantsTempHint')}
                             </span>
                         </div>
                         <button
                             onClick={() => { setOpen(false); setVariants([]); }}
                             className="rounded-lg p-1 text-muted-foreground/40 hover:text-foreground hover:bg-muted transition"
-                            title="Đóng"
+                            title={tEditor('closeBtn')}
                         >
                             <X className="size-4" />
                         </button>
@@ -169,7 +169,7 @@ export function VariantTabs({
 
                     {/* Tab bar */}
                     <div className="flex border-b border-border">
-                        {TAB_LABELS.slice(0, variants.length).map((label, idx) => (
+                        {variants.map((_, idx) => (
                             <button
                                 key={idx}
                                 onClick={() => setActiveTab(idx)}
@@ -179,7 +179,7 @@ export function VariantTabs({
                                         : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                                 }`}
                             >
-                                {label}
+                                {tEditor('variantLabel', { index: idx + 1 })}
                                 {/* Preview text in inactive tabs */}
                                 {activeTab !== idx && (
                                     <p className="text-[10px] text-muted-foreground/40 font-normal truncate mt-0.5 max-w-[120px] mx-auto">
@@ -201,7 +201,7 @@ export function VariantTabs({
                         {/* Pick action */}
                         <div className="flex items-center justify-between mt-4">
                             <p className="text-[11px] text-muted-foreground/50">
-                                Chọn bản này để chỉnh sửa trong editor
+                                {tEditor('pickVariantHint')}
                             </p>
                             <button
                                 onClick={handlePick}
@@ -210,7 +210,7 @@ export function VariantTabs({
                                     hover:bg-primary/25 hover:border-primary/50 transition"
                             >
                                 <Check className="size-3.5" />
-                                Dùng bản này
+                                {tEditor('useThisVariantBtn')}
                                 <ChevronRight className="size-3.5" />
                             </button>
                         </div>
@@ -221,7 +221,7 @@ export function VariantTabs({
                             className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground/50
                                 hover:text-muted-foreground transition"
                         >
-                            <RefreshCw className="size-3" /> Tạo lại 3 bản mới
+                            <RefreshCw className="size-3" /> {tEditor('regenerateVariantsBtn')}
                         </button>
                     </div>
                 </div>

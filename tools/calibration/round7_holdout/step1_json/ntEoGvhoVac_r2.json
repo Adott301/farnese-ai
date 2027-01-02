@@ -1,0 +1,28 @@
+﻿{
+  "status": "ok",
+  "data_reliability": "low",
+  "reason_if_insufficient": "",
+  "language": "vi",
+  "cleaned_lyrics": "Câu tạm biệt em nói trên môi, anh biết đây là đêm cuối bên nhau mà thôi, nhìn lại từng khoánh khắc từng tồn tại, ta từng khở dại.\nMắt em nhòa đi, mascara, em chắc anh không đi đến, nơi ngõi là nhà, dù vạn ngày không chẳng để lại gì, tim mình tâm tìm.\nMình còn lại gì ngoài cô cội hai giờ đêm, mình còn lại gì ngoài ngày dù như dài thêm, nụ cười mà ta vô tình bó lại, trên môi em sớm mai giờ xa qua.\nMình còn lại gì ngoài ngàn lại yêu đã chào, mình còn lại gì ngoài tình đã phai từ hôm nào, lại một nghề trôi đi về mai ngàn, em đi cùng đêm tàn, ngòa sương khói.",
+  "chorus_notes": "Các đoạn lặp về 'Mình còn lại gì ngoài...' được gộp lại",
+  "uncertain": [
+    "từng khoánh khắc",
+    "từng khở dại",
+    "em chắc anh không đi đến, nơi ngõi là nhà",
+    "dù vạn ngày không chẳng để lại gì, tim mình tâm tìm",
+    "cô cội hai giờ đêm",
+    "vô tình bó lại",
+    "ngàn lại yêu đã chào",
+    "lại một nghề trôi đi về mai ngàn",
+    "ngòa sương khói"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "narrator_perspective": "không rõ",
+  "key_images": [],
+  "contradictions": [],
+  "inspiration_angle": "không đủ dữ liệu"
+}

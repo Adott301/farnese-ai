@@ -1,0 +1,176 @@
+﻿{
+  "lines": [
+    {
+      "line": 1,
+      "status": "suspect"
+    },
+    {
+      "line": 2,
+      "status": "suspect"
+    },
+    {
+      "line": 3,
+      "status": "suspect"
+    },
+    {
+      "line": 4,
+      "status": "suspect"
+    },
+    {
+      "line": 5,
+      "status": "corrupted"
+    },
+    {
+      "line": 6,
+      "status": "ok"
+    },
+    {
+      "line": 7,
+      "status": "suspect"
+    },
+    {
+      "line": 8,
+      "status": "ok"
+    },
+    {
+      "line": 9,
+      "status": "suspect"
+    },
+    {
+      "line": 10,
+      "status": "corrupted"
+    },
+    {
+      "line": 11,
+      "status": "suspect"
+    },
+    {
+      "line": 12,
+      "status": "suspect"
+    },
+    {
+      "line": 13,
+      "status": "ok"
+    },
+    {
+      "line": 14,
+      "status": "suspect"
+    },
+    {
+      "line": 15,
+      "status": "ok"
+    },
+    {
+      "line": 16,
+      "status": "suspect"
+    },
+    {
+      "line": 17,
+      "status": "suspect"
+    },
+    {
+      "line": 18,
+      "status": "ok"
+    },
+    {
+      "line": 19,
+      "status": "ok"
+    },
+    {
+      "line": 20,
+      "status": "suspect"
+    },
+    {
+      "line": 21,
+      "status": "suspect"
+    },
+    {
+      "line": 22,
+      "status": "suspect"
+    },
+    {
+      "line": 23,
+      "status": "ok"
+    },
+    {
+      "line": 24,
+      "status": "corrupted"
+    },
+    {
+      "line": 25,
+      "status": "corrupted"
+    },
+    {
+      "line": 26,
+      "status": "suspect"
+    },
+    {
+      "line": 27,
+      "status": "ok"
+    },
+    {
+      "line": 28,
+      "status": "ok"
+    },
+    {
+      "line": 29,
+      "status": "ok"
+    },
+    {
+      "line": 30,
+      "status": "ok"
+    },
+    {
+      "line": 31,
+      "status": "suspect"
+    },
+    {
+      "line": 32,
+      "status": "corrupted"
+    },
+    {
+      "line": 33,
+      "status": "corrupted"
+    },
+    {
+      "line": 34,
+      "status": "ok"
+    },
+    {
+      "line": 35,
+      "status": "suspect"
+    },
+    {
+      "line": 36,
+      "status": "ok"
+    },
+    {
+      "line": 37,
+      "status": "suspect"
+    },
+    {
+      "line": 38,
+      "status": "suspect"
+    },
+    {
+      "line": 39,
+      "status": "ok"
+    },
+    {
+      "line": 40,
+      "status": "ok"
+    },
+    {
+      "line": 41,
+      "status": "suspect"
+    },
+    {
+      "line": 42,
+      "status": "ok"
+    },
+    {
+      "line": 43,
+      "status": "suspect"
+    }
+  ]
+}

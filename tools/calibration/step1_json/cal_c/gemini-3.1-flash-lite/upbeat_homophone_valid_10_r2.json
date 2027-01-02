@@ -1,0 +1,32 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Nắng Sớm Phố Quen",
+  "source_type": "whisper",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Sãng thức dấc nẵng tràn qủa ô cửa nhỏ, tiếng chim ríu rít gọi ngày mới tinh khôi.\nXỏ đôi giày vải bước ra phố quen, ly cà phê thơm lừng góc đường đầy tiếng cười.\nBạn bè hẹn nhau đạp xe giọc bờ hồ lộng gió, kể nhau nghe những dữ định rực rỡ tuổi hai mươi.\nChẳng có nỗi buộn nào kíp ghé ngang quà khi lòng mình rộng mở đón ánh bình minh.\nTừng vòng quay bánh xe đưa ta đi qua bao con đường rợp bóng cây xành mát.\nCứ hát vang lên khúc ca yêu đời, nâng ly chúc nhau một ngày thật nhiều niềm vụi và năng lượng.\nDù phố xá đông vui hay tấp nập, chí cần mỉm cười là thấy cuộc đời đáng yêu biết bao nhiêu.\nHãy giữ ngón lửa nhiết huyết rực cháy trong tim và bước tiếp thất rạng rỡ hôm nay nhé.",
+  "uncertain": [
+    "Sãng thức dấc",
+    "nẵng tràn qủa",
+    "giọc bờ hồ",
+    "dữ định",
+    "nỗi buộn",
+    "kíp ghé ngang quà",
+    "cây xành mát",
+    "niềm vụi",
+    "chí cần",
+    "ngón lửa nhiết huyết",
+    "bước tiếp thất rạng rỡ"
+  ],
+  "main_theme": "Sự lạc quan và năng lượng tích cực của một ngày mới tại phố quen",
+  "core_message": "Giữ tinh thần lạc quan và nhiệt huyết để tận hưởng vẻ đẹp của cuộc sống mỗi ngày.",
+  "emotion_arc": [
+    "hào hứng",
+    "vui vẻ",
+    "tích cực"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

@@ -38,6 +38,9 @@ export default function OnboardingInfoPage() {
     const [isAdult, setIsAdult] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const isFormComplete = Boolean(
+        fullName.trim() && preferredLanguage && referralSource && isAdult
+    );
 
     // Điền sẵn tên từ session nếu có
     useEffect(() => {
@@ -48,7 +51,18 @@ export default function OnboardingInfoPage() {
 
     const handleSaveInfo = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isAdult) return;
+        if (!fullName.trim() || !preferredLanguage || !referralSource || !isAdult) {
+            setError(
+                !fullName.trim()
+                    ? 'Vui lòng nhập tên của bạn.'
+                    : !preferredLanguage
+                    ? 'Vui lòng chọn ngôn ngữ.'
+                    : !referralSource
+                    ? 'Vui lòng chọn nguồn bạn biết đến FARNESE.AI.'
+                    : 'Vui lòng xác nhận bạn đã đủ 18 tuổi.'
+            );
+            return;
+        }
 
         setIsLoading(true);
         setError(null);
@@ -134,7 +148,7 @@ export default function OnboardingInfoPage() {
                         <input
                             type="text"
                             value={fullName}
-                            onChange={(e) => setFullName(e.target.value)}
+                            onChange={(e) => { setFullName(e.target.value); setError(null); }}
                             placeholder="Nhập họ và tên hoặc nghệ danh..."
                             className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground/60 focus:border-accent focus:ring-2 focus:ring-accent/20"
                         />
@@ -148,7 +162,7 @@ export default function OnboardingInfoPage() {
                         </label>
                         <select
                             value={preferredLanguage}
-                            onChange={(e) => setPreferredLanguage(e.target.value)}
+                            onChange={(e) => { setPreferredLanguage(e.target.value); setError(null); }}
                             className="w-full rounded-xl border border-input bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-accent focus:ring-2 focus:ring-accent/20"
                         >
                             {LANGUAGES.map((lang) => (
@@ -172,7 +186,7 @@ export default function OnboardingInfoPage() {
                                     <button
                                         key={source.id}
                                         type="button"
-                                        onClick={() => setReferralSource(source.id)}
+                                        onClick={() => { setReferralSource(source.id); setError(null); }}
                                         className={`flex items-center justify-between gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition-all ${
                                             isSelected
                                                 ? 'border-accent bg-accent/15 text-accent shadow-xs ring-1 ring-accent/30 font-semibold'
@@ -200,18 +214,23 @@ export default function OnboardingInfoPage() {
                         <input
                             type="checkbox"
                             checked={isAdult}
-                            onChange={(e) => setIsAdult(e.target.checked)}
+                            onChange={(e) => { setIsAdult(e.target.checked); setError(null); }}
                             className="mt-0.5 size-4 rounded-md border-border text-accent focus:ring-accent/20 accent-accent"
                         />
                         <span className="text-xs sm:text-sm text-foreground font-medium leading-snug">
                             Tôi xác nhận mình từ đủ 18 tuổi trở lên để sử dụng dịch vụ của FARNESE.AI.
                         </span>
                     </label>
+                    {fullName.trim() && preferredLanguage && referralSource && !isAdult && (
+                        <p className="-mt-3 text-xs text-destructive" role="status">
+                            Vui lòng xác nhận đủ 18 tuổi để tiếp tục.
+                        </p>
+                    )}
 
                     {/* Action Button: Tiếp theo */}
                     <button
                         type="submit"
-                        disabled={!isAdult || isLoading}
+                        disabled={!isFormComplete || isLoading}
                         className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-accent via-primary to-accent py-3.5 px-6 text-sm font-bold text-primary-foreground shadow-[0_0_20px_var(--glow)] transition-all hover:scale-[1.01] hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:scale-100 disabled:hover:brightness-100"
                     >
                         {isLoading ? (

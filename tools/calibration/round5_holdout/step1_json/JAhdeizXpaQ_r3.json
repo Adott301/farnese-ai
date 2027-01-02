@@ -1,0 +1,26 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "JAhdeizXpaQ",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "Tiếng Việt",
+  "cleaned_lyrics": "\uD83C\uDF38 Tiếng sáo ai lửng lơ \uD83C\uDF38\n\uD83C\uDF38 Đêm nay ai mơ \uD83C\uDF38\n\uD83C\uDF38 Mơ giấc mơ giữa đời \uD83C\uDF38\nĐể Mị nói cho mà nghe\nTâm hồn này chẳng để lặng lẽ\nThương cha xót mẹ\nThôi thì mặc phận đời mình chơi vơi\nĐể Mị nói cho mà nghe\nTết năm nay Mị vẫn còn trẻ\nXuân đương tới rồi\nNên Mị cũng muốn đi chơi\nNày là mình đi theo giấc mơ sớm mai gọi mời\nNơi vòng tay ấm êm chẳng rời\nHoa ban trắng nở đầy con bản nọ\nHương sắc còn chưa phai\nĐời mình đâu có mấy vui cớ sao lại buồn\nBiết ngày mai trắng đen hay tròn vuông\nEm không bắt quả pao rơi rồi\nTiếc không một đời đơn côi\nĐể Mị nói cho mà nghe\nĐời mình còn trẻ\nMị còn trẻ Mị còn muốn đi chơi\nThanh xuân sao lại phải nghỉ ngơi\nHoa ban trắng trên nương chớm nở\nĐẹp như tâm hồn em còn ngây thơ\nEm làm gì đã có người yêu\nEm còn đang sợ ế đây này\nVậy tại sao quả pao không nằm trên tay\nĐể bao trai làng chìm đắm trong mê say\nMùa xuân này, Mị muốn xúng xính trong váy hoa\nKhông đi làm sao biết ngoài kia một mai là sương hay nắng toả\nCơ hội này Mị sẽ nắm lấy, Mị chẳng cần một ai dắt tay\nVà hết hôm nay, Mị sẽ chuồn khỏi nơi đây!",
+  "uncertain": [
+    "\uD83C\uDF38"
+  ],
+  "main_theme": "Khát vọng tự do, chủ động nắm bắt niềm vui và tuổi trẻ của cô gái trong khung cảnh mùa xuân bản làng.",
+  "core_message": "Đời còn trẻ và mùa xuân đang tới, hãy chủ động bước ra ngoài để tận hưởng cuộc sống thay vì bó buộc bản thân trong nỗi buồn.",
+  "emotion_arc": [
+    "mộng mơ, lửng lơ",
+    "quyết liệt, tự tin",
+    "tươi vui, hào hứng"
+  ],
+  "key_images": [
+    "Hoa ban trắng",
+    "quả pao",
+    "váy hoa"
+  ],
+  "contradictions": []
+}

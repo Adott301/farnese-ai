@@ -1,0 +1,24 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "QQrnrBq9yYg",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "vi",
+  "cleaned_lyrics": "Giờ người đang bước bên ai không phải\nAi. Giờ người đang xây bên ai không phải\nAi. Chắc do anh vô tâm hay tim em đã\nPhai phôi nhạt nhòa.\nGiờ người bên ai anh mong em sẽ vui.\nGiờ người bên ai anh mong em bình yên.\nĐể em thôi bận lòng, anh sẽ xa đi vì em.\nKhép kín ký ức ấy vào tim. Anh khép kín\nNhững nỗi nhớ đong đầy. Để ngày dài cho\nEm mãi, anh sẽ thôi không u sầu.\nCho anh thôi không nghĩ về em và cho anh\nThôi thao thức đêm dài. Giờ còn ai kề\nBên, còn ai đêm thâu nồng say.\nLời của ai ta đã cùng nhau. Kề vai bên\nHiên trao chiếc hôn đầu. Sao giờ xa xôi\nQuá, hai đứa hai nơi phương trời.\nAnh hoang mang nơi đáy vực sâu. Từ khi\nEm xa anh mang nỗi đau. Muộn màng nhưng\nAnh biết em đã thôi không còn yêu.\nCho anh thôi không nghĩ về em. Và cho\nAnh thôi ngóng trông đêm dài. Mặc thương\nTiếc hoài, mãi nhớ đôi vai mai mơ bên\nAi.\nLời của ấy ta đã cùng nhau. Kề vai bên\nHiên trao chiếc hôn đầu. Sao giờ xa xôi\nQuá, hai đứa hai nơi phương trời.\nAnh hoang mang nơi đáy vực sâu. Khi em\nXa anh mang nỗi đau. Không, không còn\nBên em nữa.\nGiờ người đang bước bên ai không phải\nAnh. Giờ người đang xây bên ai không\nPhải anh. Chắc do anh vô tâm hay tình em\nĐã phải phôi nhạt nhòa.",
+  "uncertain": [
+    "không phải Ai",
+    "Lời của ấy"
+  ],
+  "main_theme": "Sự chia tay, cảm giác hụt hẫng khi người yêu bước đi với người khác và nỗi đau ở lại",
+  "core_message": "Chấp nhận buông tay, chúc người ra đi bình yên dù lòng còn nhiều vương vấn và đớn đau.",
+  "emotion_arc": [
+    "Buồn bã",
+    "Hụt hẫng",
+    "Đau khổ",
+    "Chấp nhận buông tay"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

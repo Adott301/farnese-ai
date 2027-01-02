@@ -5,6 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { AppLogo } from '@/components/ui/app-logo';
 import { User, Mail, Lock, UserPlus, Loader2, AlertCircle, WandSparkles } from 'lucide-react';
 
 function GoogleIcon() {
@@ -122,13 +123,11 @@ export default function RegisterPage() {
                 {/* Brand header */}
                 <div className="text-center space-y-2.5">
                     <Link href={`/${locale}`} className="inline-flex items-center gap-2 group mx-auto focus:outline-none">
-                        <Image
-                            src="/logo.png"
+                        <AppLogo
                             alt="FARNESE.AI Logo"
                             width={44}
                             height={44}
-                            priority
-                            className="size-11 rounded-2xl object-cover shadow-md ring-1 ring-border/50 group-hover:scale-105 transition-transform"
+                            className="size-11 shadow-md ring-1 ring-border/50 group-hover:scale-105 transition-transform"
                         />
                     </Link>
                     <h1 className="text-[clamp(1.25rem,2.5vw+0.5rem,1.75rem)] font-bold tracking-tight text-foreground font-mono">

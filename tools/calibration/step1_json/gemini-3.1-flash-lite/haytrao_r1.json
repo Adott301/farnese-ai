@@ -1,0 +1,26 @@
+﻿{
+  "model": "gemini-3.1-flash-lite",
+  "title": "Sơn Tùng M-TP - Hãy Trao Cho Anh",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "Vietnamese, English",
+  "cleaned_lyrics": "Bóng ai đó nhẹ nhàng vụt qua nơi đây\nQuyến rũ ngây ngất loạn nhịp làm tim mê say\nCuốn lấy áng mây theo cơn sóng xô dập dìu\nNụ cười ngọt ngào cho ta tan vào phút giây miên man quên hết con đường về eh\nChẳng thể tìm thấy lối về ehhhhh\nĐiệu nhạc hoà quyện trong ánh mắt đôi môi\nDẫn lối những bối rối rung động khẽ lên ngôi\nChạm nhau mang vô vàn\nĐắm đuối vấn vương dâng tràn\nLấp kín chốn nhân gian\nLàn Gió hoá sắc hương mơ màng\nMột giây ngang qua đời\nCất tiếng nói không nên lời\nẤm áp đến trao tay ngàn sao trời lòng càng thêm chơi vơi\nDịu êm không gian bừng Sáng đánh thức muôn hoa mừng\nQuấn quít hát ngân nga từng Chút níu bước chân em dừng\nBao ý thơ tương tư ngẩn ngơ\nLưu dấu nơi mê cung đẹp Thẫn thờ\nHãy trao cho anh\nHãy trao cho anh thứ anh đang mong chờ\nHãy trao cho anh\nHãy mau làm điều ta muốn vào khoảnh khắc này đê\nHãy trao cho anh\nHãy trao anh trao cho anh đi những yêu thương nồng cháy\nTrao anh ái ân nguyên vẹn đong đầy\nLooking at my Gucci is about that time\nWe can smoke a blunt and pop a bottle of wine\nNow get yourself together and be ready by nine\nCuz we gon’ do some things that will shatter your spine\nCome one, undone, Snoop Dogg, Son Tung\nLong Beach is the city that I come from\nSo if you want some, get some\nBetter enough take some, take some\nEm cho ta ngắm thiên đàng vội vàng qua chốc lát\nNhư thanh âm chứa bao lời gọi mời trong khúc hát\nLiêu xiêu ta xuyến xao rạo rực khát khao trông mong\nDịu dàng lại gần nhau hơn dang tay ôm em vào lòng\nTrao đi trao hết đi đừng ngập ngừng che dấu nữa\nQuên đi quên hết đi ngại ngùng lại gần thêm chút nữa\nChìm đắm giữa khung trời riêng hai ta như dần hoà quyện mắt nhắm mắt tay đan tay hồn lạc về miền trăng sao",
+  "uncertain": [],
+  "main_theme": "Sự choáng ngợp và khao khát mãnh liệt trong tình yêu khi gặp gỡ một người đầy cuốn hút.",
+  "core_message": "Hãy sống trọn vẹn và trao đi những cảm xúc nồng cháy nhất trong khoảnh khắc hiện tại.",
+  "emotion_arc": [
+    "hứng khởi",
+    "đắm say",
+    "mãnh liệt"
+  ],
+  "key_images": [
+    "áng mây",
+    "ngàn sao trời",
+    "muôn hoa",
+    "mê cung",
+    "miền trăng sao"
+  ],
+  "contradictions": []
+}

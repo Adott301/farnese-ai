@@ -5,9 +5,12 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { locales } from "@/i18n";
 import AppShell from "@/ui/AppShell";
 import AuthProvider from "@/ui/AuthProvider";
+import { CreditProvider } from "@/ui/CreditContext";
+import { StudioProjectProvider } from "@/ui/StudioProjectContext";
 import { ThemeProvider } from "@/ui/ThemeProvider";
 import { SessionExpiryNotifier } from "@/components/auth/SessionExpiryNotifier";
 import { PageTransitionLoader } from "@/components/shared/PageTransitionLoader";
+import { CustomCursor } from "@/components/ui/CustomCursor";
 import "../globals.css";
 
 const geistSans = Geist({
@@ -90,14 +93,19 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <PageTransitionLoader />
+          <CustomCursor />
           <NextIntlClientProvider locale={locale} messages={messages}>
             {/* AppShell provides the Spotify-like shell:
                 Sidebar (left) + scrollable content (center) + PlayerBar (bottom) */}
             <AuthProvider>
-              <AppShell>
-                {children}
-              </AppShell>
-              <SessionExpiryNotifier />
+              <CreditProvider>
+                <StudioProjectProvider>
+                  <AppShell>
+                    {children}
+                  </AppShell>
+                  <SessionExpiryNotifier />
+                </StudioProjectProvider>
+              </CreditProvider>
             </AuthProvider>
           </NextIntlClientProvider>
         </ThemeProvider>

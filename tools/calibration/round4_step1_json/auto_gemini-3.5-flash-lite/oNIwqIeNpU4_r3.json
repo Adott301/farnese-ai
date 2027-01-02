@@ -1,0 +1,34 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Hoàng Thùy Linh - See Tình (auto)",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Sao mới gặp lần đầu mà đầu mình quay\nQuay Anh ơi anh à Anh bùa gì mà lại\nLàm em yêu vậy\nBaby you mai đi coi ngày xem cái ngày\nNào thì nhà mình đóng\nNếu như một câu nói có thể khiến anh\nVui sẽ rút ngày luôn nói không ngừng để anh\nCười\nNếu em làm như thế trong em có hâm không\nĐem ngay vô nhà thương đem ngay vô nhà thương đem ngay vô nhà anh đến thương\nGiây phút em gặp anh là em biết em suy tình\nTình tính tang tang tình tăng tình tình tình tang tang tang\nGiây phút em gặp anh là em biết em tình\nĐường tình toán tính toán tình mình tình tan tan tan\nAnh tính sao giờ đây anh tính sao\nAnh tính sao giờ để anh tính\nTới đâu thì tới tới đâu thì tới em cũng chẳng biết tới đâu\nNếu yêu là khó không yêu cũng khó em cũng chẳng biết thế nào\nHôm nay cực tím xuyên qua trời đêm\nAnh như cực hiếm xuyên vào tim chết em rồi\nNếu như một câu nói có thể khiến anh\nVui nói thêm một câu nữa có khi khiến anh buồn\nNếu em làm như thế trong em có hâm không\nĐem ngay vô nhà thương đem ngay vô nhà thương đem ngay vô nhà anh đến thương\nGiây phút em gặp anh là em biết em suy tình\nTình tính tang tang tình tăng tình tình tình tang tang tang\nGiây phút em gặp anh là em biết em tình\nĐường tình toán tính toán tình mình tình tan tan tan\nAnh tính sao giờ để anh tính sao",
+  "uncertain": [
+    "Bê B bê bê em nói từ đâu",
+    "con này nếu như",
+    "đi điề lắm",
+    "T cực tím xuyên ca trờ đêm",
+    "T cực hiếm xuyên m vào",
+    "y y chết thật",
+    "đê Ngay vô nhà thương đê Ngay",
+    "đem n vô nhà",
+    "toan toan tính toan",
+    "Anh tếng sao rồi Đ anh tếng sao",
+    "lắ ng",
+    "tếng",
+    "Đ anh tếng"
+  ],
+  "main_theme": "Cảm giác say đắm, bối rối và ngọt ngào khi trúng tiếng sét ái tình",
+  "core_message": "Tình yêu đến bất ngờ khiến con người ta trở nên ngơ ngẩn và muốn gắn kết ngay lập tức.",
+  "emotion_arc": [
+    "bất ngờ và choáng ngợp",
+    "ngọt ngào, say đắm",
+    "hóm hỉnh, bối rối"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

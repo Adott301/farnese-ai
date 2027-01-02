@@ -1,0 +1,25 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "ZF3b1nK-TjM",
+  "source_type": "manual_subs",
+  "confidence": "high",
+  "status": "ok",
+  "data_reliability": "high",
+  "language": "vi",
+  "cleaned_lyrics": "Tựa như chiếc cưa tay mài sắc\nAnh lướt qua trong khoảnh khắc\nNhưng đủ lâu để anh khiến em nhớ mặt\nThường con gái đâu yêu bằng mắt\nSao bỗng nhiên tim lại lắc\nVô tình rơi giày không biết anh có nhặt?\nHình như em thích anh, thích thật rồi\nMà yêu thì chắc em thấy chưa đâu\nMột người con gái mà kiêu ngạo thì rất là khó để yêu\nPhải rủ đi chơi tối nay rồi\nGặp lại để xem có còn thích hay thôi rồi\nRộn ràng thợ săn nhắm con mồi\nBọn mình đi đâu đi, anh ơi đi đu đưa đi\nLúc đi hết mình, lúc về hết buồn\nBọn mình đu đưa, lại gần với em\nBọn mình say sưa, đừng ngại mới quen\nBọn mình đu đưa, lại gần với em\nĐu đưa không phải là hư\nĐu đưa để lắc lư cho hết buồn\nBây giờ không phải ngày xưa\nEm sao phải ngại đu đưa với chàng\nRộn ràng như tuổi cập kê\nChàng rơi một nhịp để em bắt nào\nCây si cần tia nắng vào\nChàng si tình lại bảo cần tia em",
+  "uncertain": [],
+  "main_theme": "Sự rung động bất chợt và tâm trạng hào hứng, chủ động trong tình yêu của một cô gái muốn rủ người mình thích cùng đi chơi, tận hưởng cuộc vui để giải tỏa nỗi buồn.",
+  "core_message": "Tình yêu bắt đầu từ những rung động bất ngờ, và việc chủ động rủ nhau đi chơi, 'đu đưa' là cách để tận hưởng cuộc sống và xua tan muộn phiền.",
+  "emotion_arc": [
+    "Bất ngờ rung động",
+    "Hào hứng, chủ động",
+    "Vui tươi, phóng khoáng"
+  ],
+  "key_images": [
+    "chiếc cưa tay mài sắc",
+    "rơi giày",
+    "thợ săn",
+    "cây si cần tia nắng"
+  ],
+  "contradictions": []
+}

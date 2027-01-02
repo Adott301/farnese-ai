@@ -4,9 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { 
     Music2, Play, Pause, Lock, Check, Crown, 
-    Volume2, Loader2, AlertCircle, X, Sparkles,
-    Clock, SlidersHorizontal, Trash2
+    Loader2, AlertCircle, X, Sparkles,
+    Clock, Trash2
 } from 'lucide-react';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion';
 
 export interface MusicTrackDto {
     id: string;
@@ -36,6 +37,7 @@ export interface MusicLibraryPickerProps {
     // Backward compatibility for single track callers
     onSelectMusic?: (track: MusicTrackDto) => void;
     selectedMusicId?: string | null;
+    embedded?: boolean;
 }
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:5167';
@@ -46,14 +48,15 @@ export function MusicLibraryPicker({
     maxSelection = 3,
     onSelectMusic,
     selectedMusicId,
+    embedded = false,
 }: MusicLibraryPickerProps) {
     const tMusic = useTranslations('MusicPicker');
     const [categories, setCategories] = useState<MusicCategoryDto[]>([]);
-    const [selectedCategory, setSelectedCategory] = useState<string>('');
-    const [tracks, setTracks] = useState<MusicTrackDto[]>([]);
+    const [openCategories, setOpenCategories] = useState<string[]>([]);
+    const [tracksByCategory, setTracksByCategory] = useState<Record<string, MusicTrackDto[]>>({});
+    const [loadingCategoryMap, setLoadingCategoryMap] = useState<Record<string, boolean>>({});
     
     const [isLoadingCategories, setIsLoadingCategories] = useState(false);
-    const [isLoadingTracks, setIsLoadingTracks] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [limitWarning, setLimitWarning] = useState<string | null>(null);
 
@@ -69,7 +72,7 @@ export function MusicLibraryPicker({
     // Premium alert/modal state
     const [premiumModalTrack, setPremiumModalTrack] = useState<MusicTrackDto | null>(null);
 
-    // 1. Fetch categories khi component mount
+    // 1. Fetch categories khi component mount (mặc định đóng tất cả Accordion)
     useEffect(() => {
         const controller = new AbortController();
         setIsLoadingCategories(true);
@@ -82,9 +85,6 @@ export function MusicLibraryPicker({
             })
             .then((data) => {
                 setCategories(data);
-                if (data.length > 0) {
-                    setSelectedCategory(data[0].name);
-                }
             })
             .catch((err) => {
                 if (err.name !== 'AbortError') {
@@ -97,38 +97,32 @@ export function MusicLibraryPicker({
         return () => controller.abort();
     }, []);
 
-    // 2. Fetch tracks khi selectedCategory thay đổi
+    // 2. Fetch tracks cho từng thể loại khi người dùng mở Accordion tương ứng
     useEffect(() => {
-        if (!selectedCategory) return;
+        const missingCategories = openCategories.filter(
+            (catName) => tracksByCategory[catName] === undefined && !loadingCategoryMap[catName]
+        );
+        if (missingCategories.length === 0) return;
 
-        const controller = new AbortController();
-        setIsLoadingTracks(true);
+        missingCategories.forEach((catName) => {
+            setLoadingCategoryMap((prev) => ({ ...prev, [catName]: true }));
 
-        // Dừng nhạc preview nếu đang chạy
-        if (audioRef.current) {
-            audioRef.current.pause();
-            setPlayingTrackId(null);
-        }
-
-        fetch(`${API_BASE}/api/music/list?category=${encodeURIComponent(selectedCategory)}`, {
-            signal: controller.signal
-        })
-            .then(async (res) => {
-                if (!res.ok) throw new Error(tMusic('errorLoadTracks'));
-                return res.json() as Promise<MusicTrackDto[]>;
-            })
-            .then((data) => {
-                setTracks(data);
-            })
-            .catch((err) => {
-                if (err.name !== 'AbortError') {
-                    console.error('Error fetching tracks:', err);
-                }
-            })
-            .finally(() => setIsLoadingTracks(false));
-
-        return () => controller.abort();
-    }, [selectedCategory]);
+            fetch(`${API_BASE}/api/music/list?category=${encodeURIComponent(catName)}`)
+                .then(async (res) => {
+                    if (!res.ok) throw new Error(tMusic('errorLoadTracks'));
+                    return res.json() as Promise<MusicTrackDto[]>;
+                })
+                .then((data) => {
+                    setTracksByCategory((prev) => ({ ...prev, [catName]: data }));
+                })
+                .catch((err) => {
+                    console.error(`Error fetching tracks for ${catName}:`, err);
+                })
+                .finally(() => {
+                    setLoadingCategoryMap((prev) => ({ ...prev, [catName]: false }));
+                });
+        });
+    }, [openCategories, tracksByCategory, loadingCategoryMap, tMusic]);
 
     // Dọn dẹp audio khi unmount
     useEffect(() => {
@@ -258,7 +252,7 @@ export function MusicLibraryPicker({
     };
 
     return (
-        <div className="rounded-2xl border border-border/80 bg-background/50 p-4 sm:p-5">
+        <div className={embedded ? '' : 'rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 sm:p-5'}>
             {/* Audio element ẩn để phát preview */}
             <audio
                 ref={audioRef}
@@ -285,11 +279,16 @@ export function MusicLibraryPicker({
                     </div>
                 </div>
 
-                {selectedCategory && (
-                    <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline-block">
-                        {tMusic('trackCount', { count: tracks.length, category: selectedCategory })}
-                    </span>
-                )}
+                {openCategories.length > 0 && (() => {
+                    const lastOpen = openCategories[openCategories.length - 1];
+                    const catTracks = tracksByCategory[lastOpen];
+                    if (!catTracks) return null;
+                    return (
+                        <span className="hidden font-mono text-[11px] text-muted-foreground sm:inline-block">
+                            {tMusic('trackCount', { count: catTracks.length, category: lastOpen })}
+                        </span>
+                    );
+                })()}
             </div>
 
             {/* Cảnh báo giới hạn số bài */}
@@ -442,153 +441,167 @@ export function MusicLibraryPicker({
                 )}
             </div>
 
-            {/* Danh sách thể loại (Category Tabs) */}
-            <div className="mb-4">
+            {/* Danh sách thể loại dạng Accordion dọc (click để xổ xuống danh sách bài hát) */}
+            <div>
                 {isLoadingCategories ? (
-                    <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+                    <div className="flex items-center gap-2 py-3 text-xs text-muted-foreground">
                         <Loader2 className="size-3.5 animate-spin text-primary" />
                         <span>{tMusic('loadingCategories')}</span>
                     </div>
                 ) : (
-                    <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+                    <Accordion
+                        type="multiple"
+                        value={openCategories}
+                        onValueChange={setOpenCategories}
+                        className="space-y-2"
+                    >
                         {categories.map((cat) => {
-                            const isSelected = selectedCategory === cat.name;
+                            const catTracks = tracksByCategory[cat.name] || [];
+                            const isCatLoading = Boolean(loadingCategoryMap[cat.name]) && tracksByCategory[cat.name] === undefined;
+                            const selectedCountInCat = selectedMusics.filter(
+                                (m) => m.category?.toLowerCase() === cat.name.toLowerCase()
+                            ).length;
+
                             return (
-                                <button
+                                <AccordionItem
                                     key={cat.name}
-                                    type="button"
-                                    onClick={() => setSelectedCategory(cat.name)}
-                                    className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all ${
-                                        isSelected
-                                            ? 'bg-primary text-primary-foreground shadow-[0_0_16px_var(--glow)]'
-                                            : 'bg-card text-muted-foreground hover:bg-card/80 hover:text-foreground border border-border/50'
-                                    }`}
+                                    value={cat.name}
+                                    className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 px-3.5 transition-colors data-[state=open]:border-primary/40 data-[state=open]:bg-white dark:data-[state=open]:bg-zinc-900"
                                 >
-                                    <span>{cat.name}</span>
-                                    <span
-                                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-mono ${
-                                            isSelected
-                                                ? 'bg-primary-foreground/20 text-primary-foreground'
-                                                : 'bg-background/80 text-muted-foreground'
-                                        }`}
-                                    >
-                                        {cat.trackCount}
-                                    </span>
-                                </button>
-                            );
-                        })}
-                    </div>
-                )}
-            </div>
-
-            {/* Danh sách bài hát trong thể loại */}
-            <div className="relative min-h-40">
-                {isLoadingTracks ? (
-                    <div className="flex h-36 flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                        <Loader2 className="size-5 animate-spin text-primary" />
-                        <span>{tMusic('loadingTracks')}</span>
-                    </div>
-                ) : tracks.length === 0 ? (
-                    <div className="flex h-36 flex-col items-center justify-center gap-1 text-center text-xs text-muted-foreground">
-                        <Music2 className="size-6 opacity-30" />
-                        <span>{tMusic('noTracksFound')}</span>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        {tracks.map((track) => {
-                            const isPlaying = playingTrackId === track.id;
-                            const selectedIndex = selectedMusics.findIndex((t) => isTrackMatch(t, track));
-                            const isSelected = selectedIndex >= 0 || (selectedMusicId ? (track.id === selectedMusicId || track.fileName === selectedMusicId) : false);
-                            const isMaxReached = selectedMusics.length >= maxSelection && !isSelected;
-
-                            return (
-                                <div
-                                    key={track.id}
-                                    className={`group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-all ${
-                                        isSelected
-                                            ? 'border-primary/80 bg-primary/10 shadow-[0_0_20px_rgba(255,176,205,0.15)]'
-                                            : 'border-border/60 bg-card/60 hover:border-border hover:bg-card'
-                                    }`}
-                                >
-                                    {/* Bên trái: Nút Play & Tên bài */}
-                                    <div className="flex min-w-0 items-center gap-2.5">
-                                        <button
-                                            type="button"
-                                            onClick={() => handleTogglePlay(track)}
-                                            title={isPlaying ? tMusic('previewPause') : tMusic('previewPlay')}
-                                            className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-all ${
-                                                isPlaying
-                                                    ? 'bg-primary text-primary-foreground shadow-[0_0_12px_var(--glow)] animate-pulse'
-                                                    : 'bg-background/80 text-foreground hover:bg-primary/20 hover:text-primary'
-                                            }`}
-                                        >
-                                            {isPlaying ? (
-                                                <Pause className="size-4" />
-                                            ) : (
-                                                <Play className="ml-0.5 size-4" />
-                                            )}
-                                        </button>
-
-                                        <div className="min-w-0">
-                                            <div className="flex items-center gap-1.5">
-                                                <p className="truncate text-xs font-medium text-foreground">
-                                                    {track.title || track.name}
-                                                </p>
-                                                {track.isPremium && (
-                                                    <span className="flex items-center gap-0.5 rounded-full bg-amber-500/20 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-amber-300 border border-amber-500/30">
-                                                        <Crown className="size-2.5" />
-                                                        PRO
+                                    <AccordionTrigger className="py-3 hover:text-primary">
+                                        <div className="flex items-center justify-between gap-2 pr-2">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <Music2 className="size-3.5 shrink-0 text-primary" />
+                                                <span className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                                                    {cat.name}
+                                                </span>
+                                            </div>
+                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                {selectedCountInCat > 0 && (
+                                                    <span className="rounded-full bg-primary/15 border border-primary/30 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                                                        {selectedCountInCat}
                                                     </span>
                                                 )}
+                                                <span className="rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
+                                                    {cat.trackCount}
+                                                </span>
                                             </div>
-                                            <p className="text-[10px] text-muted-foreground truncate">
-                                                {track.category} · {track.fileName}
-                                            </p>
                                         </div>
-                                    </div>
+                                    </AccordionTrigger>
 
-                                    {/* Bên phải: Nút Chọn hoặc Khóa */}
-                                    <div className="shrink-0">
-                                        {track.isPremium ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => setPremiumModalTrack(track)}
-                                                className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-300 transition-colors hover:bg-amber-500/20"
-                                                title={tMusic('locked')}
-                                            >
-                                                <Lock className="size-3" />
-                                                <span>{tMusic('locked')}</span>
-                                            </button>
-                                        ) : isSelected ? (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleToggleSelectTrack(track)}
-                                                className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground shadow-[0_0_12px_var(--glow)] hover:brightness-95 transition"
-                                                title={tMusic('selectedBtn')}
-                                            >
-                                                <Check className="size-3" />
-                                                <span>{tMusic('selectedBtn')} {selectedIndex >= 0 ? `(#${selectedIndex + 1})` : ''}</span>
-                                            </button>
+                                    <AccordionContent className="pt-1 pb-3.5">
+                                        {isCatLoading ? (
+                                            <div className="flex h-24 items-center justify-center gap-2 text-xs text-muted-foreground">
+                                                <Loader2 className="size-4 animate-spin text-primary" />
+                                                <span>{tMusic('loadingTracks')}</span>
+                                            </div>
+                                        ) : catTracks.length === 0 ? (
+                                            <div className="flex h-20 flex-col items-center justify-center gap-1 text-center text-xs text-muted-foreground">
+                                                <Music2 className="size-5 opacity-30" />
+                                                <span>{tMusic('noTracksFound')}</span>
+                                            </div>
                                         ) : (
-                                            <button
-                                                type="button"
-                                                onClick={() => handleToggleSelectTrack(track)}
-                                                disabled={isMaxReached}
-                                                className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-all ${
-                                                    isMaxReached
-                                                        ? 'border-border/40 bg-muted/30 text-muted-foreground/60 cursor-not-allowed'
-                                                        : 'border-border/80 bg-background/80 text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary'
-                                                }`}
-                                                title={isMaxReached ? tMusic('maxReached', { max: maxSelection }) : tMusic('selectBtn')}
-                                            >
-                                                {tMusic('selectBtn')}
-                                            </button>
+                                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 max-h-[280px] overflow-y-auto custom-scrollbar pr-1">
+                                                {catTracks.map((track) => {
+                                                    const isPlaying = playingTrackId === track.id;
+                                                    const selectedIndex = selectedMusics.findIndex((t) => isTrackMatch(t, track));
+                                                    const isSelected = selectedIndex >= 0 || (selectedMusicId ? (track.id === selectedMusicId || track.fileName === selectedMusicId) : false);
+                                                    const isMaxReached = selectedMusics.length >= maxSelection && !isSelected;
+
+                                                    return (
+                                                        <div
+                                                            key={track.id}
+                                                            className={`group flex items-center justify-between gap-3 rounded-xl border p-2.5 transition-all ${
+                                                                isSelected
+                                                                    ? 'border-primary/80 bg-primary/10 shadow-xs'
+                                                                    : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-800/40 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800/80'
+                                                            }`}
+                                                        >
+                                                            {/* Bên trái: Nút Play & Tên bài */}
+                                                            <div className="flex min-w-0 items-center gap-2.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleTogglePlay(track)}
+                                                                    title={isPlaying ? tMusic('previewPause') : tMusic('previewPlay')}
+                                                                    className={`flex size-8 shrink-0 items-center justify-center rounded-lg transition-all ${
+                                                                        isPlaying
+                                                                            ? 'bg-primary text-primary-foreground shadow-[0_0_12px_var(--glow)] animate-pulse'
+                                                                            : 'bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-foreground hover:bg-primary/15 hover:text-primary'
+                                                                    }`}
+                                                                >
+                                                                    {isPlaying ? (
+                                                                        <Pause className="size-4" />
+                                                                    ) : (
+                                                                        <Play className="ml-0.5 size-4" />
+                                                                    )}
+                                                                </button>
+
+                                                                <div className="min-w-0">
+                                                                    <div className="flex items-center gap-1.5">
+                                                                        <p className="truncate text-xs font-medium text-foreground">
+                                                                            {track.title || track.name}
+                                                                        </p>
+                                                                        {track.isPremium && (
+                                                                            <span className="flex items-center gap-0.5 rounded-full bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                                                                                <Crown className="size-2.5" />
+                                                                                PRO
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    <p className="text-[10px] text-muted-foreground truncate">
+                                                                        {track.category} · {track.fileName}
+                                                                    </p>
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Bên phải: Nút Chọn hoặc Khóa */}
+                                                            <div className="shrink-0">
+                                                                {track.isPremium ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setPremiumModalTrack(track)}
+                                                                        className="flex items-center gap-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 transition-colors hover:bg-amber-500/20"
+                                                                        title={tMusic('locked')}
+                                                                    >
+                                                                        <Lock className="size-3" />
+                                                                        <span>{tMusic('locked')}</span>
+                                                                    </button>
+                                                                ) : isSelected ? (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleToggleSelectTrack(track)}
+                                                                        className="flex items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-[11px] font-semibold text-primary-foreground shadow-xs hover:brightness-95 transition"
+                                                                        title={tMusic('selectedBtn')}
+                                                                    >
+                                                                        <Check className="size-3" />
+                                                                        <span>{tMusic('selectedBtn')} {selectedIndex >= 0 ? `(#${selectedIndex + 1})` : ''}</span>
+                                                                    </button>
+                                                                ) : (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleToggleSelectTrack(track)}
+                                                                        disabled={isMaxReached}
+                                                                        className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-all ${
+                                                                            isMaxReached
+                                                                                ? 'border-zinc-200 dark:border-zinc-800 bg-muted/30 text-muted-foreground/60 cursor-not-allowed'
+                                                                                : 'border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-foreground hover:border-primary/60 hover:bg-primary/10 hover:text-primary'
+                                                                        }`}
+                                                                        title={isMaxReached ? tMusic('maxReached', { max: maxSelection }) : tMusic('selectBtn')}
+                                                                    >
+                                                                        {tMusic('selectBtn')}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
                                         )}
-                                    </div>
-                                </div>
+                                    </AccordionContent>
+                                </AccordionItem>
                             );
                         })}
-                    </div>
+                    </Accordion>
                 )}
             </div>
 

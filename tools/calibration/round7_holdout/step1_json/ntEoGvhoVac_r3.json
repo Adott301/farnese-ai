@@ -1,0 +1,32 @@
+﻿{
+  "status": "ok",
+  "data_reliability": "low",
+  "reason_if_insufficient": "",
+  "language": "vi",
+  "cleaned_lyrics": "Câu tạm biệt em nói trên môi, anh biết đây là đêm cuối bên nhau mà thôi, nhìn lại từng khoánh khắc từng tồn tại, ta từng khở dại.\nMắt em nhòa đi, mascara, em chắc anh không đi đến, nơi ngõi là nhà, dù vạn ngày không chẳng để lại gì, tim mình tâm tìm.\nMình còn lại gì ngoài cô cội hai giờ đêm, mình còn lại gì ngoài ngày dù như dài thêm, nụ cười mà ta vô tình bó lại, trên môi em sớm mai giờ xa qua.\nMình còn lại gì ngoài ngàn lại yêu đã chào, mình còn lại gì ngoài tình đã phai từ hôm nào, lại một nghề trôi đi về mai ngàn, em đi cùng đêm tàn, ngòa sương khói.",
+  "chorus_notes": "Đoạn bắt đầu bằng 'Mình còn lại gì ngoài cô cội hai giờ đêm' là điệp khúc được lặp lại nhiều lần trong bài.",
+  "uncertain": [
+    "từng khoánh khắc",
+    "khở dại",
+    "nơi ngõi là nhà",
+    "dù vạn ngày không chẳng để lại gì",
+    "tim mình tâm tìm",
+    "cô cội",
+    "bó lại",
+    "ngàn lại yêu đã chào",
+    "một nghề trôi đi về mai ngàn",
+    "ngòa sương khói",
+    "ngàn là yêu đã chấp"
+  ],
+  "main_theme": "Sự chia tay trong đêm muộn và những hoài niệm về khoảng thời gian bên nhau",
+  "core_message": "Khoảnh khắc chia tay cuối cùng trong đêm mang lại cảm giác trống vắng và hoài niệm.",
+  "emotion_arc": [
+    "buồn bã",
+    "trống vắng",
+    "tiếc nuối"
+  ],
+  "narrator_perspective": "Người nam đang nói với người nữ trong đêm chia tay",
+  "key_images": [],
+  "contradictions": [],
+  "inspiration_angle": "Đối diện với sự chia tay và những hoài niệm còn sót lại trong đêm."
+}

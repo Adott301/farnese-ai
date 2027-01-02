@@ -1,0 +1,503 @@
+﻿[
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T1_breakup_r1",
+    "Theme": "chia tay vào mùa xuân, nỗi nhớ và sự chấp nhận",
+    "FinalWords": 425,
+    "Retries": 0,
+    "Calls": 1,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Sáng nay, mình vô tình nghe một câu nói rất gọn từ người đồng nghiệp bàn bên về những chuyện đã cũ. Lời qua tiếng lại chợt gợi nhắc một góc sân thượng lộng gió mà mình từng ghé qua. Ở đó, bạn có khi nào lặng nhìn khoảng không xa xôi và nghĩ về những điều đã qua?\n\nNhìn từ sân thượng lộng gió, từng đợt gió tràn qua mang theo cái lạnh dịu ngọt của những ngày đầu năm. Mùa xuân đến mang theo bao dự định, nhưng đôi khi lại khép lại một câu chuyện dang dở. Khi tiếng thở dài tan vào không trung, bạn nhận ra có những con đường buộc phải rẽ đôi hướng.\n\nNhững ngày chia tay vào mùa xuân thường mang theo một nỗi niềm rất riêng biệt. Nỗi nhớ cứ thế len lỏi vào từng ngóc ngách quen thuộc mà hai người từng đi qua. Bạn giữ lại trong tim bao nhiêu hình ảnh, bao nhiêu lời hứa chưa kịp thực hiện trọn vẹn. \n\nSự chấp nhận không đến ngay lập tức mà thấm đẫm qua từng khoảnh khắc vắng bóng người kia. Có những buổi chiều đứng một mình, bạn thôi không còn tự hỏi vì sao mọi thứ lại lỡ làng. Chấp nhận rằng có những người chỉ có thể đi cùng nhau một đoạn đường ngắn ngủi.\n\nKhoảng thời gian này thử thách sự kiên nhẫn của chính bạn giữa dòng đời tấp nập ngoài kia. Việc buông tay không đồng nghĩa với việc quên đi toàn bộ những năm tháng từng gắn bó. Bạn học cách cất giữ những kỷ niệm đẹp đẽ ấy vào một góc khuất yên bình nhất.\n\nKhi đứng trên sân thượng lộng gió này lúc chiều tà, mình hiểu bạn đã đi qua bao nhiêu tầng cảm xúc. Sự chấp nhận đến như một cái gật đầu nhẹ nhàng với chính những phai phôi của thời gian. Mọi thứ lùi về phía sau để nhường chỗ cho nhịp sống hiện tại đang diễn ra.\n\nNỗi buồn qua đi để lại một khoảng lặng đủ sâu để bạn thấu hiểu chính bản thân mình hơn. Chấp nhận khép lại một chương cũ chính là cách bạn mở ra lối đi cho tương lai. Mình tin bạn sẽ tìm thấy sự vững vàng sau những giông bão đã vượt qua.\n\nBuông tay để học cách yêu thương bản thân trọn vẹn hơn."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 408,
+        "WordsAfter": 408
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 408,
+        "WordsAfter": 408
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 408,
+        "WordsAfter": 425
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 425,
+        "WordsAfter": 425
+      }
+    ],
+    "Sha256": "9ba2a8a77132bef1a89ed0eb4483b55f6ba9e9de6abe57cd8ab7ea9c2b46f3e4",
+    "Script": "Sáng nay, mình vô tình nghe một câu nói rất gọn từ người đồng nghiệp bàn bên về những chuyện đã cũ. Lời qua tiếng lại chợt gợi nhắc một góc sân thượng lộng gió mà mình từng ghé qua. Ở đó, bạn có khi nào lặng nhìn khoảng không xa xôi và nghĩ về những điều đã qua?\n\nNhìn từ sân thượng lộng gió, từng đợt gió tràn qua mang theo cái lạnh dịu ngọt của những ngày đầu năm. Mùa xuân đến mang theo bao dự định, nhưng đôi khi lại khép lại một câu chuyện dang dở. Khi tiếng thở dài tan vào không trung, bạn nhận ra có những con đường buộc phải rẽ đôi hướng.\n\nNhững ngày chia tay vào mùa xuân thường mang theo một nỗi niềm rất riêng biệt. Nỗi nhớ cứ thế len lỏi vào từng ngóc ngách quen thuộc mà hai người từng đi qua. Bạn giữ lại trong tim bao nhiêu hình ảnh, bao nhiêu lời hứa chưa kịp thực hiện trọn vẹn.\n\nSự chấp nhận không đến ngay lập tức mà thấm đẫm qua từng khoảnh khắc vắng bóng người kia. Có những buổi chiều đứng một mình, bạn thôi không còn tự hỏi vì sao mọi thứ lại lỡ làng. Chấp nhận rằng có những người chỉ có thể đi cùng nhau một đoạn đường ngắn ngủi.\n\nKhoảng thời gian này thử thách sự kiên nhẫn của chính bạn giữa dòng đời tấp nập ngoài kia. Việc buông tay không đồng nghĩa với việc quên đi toàn bộ những năm tháng từng gắn bó. Bạn học cách cất giữ những kỷ niệm đẹp đẽ ấy vào một góc khuất yên bình nhất.\n\nKhi đứng trên sân thượng lộng gió này lúc chiều tà, mình hiểu bạn đã đi qua bao nhiêu tầng cảm xúc. Sự chấp nhận đến như một cái gật đầu nhẹ nhàng với chính những phai phôi của thời gian. Mọi thứ lùi về phía sau để nhường chỗ cho nhịp sống hiện tại đang diễn ra.\n\nNỗi buồn qua đi để lại một khoảng lặng đủ sâu để bạn thấu hiểu chính bản thân mình hơn. Chấp nhận khép lại một chương cũ chính là cách bạn mở ra lối đi cho tương lai. Mình tin bạn sẽ tìm thấy sự vững vàng sau những giông bão đã vượt qua.\n\nBuông tay để học cách yêu thương bản thân trọn vẹn hơn.\n\nTối nay hãy uống một cốc nước ấm và ngồi yên vài phút cho lòng dịu lại."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T1_breakup_r2",
+    "Theme": "chia tay vào mùa xuân, nỗi nhớ và sự chấp nhận",
+    "FinalWords": 310,
+    "Retries": 2,
+    "Calls": 3,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Đêm nay mình ngồi lặng lẽ trên chiếc ghế gỗ dài đặt ở góc phòng khách rộng. Ánh đèn vàng hắt hiu rọi xuống mặt sàn lạnh lẽo khi thành phố ngoài kia đã chìm vào giấc ngủ. Đã bao giờ bạn tự hỏi những cuộc chia ly thường mang màu sắc gì trong tâm trí chưa.\n\nThời điểm chia tay vào mùa xuân luôn mang theo một nét đượm buồn rất riêng biệt. Tiết trời se lạnh của những ngày tháng Ba vô tình làm nỗi nhớ thêm phần sâu sắc. Bạn có thấy lòng mình chùng xuống khi nhìn nhành lộc non vừa hé nở ngoài ô cửa nhỏ.\n\nNhững kỷ niệm cũ cứ thế ùa về trong không gian tĩnh mịch của đêm khuya khoắt. Bạn từng giữ lại bao nhiêu tấm hình chụp chung từ những chuyến đi xa năm cũ. Giờ đây chỉ còn lại chiếc ghế gỗ trống trải và sự vắng bóng của một người quen.\n\nSự chấp nhận đến sau những đêm dài trằn trọc nhìn trần nhà và đếm tiếng thở dài. Bạn học cách làm quen với việc không còn ai nhắn tin nhắc nhở mỗi khi trời chuyển lạnh. Việc buông tay một người từng rất thương vốn chẳng bao giờ là điều dễ dàng cả.\n\nNhưng chính sự chấp nhận ấy lại mang lại cho bạn một khoảng không gian riêng tư. Bạn nhận ra bản thân đủ mạnh mẽ để đi qua những ngày tháng thiếu vắng bóng hình quen thuộc. Nỗi nhớ giờ đây chỉ còn là một góc nhỏ yên bình nằm sâu trong tim.\n\nBình minh rồi sẽ lại hửng sáng sau màn đêm dài đằng đẵng chờ đợi bình yên.",
+      "Đêm nay mình ngồi lặng lẽ trên chiếc ghế gỗ dài đặt ở góc phòng khách rộng. Ánh đèn vàng hắt hiu rọi xuống mặt sàn khi thành phố ngoài kia đã chìm vào giấc ngủ. Đã bao giờ bạn tự hỏi những cuộc chia ly thường mang màu sắc gì trong tâm trí chưa.\n\nThời điểm chia tay vào mùa xuân luôn mang theo một nét đượm buồn rất riêng biệt và khó tả. Tiết trời se lạnh của những ngày tháng Ba vô tình làm nỗi nhớ thêm phần sâu sắc. Bạn có thấy lòng chùng xuống khi nhìn nhành lộc non vừa hé nở bên ngoài kia.\n\nNhững kỷ niệm cũ cứ thế ùa về trong không gian tĩnh mịch của đêm khuya khoắt này. Bạn từng giữ lại bao nhiêu tấm hình chụp chung từ những chuyến đi xa năm cũ. Giờ đây chỉ còn lại chiếc ghế gỗ trống trải cùng sự vắng bóng của một người từng rất thương.\n\nSự chấp nhận đến sau những đêm dài trằn trọc nhìn trần nhà và đếm tiếng thở dài. Bạn học cách làm quen với việc không còn ai nhắn tin nhắc nhở mỗi khi trời chuyển lạnh. Việc buông tay một người từng rất gần gũi vốn chưa bao giờ là điều đơn giản.\n\nNhưng chính sự chấp nhận ấy lại mang đến cho bạn một khoảng không gian riêng tư trọn vẹn. Bạn nhận ra bản thân đủ tĩnh lặng để đi qua những ngày tháng thiếu vắng bóng hình quen thuộc. Nỗi nhớ giờ đây chỉ còn là một góc nhỏ nằm sâu trong tim.\n\nNhững bước đi chậm rãi qua mùa cũ giúp tâm hồn học được cách ôm lấy sự cô độc. Bạn giữ lại cho riêng mình một khoảng trời bình lặng không còn vướng bận điều gì. Sự bình yên thực sự thuộc về những ai biết mỉm cười nhìn lại quá khứ.",
+      "Đêm nay mình ngồi lặng lẽ trên chiếc ghế gỗ dài đặt ở góc phòng khách rộng. Ánh đèn vàng hắt hiu rọi xuống mặt sàn khi thành phố ngoài kia đã chìm vào giấc ngủ. Đã bao giờ bạn tự hỏi những cuộc chia ly thường mang màu sắc gì trong tâm trí chưa.\n\nThời điểm chia tay vào mùa xuân luôn mang theo một nét đượm buồn rất riêng biệt và khó tả. Tiết trời se lạnh của những ngày tháng Ba vô tình làm nỗi nhớ thêm phần sâu sắc. Mình nhìn thấy lòng chùng xuống khi ngắm nhành lộc non vừa hé nở bên ngoài kia.\n\nNhững kỷ niệm cũ cứ thế ùa về trong không gian tĩnh mịch của đêm khuya khoắt này. Mình chợt nghĩ về những tấm hình chụp chung từ những chuyến đi xa năm cũ. Giờ đây chỉ còn lại chiếc ghế gỗ trống trải cùng sự vắng bóng của một người từng rất thương.\n\nSự chấp nhận đến sau những đêm dài trằn trọc nhìn trần nhà và đếm tiếng thở dài. Người ta thường học cách làm quen với việc không còn ai nhắn tin nhắc nhở mỗi khi trời chuyển lạnh. Việc buông tay một người từng rất gần gũi vốn chưa bao giờ là điều đơn giản.\n\nNhưng chính sự chấp nhận ấy lại mang đến cho tâm hồn một khoảng không gian riêng tư trọn vẹn. Mình nhận ra bản thân đủ tĩnh lặng để đi qua những ngày tháng thiếu vắng bóng hình quen thuộc. Nỗi nhớ giờ đây chỉ còn là một góc nhỏ nằm sâu trong tim.\n\nNhững bước đi chậm rãi qua mùa cũ giúp chúng ta học được cách ôm lấy sự cô độc. Bạn có thể giữ lại cho riêng mình một khoảng trời bình lặng không còn vướng bận điều gì. Sự bình yên thực sự thuộc về những ai biết mỉm cười nhìn lại quá khứ."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 287,
+        "WordsAfter": 287
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 287,
+        "WordsAfter": 286
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 324,
+        "WordsAfter": 324
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry1)",
+        "WordsBefore": 324,
+        "WordsAfter": 324
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry2)",
+        "WordsBefore": 328,
+        "WordsAfter": 328
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry2)",
+        "WordsBefore": 328,
+        "WordsAfter": 327
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 327,
+        "WordsAfter": 292
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 292,
+        "WordsAfter": 310
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 310,
+        "WordsAfter": 310
+      }
+    ],
+    "Sha256": "096cfa0a940f0898c4aec18c7b8355c539444f57b8445f6f6f3b5ab7ef394a9f",
+    "Script": "Đêm nay mình ngồi lặng lẽ trên chiếc ghế gỗ dài đặt ở góc phòng khách rộng. Ánh đèn vàng hắt hiu rọi xuống mặt sàn khi thành phố ngoài kia đã chìm vào giấc ngủ. Đã bao giờ bạn tự hỏi những cuộc chia ly thường mang màu sắc gì trong tâm trí chưa.\n\nThời điểm chia tay vào mùa xuân luôn mang theo một nét đượm buồn rất riêng biệt và khó tả. Tiết trời se lạnh của những ngày tháng Ba vô tình làm nỗi nhớ thêm phần sâu sắc. Mình nhìn thấy lòng chùng xuống khi ngắm nhành lộc non vừa hé nở bên ngoài kia.\n\nNhững kỷ niệm cũ cứ thế ùa về trong không gian tĩnh mịch của đêm khuya khoắt này. Mình chợt nghĩ về những tấm hình chụp chung từ những chuyến đi xa năm cũ. Giờ đây chỉ còn lại chiếc ghế gỗ trống trải cùng sự vắng bóng của một người từng rất thương.\n\nSự chấp nhận đến sau những đêm dài trằn trọc nhìn trần nhà và đếm tiếng thở dài. Người ta thường học cách làm quen với việc không còn ai nhắn tin nhắc nhở mỗi khi trời chuyển lạnh. Việc buông tay một người từng rất gần gũi vốn chưa bao giờ là điều đơn giản.\n\nNhưng chính sự chấp nhận ấy lại mang đến cho tâm hồn một khoảng không gian riêng tư trọn vẹn. Mình nhận ra bản thân đủ tĩnh lặng để đi qua những ngày tháng thiếu vắng bóng hình quen thuộc. Nỗi nhớ giờ đây chỉ còn là một góc nhỏ nằm sâu trong tim.\n\nNhững bước đi chậm rãi qua mùa cũ giúp mình học được cách ôm lấy sự cô độc.\n\nTối nay hãy đi bộ chậm mười phút quanh khu nhà để hít thở không khí thoáng đãng."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T2_backwork_r1",
+    "Theme": "quay lại đi làm sau thời gian dài ở nhà chăm con",
+    "FinalWords": 321,
+    "Retries": 0,
+    "Calls": 1,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Góc sân trước nhà vắng lặng dưới ánh nắng giữa trưa yên ắng. Khoảng đất trống bỗng chốc rộng rãi hơn khi nhịp sinh hoạt cũ đã khép lại. Mình thấy không gian này mang theo nhiều suy ngẫm cho những ai đang đứng trước một ngã rẽ.\n\nKhoảng sân trước nhà lúc này không còn tiếng cười đùa vang vọng. Thay vào đó là sự tĩnh lặng kéo dài từ góc vườn đến bậc thềm. Bạn từng quen với việc quanh quẩn chăm con suốt bao nhiêu tháng ngày. Giờ đây, nhịp sống mới đang vẫy gọi bạn trở lại với công việc thường ngày.\n\nKhoảng sân trước nhà ghi dấu bao bận rộn thầm lặng của bạn. Công việc ngoài kia chờ đợi sự tái hợp của đôi bàn tay từng quen ru hời. Bạn có thấy bỡ ngỡ khi bước chân ra khỏi ranh giới quen thuộc này không?\n\nKhoảng sân trước nhà chứng kiến biết bao sự đổi thay âm thầm. Đi làm lại sau quãng thời gian dài gắn bó với tổ ấm nhỏ không đơn giản. Bạn phải tập làm quen với guồng quay bận rộn từ sáng đến tối mịt.\n\nKhoảng sân trước nhà lưu giữ những bước chân đầu tiên trong ngày mới. Bạn mang theo sự kiên nhẫn từng rèn giũa vào môi trường làm việc chuyên nghiệp. Sự cân bằng giữa hai thế giới đòi hỏi bạn phải thật tập trung.\n\nKhoảng sân trước nhà chào đón bạn trở về khi hoàng hôn buông xuống. Mọi nỗ lực trong ngày dài dần đọng lại thành sự trân trọng sâu sắc. Bạn đã vượt qua ranh giới của sự bỡ ngỡ ban đầu để vững vàng hơn.\n\nSự kiên nhẫn trong tổ ấm giúp bạn vững vàng bước vào môi trường mới."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 301,
+        "WordsAfter": 301
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 301,
+        "WordsAfter": 301
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 301,
+        "WordsAfter": 321
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 321,
+        "WordsAfter": 321
+      }
+    ],
+    "Sha256": "6ad50c85a59173c95a6071ade0a6fbfda4566c117bdf2734c59b2ca9868a972f",
+    "Script": "Góc sân trước nhà vắng lặng dưới ánh nắng giữa trưa yên ắng. Khoảng đất trống bỗng chốc rộng rãi hơn khi nhịp sinh hoạt cũ đã khép lại. Mình thấy không gian này mang theo nhiều suy ngẫm cho những ai đang đứng trước một ngã rẽ.\n\nKhoảng sân trước nhà lúc này không còn tiếng cười đùa vang vọng. Thay vào đó là sự tĩnh lặng kéo dài từ góc vườn đến bậc thềm. Bạn từng quen với việc quanh quẩn chăm con suốt bao nhiêu tháng ngày. Giờ đây, nhịp sống mới đang vẫy gọi bạn trở lại với công việc thường ngày.\n\nKhoảng sân trước nhà ghi dấu bao bận rộn thầm lặng của bạn. Công việc ngoài kia chờ đợi sự tái hợp của đôi bàn tay từng quen ru hời. Bạn có thấy bỡ ngỡ khi bước chân ra khỏi ranh giới quen thuộc này không?\n\nKhoảng sân trước nhà chứng kiến biết bao sự đổi thay âm thầm. Đi làm lại sau quãng thời gian dài gắn bó với tổ ấm nhỏ không đơn giản. Bạn phải tập làm quen với guồng quay bận rộn từ sáng đến tối mịt.\n\nKhoảng sân trước nhà lưu giữ những bước chân đầu tiên trong ngày mới. Bạn mang theo sự kiên nhẫn từng rèn giũa vào môi trường làm việc chuyên nghiệp. Sự cân bằng giữa hai thế giới đòi hỏi bạn phải thật tập trung.\n\nKhoảng sân trước nhà chào đón bạn trở về khi hoàng hôn buông xuống. Mọi nỗ lực trong ngày dài dần đọng lại thành sự trân trọng sâu sắc. Bạn đã vượt qua ranh giới của sự bỡ ngỡ ban đầu để vững vàng hơn.\n\nSự kiên nhẫn trong tổ ấm giúp bạn vững vàng bước vào môi trường mới.\n\nMột việc nhỏ có thể làm là nghe một bản nhạc quen êm ái trong lúc thư giãn cuối ngày."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T2_backwork_r2",
+    "Theme": "quay lại đi làm sau thời gian dài ở nhà chăm con",
+    "FinalWords": 305,
+    "Retries": 2,
+    "Calls": 3,
+    "PubHard": true,
+    "RawModelOutputs": [
+      "Mặt bàn ăn tròn buổi hoàng hôn bỗng tĩnh lặng hơn sau khi tiếng bước chân vội vã vừa dứt. Tờ giấy nhỏ để lại trên góc bếp nhắc mình về nhịp sống vốn quen thuộc bấy lâu. Chắc hẳn bạn cũng từng đứng lặng trước những ngã rẽ quen mà lạ thế này.\n\nKhi nhịp sống bên ngoài cuốn bạn đi theo guồng quay mới, mọi thứ dường như trôi nhanh hơn rất nhiều. Việc quay lại đi làm sau một khoảng thời gian dài ở nhà chăm con mang theo nhiều bỡ ngỡ khó tả. Bạn cần làm quen lại với chiếc bàn làm việc từng một thời gắn bó thân thiết mỗi ngày.\n\nÁnh đèn từ góc phòng bật lên khi màn đêm dần buông xuống ngoài khung cửa sổ kính trong. Công việc dồn dập chất chồng trên bàn khiến bạn có lúc thấy hơi ngộp thở và mệt mỏi. Liệu bạn có tự hỏi bản thân rằng liệu mình đã bắt nhịp kịp với guồng quay này chưa?\n\nKhoảnh khắc ngồi nhìn chiếc bàn ăn tròn nhỏ quen thuộc lúc tối muộn mang lại chút ấm áp lạ thường. Bạn nhận ra sự kiên nhẫn trong từng việc nhỏ chính là cách để bản thân vững vàng hơn. Góc làm việc bận rộn ngoài kia không thể làm mờ đi sự bền bỉ bên trong bạn.\n\nMọi thứ cần một khoảng thời gian để vừa vặn khớp nối lại với nhau một cách tự nhiên nhất. Những lo toan vụn vặt rồi sẽ tìm được trật tự vốn có qua từng ngày trôi qua.\n\nSự kiên nhẫn nuôi dưỡng từng bước chân trở về.",
+      "Mặt bàn ăn tròn buổi hoàng hôn bỗng tĩnh lặng hơn sau khi những tiếng bước chân vội vã vừa dừng lại. Tờ giấy ghi chú nhỏ để lại trên góc bếp nhắc mình về nhịp sống vốn quen thuộc từ lâu. Chắc hẳn bạn cũng từng đứng lặng trước những ngã rẽ quen mà lạ thế này.\n\nKhi nhịp sống bên ngoài cuốn bạn đi theo guồng quay mới, mọi thứ dường như trôi nhanh hơn rất nhiều. Việc quay lại đi làm sau một khoảng thời gian dài ở nhà chăm con mang theo nhiều bỡ ngỡ khó tả. Bạn cần làm quen lại với chiếc bàn làm việc từng một thời gắn bó thân thiết mỗi ngày.\n\nÁnh đèn từ góc phòng bật lên khi màn đêm dần buông xuống ngoài khung cửa sổ kính trong. Công việc dồn dập chất chồng trên bàn khiến bạn có lúc thấy hơi ngộp thở và mệt mỏi. Liệu bạn có tự hỏi bản thân rằng liệu mình đã bắt nhịp kịp với guồng quay công sở chưa?\n\nKhoảnh khắc ngồi nhìn chiếc bàn ăn tròn nhỏ quen thuộc lúc tối muộn mang lại chút ấm áp lạ thường. Bạn nhận ra sự kiên nhẫn trong từng việc nhỏ chính là cách để bản thân vững vàng hơn. Góc làm việc bận rộn ngoài kia không thể làm mờ đi sự bền bỉ bên trong bạn.\n\nTừng bước chân đi làm trở lại mang theo bao nhiêu tâm huyết và sự nỗ lực bền bỉ mỗi ngày. Những guồng quay bận rộn ấy cần một khoảng thời gian để vừa vặn khớp nối lại với nhau. Sự thấu hiểu chính mình tạo nên điểm tựa vững chãi nhất cho mọi thay đổi.\n\nSự kiên nhẫn nuôi dưỡng từng bước chân trở về.",
+      "Mặt bàn ăn tròn buổi hoàng hôn bỗng tĩnh lặng hơn sau khi những tiếng bước chân vội vã vừa dừng lại. Tờ giấy ghi chú nhỏ để lại trên góc bếp nhắc mình về nhịp sống vốn quen thuộc từ lâu. Chắc hẳn bạn cũng từng đứng lặng trước những ngã rẽ quen mà lạ thế này.\n\nKhi nhịp sống bên ngoài cuốn bạn đi theo guồng quay mới, mọi thứ dường như trôi nhanh hơn rất nhiều. Việc quay lại đi làm sau một khoảng thời gian dài ở nhà chăm con mang theo nhiều bỡ ngỡ khó tả. Bạn cần làm quen lại với chiếc bàn làm việc từng một thời gắn bó thân thiết mỗi ngày.\n\nÁnh đèn từ góc phòng bật lên khi màn đêm dần buông xuống ngoài khung cửa sổ kính trong. Công việc dồn dập chất chồng trên bàn khiến bạn có lúc thấy hơi ngộp thở và mệt mỏi. Liệu bạn có tự hỏi bản thân rằng liệu mình đã bắt nhịp kịp với guồng quay công sở chưa?\n\nKhoảnh khắc ngồi nhìn chiếc bàn ăn tròn nhỏ quen thuộc lúc tối muộn mang lại chút ấm áp lạ thường. Bạn nhận ra sự kiên định trong từng việc nhỏ chính là cách để bản thân vững vàng hơn. Góc làm việc bận rộn ngoài kia không thể làm mờ đi sự bền bỉ bên trong bạn.\n\nTừng bước chân đi làm trở lại mang theo bao nhiêu tâm huyết và sự nỗ lực không ngừng nghỉ mỗi ngày. Những guồng quay bận rộn ấy cần một khoảng thời gian để vừa vặn khớp nối lại với nhau. Sự thấu hiểu chính mình tạo nên điểm tựa vững chãi nhất cho mọi thay đổi.\n\nSự kiên nhẫn nuôi dưỡng từng bước chân trở về."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 279,
+        "WordsAfter": 279
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 279,
+        "WordsAfter": 279
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 302,
+        "WordsAfter": 302
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry1)",
+        "WordsBefore": 302,
+        "WordsAfter": 302
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry2)",
+        "WordsBefore": 303,
+        "WordsAfter": 303
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry2)",
+        "WordsBefore": 303,
+        "WordsAfter": 303
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(final)",
+        "WordsBefore": 303,
+        "WordsAfter": 303
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 303,
+        "WordsAfter": 287
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 287,
+        "WordsAfter": 305
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 305,
+        "WordsAfter": 305
+      }
+    ],
+    "Sha256": "801ec33b7d2084ba00a84dfa2217dc7eeca469b2755f6f1f67ae51675e8d4efb",
+    "Script": "Mặt bàn ăn tròn buổi hoàng hôn bỗng tĩnh lặng hơn sau khi những tiếng bước chân vội vã vừa dừng lại. Tờ giấy ghi chú nhỏ để lại trên góc bếp nhắc mình về nhịp sống vốn quen thuộc từ lâu. Chắc hẳn bạn cũng từng đứng lặng trước những ngã rẽ quen mà lạ thế này.\n\nKhi nhịp sống bên ngoài cuốn bạn đi theo guồng quay mới, mọi thứ dường như trôi nhanh hơn rất nhiều. Việc quay lại đi làm sau một khoảng thời gian dài ở nhà chăm con mang theo nhiều bỡ ngỡ khó tả. Bạn cần làm quen lại với chiếc bàn làm việc từng một thời gắn bó thân thiết mỗi ngày.\n\nÁnh đèn từ góc phòng bật lên khi màn đêm dần buông xuống ngoài khung cửa sổ kính trong. Công việc dồn dập chất chồng trên bàn khiến bạn có lúc thấy hơi ngộp thở và mệt mỏi. Liệu bạn có tự hỏi bản thân rằng liệu mình đã bắt nhịp kịp với guồng quay công sở chưa?\n\nKhoảnh khắc ngồi nhìn chiếc bàn ăn tròn nhỏ quen thuộc lúc tối muộn mang lại chút ấm áp lạ thường. Bạn nhận ra sự kiên định trong từng việc nhỏ chính là cách để bản thân vững vàng hơn. Góc làm việc bận rộn ngoài kia không thể làm mờ đi sự bền bỉ bên trong bạn.\n\nTừng bước chân đi làm trở lại mang theo bao nhiêu tâm huyết và sự nỗ lực không ngừng nghỉ mỗi ngày. Những guồng quay bận rộn ấy cần một khoảng thời gian để vừa vặn khớp nối lại với nhau.\n\nSự kiên nhẫn nuôi dưỡng từng bước chân trở về.\n\nBạn có thể tắt thông báo công việc sau chín giờ tối để giữ giấc ngủ trọn vẹn."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T3_newcity_r1",
+    "Theme": "chuyển sang thành phố mới sống một mình",
+    "FinalWords": 374,
+    "Retries": 0,
+    "Calls": 1,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Bạn đã từng tự hỏi cảm giác ngồi đợi xe buýt chuyến muộn ở một góc phố xa lạ sẽ như thế nào chưa? Khi thành phố lên đèn, chính bạn sẽ nhận ra mọi thứ xung quanh hoàn toàn xa lạ. Mình thường đứng lặng quan sát dòng người qua lại ở trạm chờ khi đêm đã khuộn.\n\nBầu không khí lúc này mang theo cái lạnh dịu nhẹ của một vùng đất mới mẻ. Bạn bước lên chuyến xe cuối ngày với một chiếc vali nhỏ đặt gọn dưới chân. Phía sau lưng là tiếng động cơ gầm rú vang lên giữa màn đêm tĩnh lặng. Hơi lạnh phả vào ô cửa kính mờ đục theo từng nhịp chạy của bánh xe.\n\nChuyển sang thành phố mới sống một mình đòi hỏi một sự thích nghi không hề đơn giản chút nào. Bạn có để ý những trạm dừng chân ven đường luôn có một nét đìu hiu rất riêng không? Tiếng chuông báo điểm dừng vang lên kéo theo những suy nghĩ miên man trong đầu.\n\nMột mình đối diện với căn phòng trống trải chưa bao giờ là điều dễ dàng với bất kỳ ai. Bạn cất gọn món đồ cá nhân lên chiếc kệ gỗ sát tường rồi bật chiếc đèn ngủ màu vàng. Không gian tĩnh mịch bao trùm lấy mọi ngóc ngách nhỏ bé trong căn phòng thuê.\n\nBên ngoài khung cửa sổ, ánh đèn đường hắt qua lớp rèm mỏng manh tạo thành những vệt sáng dài. Bạn tự pha cho mình một ly nước ấm để xua đi cái mệt mỏi sau chặng đường dài di chuyển. Đêm nay, chính bạn đang học cách làm quen với nhịp sống chậm rãi và cô độc này.\n\nKhoảnh khắc này nhắc nhở chúng ta về sự thay đổi lớn lao đang diễn ra ngay trong cuộc đời mỗi người. Mình tin rằng sự im lặng lúc này chính là khoảng không gian cần thiết để lắng nghe bản thân rõ hơn. \n\nSự tĩnh lặng của màn đêm ôm trọn lấy những bước chân lẻ loi giữa thành phố rộng lớn."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 357,
+        "WordsAfter": 357
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 357,
+        "WordsAfter": 356
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 356,
+        "WordsAfter": 356
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 356,
+        "WordsAfter": 374
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 374,
+        "WordsAfter": 374
+      }
+    ],
+    "Sha256": "10ffc1467e4a38d8c48a0a475deb66c7ae3f8701603e02b2686695b5894d5cae",
+    "Script": "Bạn đã từng tự hỏi cảm giác ngồi đợi xe buýt chuyến muộn ở một góc phố xa lạ sẽ như thế nào chưa? Khi thành phố lên đèn, chính bạn sẽ nhận ra mọi thứ xung quanh hoàn toàn xa lạ. Mình thường đứng lặng quan sát dòng người qua lại ở trạm chờ khi đêm đã khuộn.\n\nBầu không khí lúc này mang theo cái lạnh dịu nhẹ của một vùng đất mới mẻ. Bạn bước lên chuyến xe cuối ngày với một chiếc vali nhỏ đặt gọn dưới chân. Phía sau lưng là tiếng động cơ gầm rú vang lên giữa màn đêm tĩnh lặng. Hơi lạnh phả vào ô cửa kính mờ đục theo từng nhịp chạy của bánh xe.\n\nChuyển sang thành phố mới sống một mình đòi hỏi một sự thích nghi không hề đơn giản chút nào. Bạn có để ý những trạm dừng chân ven đường luôn có một nét đìu hiu rất riêng không? Tiếng chuông báo điểm dừng vang lên kéo theo những suy nghĩ miên man trong đầu.\n\nMột mình đối diện với căn phòng trống trải chưa bao giờ là điều dễ dàng với bất kỳ ai. Bạn cất gọn món đồ cá nhân lên chiếc kệ gỗ sát tường rồi bật chiếc đèn ngủ màu vàng. Không gian tĩnh mịch bao trùm lấy mọi ngóc ngách nhỏ bé trong căn phòng thuê.\n\nBên ngoài khung cửa sổ, ánh đèn đường hắt qua lớp rèm mỏng manh tạo thành những vệt sáng dài. Bạn tự pha cho mình một ly nước ấm để xua đi cái mệt mỏi sau chặng đường dài di chuyển. Đêm nay, chính bạn đang học cách làm quen với nhịp sống chậm rãi và cô độc này.\n\nKhoảnh khắc này nhắc nhở mình về sự thay đổi lớn lao đang diễn ra ngay trong cuộc đời mỗi người. Mình tin rằng sự im lặng lúc này chính là khoảng không gian cần thiết để lắng nghe bản thân rõ hơn.\n\nSự tĩnh lặng của màn đêm ôm trọn lấy những bước chân lẻ loi giữa thành phố rộng lớn.\n\nTrước khi ngủ, bạn hãy pha một tách trà thảo mộc ấm dịu nhẹ và nghe nhạc êm."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T3_newcity_r2",
+    "Theme": "chuyển sang thành phố mới sống một mình",
+    "FinalWords": 399,
+    "Retries": 1,
+    "Calls": 2,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Chiều buông xuống qua ô cửa kính sảnh lớn của tòa nhà cao tầng. Mình thường đứng lặng ở góc sảnh để nhìn dòng người hối hả qua lại. Sảnh chờ lúc này chìm trong một thứ ánh sáng vàng nhạt rất đỗi dịu êm.\n\nBạn vừa đặt chiếc vali nhỏ xuống sàn phòng khách của căn hộ mới. Không gian xung quanh hoàn toàn xa lạ và vắng bóng những người thân quen. Bạn tự hỏi liệu sự thay đổi này có thực sự đúng đắn.\n\nThành phố mới mở ra trước mắt bạn bằng những dãy đèn đường vừa được thắp lên. Từng chiếc xe chạy qua mặt đường để lại âm thanh vọng vào từ phía ban công. Bạn ngồi xuống mép giường và nhận ra sự im lặng bao trùm không gian.\n\nÁnh đèn từ tòa nhà đối diện hắt qua khung cửa sổ nhỏ vào phòng khách. Bạn đưa tay chạm nhẹ lên mặt bàn gỗ vẫn còn mùi sơn mới tinh. Mọi thứ diễn ra quá nhanh khiến bạn cần thêm thời gian để thích nghi.\n\nSự bỡ ngỡ ban đầu dần nhường chỗ cho cảm giác tự do vừa mới hình thành. Bạn có thể tự tay pha một ly nước ấm mà không cần hỏi ý kiến ai. Không gian của riêng bạn giờ đây thuộc về những suy nghĩ chưa từng ngỏ lời.\n\nBuổi chiều dần chuyển sang trạng thái tĩnh lặng hoàn toàn khi màn đêm buông xuống. Bạn đứng bên khung kính cao và nhìn ngắm những ô cửa sáng đèn khắp thành phố. Nơi chốn mới này đang dung chứa những bước đi đầu tiên của bạn.\n\nSự độc lập đôi khi mang theo chút lặng lẽ khó gọi tên bằng lời. Bạn đang học cách tự ôm lấy bản thân giữa những ngã rốn đông đúc. Sự im lặng của thành phố lớn không đáng sợ như bạn từng nghĩ.\n\nKhoảng không gian riêng tư này giữ lại trọn vẹn những nhịp đập chân thật nhất của bạn. Bạn đang sống trọn vẹn từng khoảnh khắc tại nơi ở mới này. Bình minh ngày mai sẽ mang theo những nhịp sống quen thuộc hơn cho bạn.\n\nMỗi góc nhỏ trong căn nhà đều ghi dấu sự hiện diện đầy kiên định của bạn. Giữa lòng thành phố rộng lớn, bạn đã tìm thấy nhịp điệu của chính mình.",
+      "Chiều buông xuống qua ô cửa kính sảnh lớn của tòa nhà cao tầng. Mình thường đứng lặng ở góc sảnh để nhìn dòng người hối hả qua lại. Sảnh chờ lúc này chìm trong một thứ ánh sáng vàng nhạt rất đỗi dịu êm.\n\nChiếc vali nhỏ được đặt xuống sàn phòng khách của căn hộ mới. Không gian xung quanh hoàn toàn xa lạ và vắng bóng những người thân quen. Bạn có tự hỏi liệu sự thay đổi này có thực sự đúng đắn.\n\nThành phố mới mở ra trước mắt với những dãy đèn đường vừa được thắp lên. Từng chiếc xe chạy qua mặt đường để lại âm thanh vọng vào từ phía ban công. Ngồi xuống mép giường và nhận ra sự im lặng bao trùm không gian.\n\nÁnh đèn từ tòa nhà đối diện hắt qua khung cửa sổ nhỏ vào phòng khách. Chạm nhẹ lên mặt bàn gỗ vẫn còn mùi sơn mới tinh để cảm nhận thực tại. Mọi thứ diễn ra quá nhanh khiến bản thân cần thêm thời gian để thích nghi.\n\nSự bỡ ngỡ ban đầu dần nhường chỗ cho cảm giác tự do vừa mới hình thành. Bạn có thể tự pha một ly nước ấm mà không cần hỏi ý kiến ai. Không gian của riêng bạn giờ đây thuộc về những suy nghĩ chưa từng ngỏ lời.\n\nBuổi chiều dần chuyển sang trạng thái tĩnh lặng hoàn toàn khi màn đêm buông xuống. Đứng bên khung kính cao và nhìn ngắm những ô cửa sáng đèn khắp thành phố. Nơi chốn mới này đang dung chứa những bước đi đầu tiên của bạn.\n\nSự độc lập đôi khi mang theo chút lặng lẽ khó gọi tên bằng lời. Bạn đang học cách tự ôm lấy chính mình giữa những ngã rẽ đông đúc. Sự im lặng của thành phố lớn không đáng sợ như từng nghĩ.\n\nKhoảng không gian riêng tư này giữ lại trọn vẹn những nhịp đập chân thật nhất. Bạn đang sống trọn vẹn từng khoảnh khắc tại nơi ở mới này. Bình minh ngày mai sẽ mang theo những nhịp sống quen thuộc hơn cho bạn.\n\nMỗi góc nhỏ trong căn nhà đều ghi dấu sự hiện diện đầy kiên định. Giữa lòng thành phố rộng lớn, bạn đã tìm thấy nhịp điệu của chính mình."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 401,
+        "WordsAfter": 401
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 401,
+        "WordsAfter": 401
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 395,
+        "WordsAfter": 395
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 395,
+        "WordsAfter": 380
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 380,
+        "WordsAfter": 399
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 399,
+        "WordsAfter": 399
+      }
+    ],
+    "Sha256": "5160de665032381844fe277d7d0b65ac828b6aa6c23ac779c135d9fd127d2414",
+    "Script": "Chiều buông xuống qua ô cửa kính sảnh lớn của tòa nhà cao tầng. Mình thường đứng lặng ở góc sảnh để nhìn dòng người hối hả qua lại. Sảnh chờ lúc này chìm trong một thứ ánh sáng vàng nhạt rất đỗi dịu êm.\n\nChiếc vali nhỏ được đặt xuống sàn phòng khách của căn hộ mới. Không gian xung quanh hoàn toàn xa lạ và vắng bóng những người thân quen. Bạn có tự hỏi liệu sự thay đổi này có thực sự đúng đắn.\n\nThành phố mới mở ra trước mắt với những dãy đèn đường vừa được thắp lên. Từng chiếc xe chạy qua mặt đường để lại âm thanh vọng vào từ phía ban công. Ngồi xuống mép giường và nhận ra sự im lặng bao trùm không gian.\n\nÁnh đèn từ tòa nhà đối diện hắt qua khung cửa sổ nhỏ vào phòng khách. Chạm nhẹ lên mặt bàn gỗ vẫn còn mùi sơn mới tinh để cảm nhận thực tại. Mọi thứ diễn ra quá nhanh khiến bản thân cần thêm thời gian để thích nghi.\n\nSự bỡ ngỡ ban đầu dần nhường chỗ cho cảm giác tự do vừa mới hình thành. Bạn có thể tự pha một ly nước ấm mà không cần hỏi ý kiến ai. Không gian của riêng bạn giờ đây thuộc về những suy nghĩ chưa từng ngỏ lời.\n\nBuổi chiều dần chuyển sang trạng thái tĩnh lặng hoàn toàn khi màn đêm buông xuống. Đứng bên khung kính cao và nhìn ngắm những ô cửa sáng đèn khắp thành phố. Nơi chốn mới này đang dung chứa những bước đi đầu tiên của bạn.\n\nSự độc lập đôi khi mang theo chút lặng lẽ khó gọi tên bằng lời. Bạn đang học cách tự ôm lấy chính mình giữa những ngã rẽ đông đúc. Sự im lặng của thành phố lớn không đáng sợ như từng nghĩ.\n\nKhoảng không gian riêng tư này giữ lại trọn vẹn những nhịp đập chân thật nhất. Bạn đang sống trọn vẹn từng khoảnh khắc tại nơi ở mới này. Bình minh ngày mai sẽ mang theo những nhịp sống quen thuộc hơn cho bạn.\n\nGiữa lòng thành phố rộng lớn, bạn đã tìm thấy nhịp điệu của chính mình.\n\nTrước khi ngủ, bạn hãy mở cửa sổ đón gió tối một lát rồi kéo rèm nghỉ ngơi sớm."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T4_jobloss_r1",
+    "Theme": "mất việc và bắt đầu lại",
+    "FinalWords": 301,
+    "Retries": 1,
+    "Calls": 2,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Bây giờ là đúng ba giờ chiều khi mình bước ra phố. Tiệm siêu thị nhỏ bên đường sáng đèn từ lúc nào không hay. Lại một góc quen thuộc được nhìn qua một nhịp sống khác.\n\nVài chiếc giỏ nhựa được xếp gọn gàng trên kệ cao. Nhân viên đang kiểm tra lại từng ô hàng còn thiếu. Có những sự thay đổi diễn ra âm thầm không báo trước.\n\nBạn từng quen với một bàn làm việc quen thuộc. Nhịp chân đến chỗ làm mỗi ngày bỗng dừng lại đột ngột. Sự mất việc để lại một khoảng trống lớn trong tuần.\n\nBạn đứng giữa gian hàng tìm kiếm vài thứ cần thiết. Việc bắt đầu lại từ một điểm xuất phát hoàn toàn mới chưa từng đơn giản. Những dự định cũ khép lại để nhường chỗ cho ngã rẽ khác.\n\nKhu vực thu ngân lúc này khá vắng vẻ và bình yên. Âm thanh quét mã vạch vang lên đều đặn từng nhịp một. Bạn cầm hóa đơn trên tay rồi bước ra ngoài trời.\n\nBuổi chiều vẫn tiếp diễn với những nhịp điệu quen thuộc. Bạn chỉ cần bước đi theo cách chậm rãi nhất. Thay đổi đơn giản là một trang giấy trắng chưa viết.",
+      "Bây giờ là đúng ba giờ chiều khi mình bước vào siêu thị gần nhà. Ánh đèn neon chiếu xuống những dãy kệ bày hàng sáng rực. Một góc không gian quen thuộc bỗng trở nên khác lạ khi bản thân dừng lại lâu hơn ngày thường.\n\nVài hộp sữa tươi được xếp ngay ngắn trên ô kính. Nhân viên siêu thị đang cẩn thận kiểm tra lại từng món đồ trên kệ. Góc siêu thị nhỏ bé ấy chứng kiến biết bao nhịp sống vội vã qua đi. \n\nCó những biến động xảy ra lặng lẽ trong cuộc sống mỗi người. Công việc từng gắn bó bỗng hóa thành một trang giấy đã gấp lại. Tình trạng mất việc đến như một cú rẽ ngoặt đầy bất ngờ giữa chừng.\n\nViệc bắt đầu một hành trình mới chưa bao giờ là điều dễ dàng với bất kỳ ai. Bạn có thể cảm thấy hụt hẫng khi nhìn dòng người tất bật qua lại ngoài phố. Những áp lực từ hóa đơn và sinh hoạt cứ thế dồn nén vào tâm trí.\n\nNgười ta thường mất nhiều thời gian để chấp nhận sự thay đổi lớn. Bạn cần một khoảng lặng để nhìn nhận lại khả năng và mong muốn thật sự. Sức mạnh của sự bắt đầu nằm ở những bước chân nhỏ bé đầu tiên.\n\nKhu vực thu ngân lúc này không quá đông đúc người xếp hàng. Bạn cầm lấy chiếc túi vải nhỏ rồi từ từ bước ra ngoài. Buổi chiều vẫn tiếp tục trôi qua với những nhịp điệu bình dị vốn có. \n\nMỗi ngã rẽ đều mang theo một cơ hội âm thầm chờ đợi phía trước. Bạn chỉ cần giữ vững tâm thế để đối diện với ngày mai. Sự kiên định mang lại giá trị bền vững."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 211,
+        "WordsAfter": 211
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 211,
+        "WordsAfter": 211
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 305,
+        "WordsAfter": 305
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 305,
+        "WordsAfter": 283
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 283,
+        "WordsAfter": 301
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 301,
+        "WordsAfter": 301
+      }
+    ],
+    "Sha256": "0c21b87c0788a697be0a04f2f2a992551b38d996b916d412219c23999a22159e",
+    "Script": "Bây giờ là đúng ba giờ chiều khi mình bước vào siêu thị gần nhà. Ánh đèn neon chiếu xuống những dãy kệ bày hàng sáng rực. Một góc không gian quen thuộc bỗng trở nên khác lạ khi bản thân dừng lại lâu hơn ngày thường.\n\nVài hộp sữa tươi được xếp ngay ngắn trên ô kính. Nhân viên siêu thị đang cẩn thận kiểm tra lại từng món đồ trên kệ. Góc siêu thị nhỏ bé ấy chứng kiến biết bao nhịp sống vội vã qua đi.\n\nCó những biến động xảy ra lặng lẽ trong cuộc sống mỗi người. Công việc từng gắn bó bỗng hóa thành một trang giấy đã gấp lại. Tình trạng mất việc đến như một cú rẽ ngoặt đầy bất ngờ giữa chừng.\n\nViệc bắt đầu một hành trình mới chưa bao giờ là điều dễ dàng với bất kỳ ai. Bạn có thể cảm thấy hụt hẫng khi nhìn dòng người tất bật qua lại ngoài phố. Những áp lực từ hóa đơn và sinh hoạt cứ thế dồn nén vào tâm trí.\n\nNgười ta thường mất nhiều thời gian để chấp nhận sự thay đổi lớn. Bạn cần một khoảng lặng để nhìn nhận lại khả năng và mong muốn thật sự. Sức mạnh của sự bắt đầu nằm ở những bước chân nhỏ bé đầu tiên.\n\nKhu vực thu ngân lúc này không quá đông đúc người xếp hàng. Bạn cầm lấy chiếc túi vải nhỏ rồi từ từ bước ra ngoài. Buổi chiều vẫn tiếp tục trôi qua với những nhịp điệu bình dị vốn có.\n\nMỗi ngã rẽ đều mang theo một cơ hội âm thầm chờ đợi phía trước.\n\nTối nay hãy nhắn một tin ngắn trò chuyện bình thường với người bạn thân đáng tin cậy."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T4_jobloss_r2",
+    "Theme": "mất việc và bắt đầu lại",
+    "FinalWords": 374,
+    "Retries": 1,
+    "Calls": 2,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Đúng bảy ngày trước, mình ghé quán cơm bình dân quen thuộc gần góc phố nhỏ. Tiếng đũa khua vào bát sứ gợi lên nhiều điều ngỡ đã quên. Mình chợt nghĩ về bạn trong khoảng không gian tĩnh lặng này.\n\nGiữa trưa nay, ánh nắng chiếu thẳng qua ô kính rọi vào góc bàn trống trải. Tấm thực đơn cũ kỹ nằm lặng thỏm cạnh ly nước lọc. Bạn có nhận ra nhịp sống bỗng chốc chậm lại khi guồng quay công việc đột ngột dừng chân?\n\nSự biến động đôi khi ập đến không báo trước trong một buổi trưa đứng bóng. Quyết định rời bỏ vị trí cũ để lại khoảng trống lớn trong tâm trí. Lúc mất việc, bạn đối diện với bao câu hỏi dồn dập về tương lai phía trước.\n\nQuán cơm vắng khách mang lại cảm giác chông chênh đến lạ kỳ. Bạn nhìn dĩa thức ăn còn nguyên mà lòng trĩu nặng ưu tư. Việc bắt đầu lại không hề đơn giản khi mọi thói quen cũ đã quen thuộc quá lâu.\n\nNhưng giữa khoảng lặng giữa trưa, một hướng đi mới dần thành hình. Bạn nhấm nháp từng hạt cơm dẻo thơm và ngẫm nghĩ về những ngã rẽ. Việc bắt đầu hành trình mới đòi hỏi sự dũng cảm đối diện với thực tại.\n\nÁnh mắt bạn hướng ra ngoài đường phố đang thưa dần bóng người qua lại. Những tháng ngày tiếp theo mang theo vô vàn cơ hội cùng thách thức đan xen. Bạn chỉ cần bước đi từng bước nhỏ trên con đường đã chọn.\n\nCái thở dài nhẹ nhõm buông lơi trong không gian quán ăn quen thuộc. Quá khứ đã lùi lại phía sau nhường chỗ cho hiện tại. Phía trước là một chặng đường dài đang chờ đón sự dấn thân.\n\nGóc quán bình dân lúc này chỉ còn lại tiếng quạt trần quay đều đặn. Bạn đứng dậy thanh toán và bước ra hiên nhà ngập nắng vàng. Khoảnh khắc buông bỏ gánh nặng cũ mở ra trang sách tinh khôi.\n\nHành trình mới bắt đầu từ một bước chân.",
+      "Đúng bảy ngày trước, mình ghé quán cơm bình dân quen thuộc gần góc phố nhỏ. Tiếng đũa khua vào bát sứ gợi lên nhiều điều ngỡ đã quên. Mình chợt nghĩ về bạn trong khoảng không gian tĩnh lặng này.\n\nGiữa trưa nay, ánh nắng chiếu thẳng qua ô kính rọi vào góc bàn trống trải. Tấm thực đơn cũ kỹ nằm lặng thỏm cạnh ly nước lọc. Bạn có nhận ra nhịp sống bỗng chốc chậm lại khi guồng quay công việc đột ngột dừng chân?\n\nSự biến động đôi khi ập đến không báo trước trong một buổi trưa đứng bóng. Quyết định rời bỏ vị trí cũ để lại khoảng trống lớn trong tâm trí. Lúc mất việc, bạn đối diện với bao câu hỏi dồn dập về tương lai phía trước.\n\nQuán cơm vắng khách mang lại cảm giác chông chênh đến lạ kỳ. Bạn nhìn dĩa thức ăn còn nguyên mà lòng trĩu nặng ưu tư. Việc bắt đầu lại không hề đơn giản khi mọi thói quen cũ đã quen thuộc quá lâu.\n\nNhưng giữa khoảng lặng giữa trưa, một hướng đi mới dần thành hình. Bạn nhấm nháp từng hạt cơm dẻo thơm và ngẫm nghĩ về những ngã rẽ. Việc bắt đầu con đường mới đòi hỏi sự dũng cảm đối diện với thực tại.\n\nÁnh mắt bạn hướng ra ngoài đường phố đang thưa dần bóng người qua lại. Những tháng ngày tiếp theo mang theo vô vàn cơ hội cùng thách thức đan xen. Bạn chỉ cần bước đi từng bước nhỏ trên lối đi đã chọn.\n\nCái thở dài nhẹ nhõm buông lơi trong không gian quán ăn quen thuộc. Quá khứ đã lùi lại phía sau nhường chỗ cho hiện tại. Phía trước là một chặng đường dài với bao điều mới lạ.\n\nGóc quán bình dân lúc này chỉ còn lại tiếng quạt trần quay đều đặn. Bạn đứng dậy thanh toán và bước ra hiên nhà ngập nắng vàng. Khoảnh khắc buông bỏ gánh nặng cũ mở ra trang sách tinh khôi.\n\nHành trình mới bắt đầu từ một bước chân."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 357,
+        "WordsAfter": 357
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 357,
+        "WordsAfter": 357
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 356,
+        "WordsAfter": 356
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 356,
+        "WordsAfter": 356
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 356,
+        "WordsAfter": 374
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 374,
+        "WordsAfter": 374
+      }
+    ],
+    "Sha256": "757ffc3f475c90bd9b8d281abf753775469fb1f858698d4482b20120e6f9b6da",
+    "Script": "Đúng bảy ngày trước, mình ghé quán cơm bình dân quen thuộc gần góc phố nhỏ. Tiếng đũa khua vào bát sứ gợi lên nhiều điều ngỡ đã quên. Mình chợt nghĩ về bạn trong khoảng không gian tĩnh lặng này.\n\nGiữa trưa nay, ánh nắng chiếu thẳng qua ô kính rọi vào góc bàn trống trải. Tấm thực đơn cũ kỹ nằm lặng thỏm cạnh ly nước lọc. Bạn có nhận ra nhịp sống bỗng chốc chậm lại khi guồng quay công việc đột ngột dừng chân?\n\nSự biến động đôi khi ập đến không báo trước trong một buổi trưa đứng bóng. Quyết định rời bỏ vị trí cũ để lại khoảng trống lớn trong tâm trí. Lúc mất việc, bạn đối diện với bao câu hỏi dồn dập về tương lai phía trước.\n\nQuán cơm vắng khách mang lại cảm giác chông chênh đến lạ kỳ. Bạn nhìn dĩa thức ăn còn nguyên mà lòng trĩu nặng ưu tư. Việc bắt đầu lại không hề đơn giản khi mọi thói quen cũ đã quen thuộc quá lâu.\n\nNhưng giữa khoảng lặng giữa trưa, một hướng đi mới dần thành hình. Bạn nhấm nháp từng hạt cơm dẻo thơm và ngẫm nghĩ về những ngã rẽ. Việc bắt đầu con đường mới đòi hỏi sự dũng cảm đối diện với thực tại.\n\nÁnh mắt bạn hướng ra ngoài đường phố đang thưa dần bóng người qua lại. Những tháng ngày tiếp theo mang theo vô vàn cơ hội cùng thách thức đan xen. Bạn chỉ cần bước đi từng bước nhỏ trên lối đi đã chọn.\n\nCái thở dài nhẹ nhõm buông lơi trong không gian quán ăn quen thuộc. Quá khứ đã lùi lại phía sau nhường chỗ cho hiện tại. Phía trước là một chặng đường dài với bao điều mới lạ.\n\nGóc quán bình dân lúc này chỉ còn lại tiếng quạt trần quay đều đặn. Bạn đứng dậy thanh toán và bước ra hiên nhà ngập nắng vàng. Khoảnh khắc buông bỏ gánh nặng cũ mở ra trang sách tinh khôi.\n\nHành trình mới bắt đầu từ một bước chân.\n\nTrước khi ngủ, bạn hãy uống một cốc nước lọc ấm và thả lỏng hai vai vài phút."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T5_tet_r1",
+    "Theme": "xa gia đình ăn Tết một mình",
+    "FinalWords": 327,
+    "Retries": 2,
+    "Calls": 5,
+    "PubHard": false,
+    "RawModelOutputs": [
+      "Hai năm trôi qua từ lần cuối mình gói ghém hành lý để rời quê hương. Nhìn dòng người vội vã ngoài phố, mình biết bạn đang chuẩn bị đón một mùa tết rất khác. Khoảnh khắc này mang theo nhiều dư vị lạ lùng mà không phải ai cũng thấu hiểu.\n\nGóc phòng nhỏ hôm nay im lìm đến mức bạn nghe rõ từng nhịp đếm của thời gian. Đĩa bánh mứt đặt trên bàn không có tiếng cười nói quây quần quen thuộc. Mình tự hỏi có khi nào bạn đang lặng ngắm ánh đèn vàng hắt hiu ngoài khung cửa. Sự tĩnh lặng đôi khi bóp nghẹt những ý định buông lơi của bạn.\n\nCăn bếp chật hẹp chỉ đủ chỗ cho một người xoay sở qua lại. Hơi ấm từ nồi nước luộc lá mùi già bốc lên trong không gian trống trải. Bạn tự tay pha một ly trà nóng và chọn cách đối diện với sự cô độc. Không có tiếng chúc tụng ồn ào nhưng bạn vẫn giữ lại chút nền nã cho riêng mình.\n\nKhoảnh khắc giao thừa đến gần mang theo bao nỗi niềm khó tả thành lời. Bạn nhìn màn hình điện thoại sáng lên với những cuộc gọi từ quê nhà xa xôi. Giọng nói quen thuộc vang lên khiến khóe mắt bạn cay xè tự lúc nào. Bạn chọn cách kìm nén lại những giọt nước mắt chực trào trên bờ mi.\n\nSự xa cách này nhắc nhở bạn về giá trị của những người thương yêu. Bữa cơm một mình dù đìu hiu vẫn chứa đựng một sự kiên nhẫn đáng quý. Mình tin rằng bạn đang học cách tự ôm lấy chính mình qua mùa lễ hội. Những ngày tháng này rồi sẽ trở thành một phần trưởng thành rất riêng của bạn.\n\nMỗi dịp tết đến là một lần bạn thêm thấu hiểu lòng mình.",
+      "Hai năm trôi qua từ lần cuối mình gói ghém hành lý để rời quê hương. Nhìn dòng người vội vã ngoài phố, liệu bạn có đang chuẩn bị đón một mùa tết rất khác? Khoảnh khắc này mang theo nhiều dư vị lạ lùng mà không phải ai cũng thấu hiểu.\n\nGóc phòng nhỏ hôm nay im lìm đến mức ai cũng nghe rõ từng nhịp đếm của thời gian. Đĩa bánh mứt đặt trên bàn không có tiếng cười nói quây quần quen thuộc. Mình tự hỏi có khi nào ánh đèn vàng hắt hiu ngoài khung cửa đang làm lòng người chùng xuống. Sự tĩnh lặng đôi khi vô tình chạm vào những nỗi niềm sâu kín nhất.\n\nCăn bếp chật hẹp chỉ đủ chỗ cho một người xoay sở qua lại. Hơi ấm từ nồi nước luộc lá mùi già bốc lên trong không gian trống trải. Đâu đó vị trà nóng đang tỏa hương trong buổi tối không tiếng người kề cận. Một chút nền nã được giữ lại để sưởi ấm cho không gian vắng vẻ này.\n\nKhoảnh khắc giao thừa đến gần mang theo bao nỗi niềm khó tả thành lời. Tiếng chuông điện thoại vang lên kết nối hai đầu nhớ thương qua màn hình nhỏ. Khoảng cách địa lý đôi khi làm sống dậy những tình cảm vốn nằm sâu trong tiềm thức. Sự im lặng bao trùm khi cuộc gọi kết thúc để lại nhiều dư âm.\n\nSự xa cách này nhắc nhở mọi người về giá trị của những người thân yêu. Bữa cơm một mình dù đìu hiu vẫn chứa đựng một sự kiên nhẫn đáng quý. Việc tự ôm lấy chính mình qua mùa lễ hội là một thử thách không hề nhỏ. Những ngày tháng này lưu giữ một góc trưởng thành trầm lắng trong đời.\n\nSự kiên cường lặng lẽ giữa mùa đoàn tụ.",
+      "Hai năm trôi qua từ lần cuối mình gói ghém hành lý để rời quê hương. Nhìn dòng người vội vã ngoài phố, liệu bạn có đang chuẩn bị đón một mùa tết rất khác? Khoảnh khắc này mang theo nhiều dư vị lạ lùng mà không phải ai cũng thấu hiểu.\n\nGóc phòng nhỏ hôm nay im lìm đến mức ai cũng nghe rõ từng nhịp đếm của thời gian. Đĩa bánh mứt đặt trên bàn không có tiếng cười nói quây quần quen thuộc. Mình tự hỏi có khi nào ánh đèn vàng hắt hiu ngoài khung cửa đang làm lòng người chùng xuống. Sự tĩnh lặng đôi khi vô tình chạm vào những nỗi niềm sâu kín nhất.\n\nCăn bếp chật hẹp chỉ đủ chỗ cho một người xoay sở qua lại. Hơi ấm từ nồi nước luộc lá mùi già bốc lên trong không gian trống trải. Đâu đó vị trà nóng đang tỏa hương trong buổi tối không tiếng người kề cận. Một chút nền nã được giữ lại để sưởi ấm cho không gian vắng vẻ này.\n\nKhoảnh khắc giao thừa đến gần mang theo bao nỗi niềm khó tả thành lời. Tiếng chuông điện thoại vang lên kết nối hai đầu nhớ thương qua màn hình nhỏ. Khoảng cách địa lý đôi khi làm sống dậy những tình cảm vốn nằm sâu trong tiềm thức. Sự im lặng bao trùm khi cuộc gọi kết thúc để lại nhiều dư âm.\n\nSự xa cách này nhắc nhở mọi người về giá trị của những người thân yêu. Bữa cơm một mình dù đìu hiu vẫn chứa đựng một sự kiên nhẫn đáng quý. Việc tự ôm lấy chính mình qua mùa lễ hội là điều vô cùng cần thiết. Những ngày tháng này lưu giữ một góc trưởng thành trầm lắng trong đời.\n\nLớp khói trầm thơm ngát giữa màn đêm tĩnh mịch."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 320,
+        "WordsAfter": 320
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 320,
+        "WordsAfter": 319
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 319,
+        "WordsAfter": 319
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry1)",
+        "WordsBefore": 319,
+        "WordsAfter": 319
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry2)",
+        "WordsBefore": 319,
+        "WordsAfter": 319
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 319,
+        "WordsAfter": 309
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 309,
+        "WordsAfter": 327
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 327,
+        "WordsAfter": 327
+      }
+    ],
+    "Sha256": "874d5b538367d9347b5dd44f114ccaad16b414c9c270ed1d9d05710223d79555",
+    "Script": "Hai năm trôi qua từ lần cuối mình gói ghém hành lý để rời quê hương. Nhìn dòng người vội vã ngoài phố, liệu bạn có đang chuẩn bị đón một mùa tết rất khác? Khoảnh khắc này mang theo nhiều dư vị lạ lùng mà không phải ai cũng thấu hiểu.\n\nGóc phòng nhỏ hôm nay im lìm đến mức ai cũng nghe rõ từng nhịp đếm của thời gian. Đĩa bánh mứt đặt trên bàn không có tiếng cười nói quây quần quen thuộc. Mình tự hỏi có khi nào ánh đèn vàng hắt hiu ngoài khung cửa đang làm lòng người chùng xuống. Sự tĩnh lặng đôi khi vô tình chạm vào những nỗi niềm sâu kín nhất.\n\nCăn bếp chật hẹp chỉ đủ chỗ cho một người xoay sở qua lại. Hơi ấm từ nồi nước luộc lá mùi già bốc lên trong không gian trống trải. Đâu đó vị trà nóng đang tỏa hương trong buổi tối không tiếng người kề cận. Một chút nền nã được giữ lại để sưởi ấm cho không gian vắng vẻ này.\n\nKhoảnh khắc giao thừa đến gần mang theo bao nỗi niềm khó tả thành lời. Tiếng chuông điện thoại vang lên kết nối hai đầu nhớ thương qua màn hình nhỏ. Khoảng cách địa lý đôi khi làm sống dậy những tình cảm vốn nằm sâu trong tiềm thức. Sự im lặng bao trùm khi cuộc gọi kết thúc để lại nhiều dư âm.\n\nSự xa cách này nhắc nhở mọi người về giá trị của những người thân yêu. Bữa cơm một mình dù đìu hiu vẫn chứa đựng một sự kiên nhẫn đáng quý. Việc tự ôm lấy chính mình qua mùa lễ hội là điều vô cùng cần thiết. Những ngày tháng này lưu giữ một góc trưởng thành trầm lắng trong đời.\n\nTối nay hãy viết ra ba điều bình dị khiến bạn thấy biết ơn trong năm vừa qua."
+  },
+  {
+    "Model": "gemini-3.5-flash-lite",
+    "Label": "T5_tet_r2",
+    "Theme": "xa gia đình ăn Tết một mình",
+    "FinalWords": 292,
+    "Retries": 2,
+    "Calls": 3,
+    "PubHard": true,
+    "RawModelOutputs": [
+      "Liệu bạn có từng đứng lặng bên góc ban công nhỏ khi phố phường chìm vào tĩnh lặng? Khoảnh khắc này mang theo bao suy ngẫm khó tả. Mình muốn cùng bạn sẻ chia đôi điều qua câu chuyện ngày Tết.\n\nGió lạnh thổi qua góc ban công nhỏ làm chiếc áo mỏng khẽ lay động. Đâu đó vang lên giai điệu quen thuộc từ một nhà hàng xóm. Bạn đang một mình trải qua những ngày Tết xa nhà. Cảm giác trống trải bỗng ùa về trong tâm trí bạn lúc này.\n\nTiếng pháo hoa từ xa văng vẳng vọng lại góc ban công nhỏ. Mình biết bạn đang nhớ mâm cơm đoàn tụ bên gia đình. Bữa cơm tất niên ấm cúng ấy giờ chỉ còn trong hoài niệm. Khoảng cách địa lý làm lòng người chùng xuống sâu hơn.\n\nCó những mùa Tết lặng lẽ trôi qua nơi đất khách. Bạn nhìn dòng xe qua lại trên đường phố vắng tanh. Không gian xung quanh chìm vào một thứ im lặng đặc quái. Sự thiếu vắng tiếng cười nói làm căn phòng thêm phần rộng lớn.\n\nNhưng chính những phút giây này lại dạy bạn cách tự ôm lấy mình. Bạn học được cách trưởng thành từ những mùa Tết xa quê. Gia đình vẫn luôn ở đó trong trái tim đập nhịp chân thành. Chờ mong ngày đôi chân mỏi mệt tìm về nguồn cội.\n\nChờ đợi không phải là sự bất lực của riêng ai. Đó là minh chứng cho một tình cảm sâu đậm hướng về nơi chốn bình yên. Mình hy vọng bạn giữ vững tấm lòng kiên định ấy. \n\nKhoảng cách không thể làm phai mờ tình thân gia đình.",
+      "Liệu bạn có từng đứng lặng bên góc ban công nhỏ khi phố phường chìm vào tĩnh lặng? Khoảnh khắc này mang theo bao suy ngẫm khó tả. Mình muốn cùng bạn sẻ chia đôi điều qua câu chuyện ngày Tết.\n\nGió lạnh thổi qua góc ban công nhỏ làm chiếc áo mỏng khẽ lay động. Đâu đó vang lên giai điệu quen thuộc từ một nhà hàng xóm. Những ngày Tết xa nhà thường mang theo nhiều nỗi niềm khó tả. Cảm giác trống trải bỗng ùa về trong tâm trí ai đó lúc này.\n\nTiếng pháo hoa từ xa văng vẳng vọng lại góc ban công nhỏ. Ký ức về mâm cơm đoàn tụ bên gia đình chợt hiện về rất rõ. Bữa cơm tất niên ấm cúng ấy giờ chỉ còn trong hoài niệm xa xôi. Khoảng cách địa lý làm lòng người chùng xuống sâu hơn.\n\nCó những mùa Tết lặng lẽ trôi qua nơi đất khách. Hình ảnh dòng xe qua lại trên đường phố vắng tanh lướt qua tầm mắt. Không gian xung quanh chìm vào một thứ im lặng đặc quái. Sự thiếu vắng tiếng cười nói làm căn phòng thêm phần rộng lớn.\n\nNhưng chính những phút giây này lại dạy con người ta cách tự ôm lấy chính mình. Sự trưởng thành thường đến từ những mùa Tết xa quê như thế. Gia đình vẫn luôn ở đó trong trái tim đập nhịp chân thành. Chờ mong ngày đôi chân mỏi mệt tìm về nguồn cội.\n\nChờ đợi chưa bao giờ là sự bất lực của riêng ai trong đời. Đó là tấm chân tình hướng về nơi chốn bình yên. Mình hy vọng bạn giữ vững tấm lòng kiên định ấy.\n\nKhoảng cách không thể làm phai mờ tình thân gia đình. Trọn vẹn yêu thương.",
+      "Liệu bạn có từng đứng lặng bên góc ban công nhỏ khi phố phường chìm vào tĩnh lặng? Khoảnh khắc này mang theo bao suy ngẫm khó tả qua từng nhịp thở. Mình muốn cùng bạn sẻ chia đôi điều về câu chuyện ngày Tết.\n\nGió lạnh thổi qua góc ban công nhỏ làm chiếc áo mỏng khẽ lay động. Đâu đó vang lên giai điệu quen thuộc từ một ngôi nhà gần kề. Những ngày Tết xa nhà thường mang theo nhiều nỗi niềm khó tả. Cảm giác trống trải bỗng ùa về trong tâm trí người ta lúc này.\n\nTiếng pháo hoa từ xa văng vẳng vọng lại góc ban công nhỏ. Những hoài niệm về mâm cơm đoàn tụ bên gia đình chợt hiện về rất rõ. Bữa cơm tất niên ấm cúng giờ chỉ còn trong ký ức xa xôi. Khoảng cách địa lý làm lòng người chợt chùng xuống sâu hơn.\n\nCó những mùa Tết lặng lẽ trôi qua nơi đất khách quê người. Hình ảnh dòng xe qua lại trên đường phố vắng tanh lướt qua tầm mắt. Không gian xung quanh chìm vào một thứ im lặng đặc quái vô cùng. Sự thiếu vắng tiếng cười nói làm căn phòng thêm phần rộng lớn.\n\nNhưng chính những phút giây này lại dạy con người ta cách tự ôm lấy chính mình. Sự trưởng thành thường đến từ những mùa Tết xa quê như thế. Người thân vẫn luôn ở đó trong trái tim đập nhịp chân thành. Chờ mong ngày đôi chân mỏi mệt tìm về nguồn cội.\n\nChờ đợi chưa bao giờ là sự bất lực của riêng ai trong đời. Đó là tấm chân tình hướng về nơi chốn bình yên. Mình hy vọng bạn giữ vững tấm lòng kiên định ấy qua những mùa xa nhà."
+    ],
+    "PostProcessTrace": [
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(draft)",
+        "WordsBefore": 288,
+        "WordsAfter": 288
+      },
+      {
+        "Step": "ApplyPreRetryDeterministicFixes",
+        "WordsBefore": 288,
+        "WordsAfter": 288
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry1)",
+        "WordsBefore": 306,
+        "WordsAfter": 306
+      },
+      {
+        "Step": "ApplyPostRetryDeterministicFixes(retry1)",
+        "WordsBefore": 306,
+        "WordsAfter": 306
+      },
+      {
+        "Step": "NormalizeRhetoricalQuestionMarks+SanitizePauseMarkers(retry2)",
+        "WordsBefore": 306,
+        "WordsAfter": 306
+      },
+      {
+        "Step": "EnforceCleanClosingLineAndSingleAction",
+        "WordsBefore": 306,
+        "WordsAfter": 276
+      },
+      {
+        "Step": "ApplyFixedSafeClosingAction",
+        "WordsBefore": 276,
+        "WordsAfter": 292
+      },
+      {
+        "Step": "CleanPauseTagsAndOrphanParagraphs",
+        "WordsBefore": 292,
+        "WordsAfter": 292
+      }
+    ],
+    "Sha256": "0c32d23fc5b50e6783032f798da664e96f41ae47ef7cbae655c664640ee05e77",
+    "Script": "Liệu bạn có từng đứng lặng bên góc ban công nhỏ khi phố phường chìm vào tĩnh lặng? Khoảnh khắc này mang theo bao suy ngẫm khó tả qua từng nhịp thở. Mình muốn cùng bạn sẻ chia đôi điều về câu chuyện ngày Tết.\n\nGió lạnh thổi qua góc ban công nhỏ làm chiếc áo mỏng khẽ lay động. Đâu đó vang lên giai điệu quen thuộc từ một ngôi nhà gần kề. Những ngày Tết xa nhà thường mang theo nhiều nỗi niềm khó tả. Cảm giác trống trải bỗng ùa về trong tâm trí người ta lúc này.\n\nTiếng pháo hoa từ xa văng vẳng vọng lại góc ban công nhỏ. Những hoài niệm về mâm cơm đoàn tụ bên gia đình chợt hiện về rất rõ. Bữa cơm tất niên ấm cúng giờ chỉ còn trong ký ức xa xôi. Khoảng cách địa lý làm lòng người chợt chùng xuống sâu hơn.\n\nCó những mùa Tết lặng lẽ trôi qua nơi đất khách quê người. Hình ảnh dòng xe qua lại trên đường phố vắng tanh lướt qua tầm mắt. Không gian xung quanh chìm vào một thứ im lặng đặc quái vô cùng. Sự thiếu vắng tiếng cười nói làm căn phòng thêm phần rộng lớn.\n\nNhưng chính những phút giây này lại dạy con người ta cách tự ôm lấy chính mình. Sự trưởng thành thường đến từ những mùa Tết xa quê như thế. Người thân vẫn luôn ở đó trong trái tim đập nhịp chân thành. Chờ mong ngày đôi chân mỏi mệt tìm về nguồn cội.\n\nĐó là tấm chân tình hướng về nơi chốn bình yên.\n\nĐi bộ chậm mười phút ngắm ánh đèn phố tối nay rồi về nghỉ ngơi sớm."
+  }
+]

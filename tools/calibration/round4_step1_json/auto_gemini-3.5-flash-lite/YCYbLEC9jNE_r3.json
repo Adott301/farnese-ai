@@ -1,0 +1,26 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "Vũ. - Bước Qua Mùa Cô Đơn (auto)",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Chào Cơn Mưa làm sao cứ kéo ta quay lại\nNhững rung động con tim từ lần đầu hai ta gặp gỡ\nTôi trao hàng cây làm sao cố níu tay nhau lại để thấy nồng nàn đang về chuyện đôi mắt em\nChợt nhìn đôi bàn tay em run nắm lấy bờ vai rất lâu\nCuối thu với anh là ngày khiến ai hàng mình Rối Bời Vì ngày ấy gặp nhau không ai dám nói một câu trao nhau\nCứ đắm đuối cứ thế hát bài hát Chia Xa\nMùa thu rơi vào Em vào trong giấc mơ hôm Qua\nMùa thu ở mình em rời xa vòng tay vội vã\nLời em nói ngày xưa đâu đây Vẫn âm thầm Đến bao giờ Dặn lòng anh không mong nhớ\nMùa thu rơi vào Em vào trong chiếc hôn Ngây thơ\nMùa thu khóm cả đời vì em giờ đây còn Mãi\nNgày mai kia nếu có phút giây vô tình Thấy nhau sẽ nói câu gì hay ta chỉ nhìn Lặng lẽ Đi qua",
+  "uncertain": [
+    "từ lần đầu hai Ta gặp gỡ",
+    "chuyện đôi mắt em",
+    "khiến ai hàng mình Rối Bời",
+    "Mùa thu ở mình em rời xa",
+    "Mùa thu khóm cả đời vì em"
+  ],
+  "main_theme": "Nỗi nhớ và sự bâng khuâng khi hoài niệm về mùa thu, cơn mưa cũ và mối tình đã qua",
+  "core_message": "Mỗi khi mùa thu và cơn mưa ghé lại, những kỷ niệm về người cũ lại ùa về trong sự tiếc nuối âm thầm.",
+  "emotion_arc": [
+    "bâng khuâng",
+    "nhớ nhung",
+    "tiếc nuối"
+  ],
+  "key_images": [],
+  "contradictions": []
+}

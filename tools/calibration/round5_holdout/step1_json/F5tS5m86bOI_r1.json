@@ -1,0 +1,31 @@
+﻿{
+  "model": "gemini-3.5-flash-lite",
+  "title": "F5tS5m86bOI",
+  "source_type": "auto_subs",
+  "confidence": "low",
+  "status": "ok",
+  "data_reliability": "low",
+  "language": "Vietnamese",
+  "cleaned_lyrics": "Kia màn đêm hưu hắt mang tên em quay về trong ký ức của anh qua thời gian chiều lặng im nghe gió đung đưa cây như là bao nỗi nhớ cuốn anh trôi về đâu đây gió đừng hát mà mang nỗi nhớ chạy đi quên nỗi lo quên hết suy tư một đời mưa trong anh sẽ vơi những đôi môi đang vấn vương chỉ tình cờ nhìn em rồi mang theo những cơn đau thét gào lạ lùng em tới ơi tới bên anh trong chiều động xa vắng mà sao giờ đây nhìn lại chẳng còn thấy em lạ lùng em với gió hát lên câu ca làm anh thao thức mơ bao say mê nồng nàn giờ đã phai mau kia nắng ngập tràn nhưng giấc mơ lại vừa bay đi gạt hết cuộc đời lẻ loi thôi mình anh lại ngồi nhớ em",
+  "uncertain": [
+    "Kia m đêm",
+    "Kiếc của anh",
+    "gió đúng Đưa",
+    "Đâu đy gi",
+    "quên nâu lo",
+    "vớ Vương",
+    "trỉ tình cờ",
+    "triều động xa",
+    "mơ báo",
+    "nồ đàn",
+    "phải Mau",
+    "lẻ lòi"
+  ],
+  "main_theme": "không đủ dữ liệu",
+  "core_message": "không đủ dữ liệu",
+  "emotion_arc": [
+    "không đủ dữ liệu"
+  ],
+  "key_images": [],
+  "contradictions": []
+}
